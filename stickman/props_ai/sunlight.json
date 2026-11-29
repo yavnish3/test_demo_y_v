@@ -1,0 +1,196 @@
+{
+ "name": "sunlight",
+ "shapes": [
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 50,
+   "r": 20,
+   "fill": "#FFD700",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     70,
+     50
+    ],
+    [
+     80,
+     50
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     70.7,
+     70.7
+    ],
+    [
+     78,
+     78
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     70
+    ],
+    [
+     50,
+     80
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     29.3,
+     70.7
+    ],
+    [
+     22,
+     78
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     50
+    ],
+    [
+     20,
+     50
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     29.3,
+     29.3
+    ],
+    [
+     22,
+     22
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     30
+    ],
+    [
+     50,
+     20
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     70.7,
+     29.3
+    ],
+    [
+     78,
+     22
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "circle",
+   "cx": 42,
+   "cy": 45,
+   "r": 3,
+   "fill": "#FFFFFF",
+   "stroke": "#000000",
+   "strokeWidth": 1
+  },
+  {
+   "type": "circle",
+   "cx": 58,
+   "cy": 45,
+   "r": 3,
+   "fill": "#FFFFFF",
+   "stroke": "#000000",
+   "strokeWidth": 1
+  },
+  {
+   "type": "circle",
+   "cx": 42,
+   "cy": 45,
+   "r": 1,
+   "fill": "#000000"
+  },
+  {
+   "type": "circle",
+   "cx": 58,
+   "cy": 45,
+   "r": 1,
+   "fill": "#000000"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 55,
+   "rx": 8,
+   "ry": 4,
+   "fill": "#FF6666",
+   "stroke": "#000000",
+   "strokeWidth": 1
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     48
+    ],
+    [
+     48,
+     52
+    ],
+    [
+     52,
+     52
+    ]
+   ],
+   "fill": "#FFCCCC",
+   "stroke": "#000000",
+   "strokeWidth": 1
+  }
+ ]
+}
