@@ -183,8 +183,9 @@ shuru mein hook, beech mein twist, end mein punchline. Har baar BILKUL NAYI kaha
 
 Sirf ye JSON do:
 {{
- "title": "YouTube title, Hindi + 1-2 emoji, max 70 akshar, end mein #shorts",
- "description": "2 line Hindi + 5-8 hashtags (#shorts #comedy #stickman #funny #hindi ...)",
+ "title": "VIRAL YouTube title: shuru ke 40 akshar mein curiosity/hook (sawaal ya twist ka ishaara), Hindi + 1-2 search wale English shabd (jaise Saas Bahu, Gym, Office, Exam, Mummy), 1-2 emoji, max 70 akshar, end mein #shorts. Jaise: 'मम्मी ने पकड़ लिया 😱 Exam की रात का सच #shorts'",
+ "description": "2-3 line Hindi jhalak (twist mat kholo, curiosity jagao) + 12-15 hashtags (#shorts #comedy #stickman #hindicomedy #desicomedy #relatable + topic wale jaise #saasbahu #gym #exam #office)",
+ "tags": ["20-25 YouTube search tags: Hindi aur English dono, topic + format + audience, jaise 'saas bahu comedy', 'सास बहू', 'gym funny', 'stickman hindi', 'desi comedy', 'relatable shorts'"],
  "hook": "screen ke upar text, Hindi, max 18 akshar",
  "scene": "ek: {scenes}",
  "prop": "kahani ki main cheez, ENGLISH noun (1-3 shabd), jaise samosa, alarm clock, pizza, mobile phone, cockroach",
@@ -248,8 +249,9 @@ Visual fields: "type", "a" (main cheez, English noun, emoji jaisa: octopus, sun,
 
 Sirf ye JSON do:
 {{
- "title": "Hindi title + 1-2 emoji, max 70 akshar, end mein #shorts (jaise 'ऑक्टोपस के 3 दिल? 🤯 #shorts')",
- "description": "2 line Hindi + hashtags (#shorts #facts #amazingfacts #hindi #stickman)",
+ "title": "VIRAL title: sabse hairan karne wala fact sawaal ki tarah, Hindi + search wala English shabd, 1-2 emoji, max 70 akshar, end mein #shorts (jaise 'ऑक्टोपस के 3 दिल?! 🐙🤯 Amazing Facts #shorts')",
+ "description": "2-3 line Hindi jhalak (saare facts mat batao) + 12-15 hashtags (#shorts #facts #amazingfacts #hindifacts #didyouknow + topic wale)",
+ "tags": ["20-25 search tags Hindi + English: 'amazing facts', 'hindi facts', 'रोचक तथ्य', topic wale (octopus facts, space facts...)"],
  "hook": "upar ka text, max 18 akshar, jaise 'क्या आप जानते हो?'",
  "scene": "ek: {scenes}",
  "prop": "pehle fact ki main cheez, English noun",

@@ -386,9 +386,9 @@ class YouTube:
                     for v in res.get("items", [])]
         return out
 
-    def upload(self, path, title, desc, vid_id):
+    def upload(self, path, title, desc, vid_id, tags=None):
         body = {
-            "snippet": {"title": title, "description": desc, "categoryId": CATEGORY_ID, "tags": [vid_id]},
+            "snippet": {"title": title, "description": desc, "categoryId": CATEGORY_ID, "tags": tags or [vid_id]},
             "status": {"privacyStatus": VIDEO_PRIVACY, "selfDeclaredMadeForKids": MADE_FOR_KIDS},
         }
         media = MediaFileUpload(str(path), mimetype="video/*", chunksize=8 * 1024 * 1024, resumable=True)
@@ -495,6 +495,33 @@ def cmd_cleanup(_args):
     trash_done(lib, load_channels(lib))
 
 
+ST_TAGS = ["shorts", "stickman", "stickman animation", "hindi comedy", "funny shorts", "desi comedy", "comedy",
+           "funny", "relatable", "viral shorts", "trending", "animation", "cartoon", "hindi", "indian comedy",
+           "funny video", "comedy shorts", "cartoon comedy", "hindi cartoon", "ytshorts"]
+
+
+def make_tags(vid_id, row, desc):
+    """YouTube tags: pehla tag hamesha ID (tracking ke liye), phir CSV 'Tags', description ke #hashtags,
+    aur stickman videos ke liye default tags. YouTube limit ~500 akshar."""
+    tags = [vid_id]
+    tags += [t.strip() for t in str(row.get("Tags") or "").split(",")]
+    tags += re.findall(r"#([\w\u0900-\u097F]+)", str(desc or ""))
+    if is_stickman(vid_id):
+        tags += ST_TAGS
+    out, seen, total = [], set(), 0
+    for t in tags:
+        t = re.sub(r"[<>,\"]", "", str(t)).strip()[:60]
+        if not t or t.lower() in seen:
+            continue
+        cost = len(t) + (2 if " " in t else 0) + 1
+        if total + cost > 480:
+            break
+        seen.add(t.lower())
+        out.append(t)
+        total += cost
+    return out
+
+
 def upload_one(lib, yt, i):
     """Ek video Drive se download karke ek channel pe upload. Return: 'ok' / 'fail' / 'quota'."""
     row, vfile = lib.meta[i], lib.videos[i]
@@ -506,7 +533,7 @@ def upload_one(lib, yt, i):
         try:
             print("   ⬇️  Drive se download...")
             lib.drive.download(vfile["id"], local)
-            video_id = yt.upload(local, title, desc, i)
+            video_id = yt.upload(local, title, desc, i, tags=make_tags(i, row, desc))
         except Exception as e:  # noqa: BLE001
             if is_quota_error(e):
                 print("   ⛔ YouTube quota/limit khatam — agle run mein phir try hoga")

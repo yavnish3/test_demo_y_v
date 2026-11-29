@@ -95,14 +95,46 @@ def get_story(recent_titles, used_keys, seed):
     return s, src
 
 
+DEF_HASH = ["#shorts", "#stickman", "#comedy", "#funny", "#hindicomedy", "#desicomedy", "#relatable", "#viral",
+            "#trending", "#ytshorts", "#funnyshorts", "#animation"]
+FACT_HASH = ["#facts", "#amazingfacts", "#hindifacts", "#didyouknow", "#knowledge"]
+
+
+def build_meta(story, title):
+    """Achha description (jhalak + CTA + hashtags + credit) aur tags list."""
+    raw = str(story.get("description") or "").strip()
+    teaser = " ".join(w for w in raw.split() if not w.startswith("#")).strip() or title
+    story_tags = story.get("tags") if isinstance(story.get("tags"), list) else []
+    hashes = re.findall(r"#[\w\u0900-\u097F]+", raw)
+    is_fact = any(isinstance(b, dict) and b.get("action") == "fact" for b in story.get("beats", []))
+    for t in story_tags[:10]:
+        h = "#" + re.sub(r"\s+", "", str(t))
+        if len(h) > 2:
+            hashes.append(h)
+    hashes += (FACT_HASH if is_fact else []) + DEF_HASH
+    seen, uniq = set(), []
+    for h in hashes:
+        if h.lower() not in seen:
+            seen.add(h.lower())
+            uniq.append(h)
+    cta = ("🤯 ऐसे ही मज़ेदार facts के लिए Follow करो!" if is_fact else
+           "😂 ऐसी ही रोज़ की मज़ेदार कहानियों के लिए Follow करो!")
+    desc = (f"{teaser}\n\n{cta}\n💬 कमेंट में बताओ — आपके साथ भी ऐसा हुआ है?\n\n"
+            f"{' '.join(uniq[:22])}\n\n{CREDIT}")[:4800]
+    tags = [str(t).strip() for t in story_tags if str(t).strip()][:25]
+    return desc, tags
+
+
 def unique_title(title, used_keys, vid_id):
     t = " ".join(str(title or "Stickman Comedy #shorts").split())[:90]
+    if "#shorts" not in t.lower():
+        t = f"{t[:85]} #shorts"
     if title_key(t) in used_keys:
         t = f"{t[:80]} | {vid_id}"
     return t
 
 
-def upload_to_drive(lib, mp4, vid_id, title, desc, duration):
+def upload_to_drive(lib, mp4, vid_id, title, desc, duration, tags=()):
     from googleapiclient.http import MediaFileUpload, MediaIoBaseUpload
     api = lib.drive.api
     folder = os.environ["DRIVE_FOLDER_ID"].strip()
@@ -117,15 +149,22 @@ def upload_to_drive(lib, mp4, vid_id, title, desc, duration):
         raise RuntimeError("Metadata Google Sheet hai, CSV nahi — row add nahi kar sakte")
     raw = lib.drive.read_bytes(mf["id"]).decode("utf-8-sig")
     rows = list(csv.reader(io.StringIO(raw)))
-    header = rows[0]
+    header = [h.strip() for h in rows[0]]
     vals = {"Unique ID": vid_id, "File Name": fname, "Title": title, "Description": desc,
-            "Duration (seconds)": f"{duration:.0f}"}
-    row = [vals.get(h.strip(), "") for h in header]
+            "Duration (seconds)": f"{duration:.0f}", "Tags": ", ".join(tags)}
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    body = raw if raw.endswith("\n") else raw + "\n"
-    w.writerow(row)
-    new = ("﻿" if lib.csv_bom else "") + body + buf.getvalue()
+    if "Tags" not in header:                       # ek baar: Tags column jodo (purani rows mein khaali)
+        rows[0] = rows[0] + ["Tags"]
+        header.append("Tags")
+        w.writerows(rows)
+        body = buf.getvalue()
+        buf = io.StringIO()
+        w = csv.writer(buf, lineterminator="\n")
+    else:
+        body = raw if raw.endswith("\n") else raw + "\n"
+    w.writerow([vals.get(h, "") for h in header])
+    new = ("\ufeff" if lib.csv_bom else "") + body + buf.getvalue()
     api.files().update(fileId=mf["id"], media_body=MediaIoBaseUpload(io.BytesIO(new.encode("utf-8")),
                                                                       mimetype="text/csv"),
                        supportsAllDrives=True).execute()
@@ -154,7 +193,7 @@ def main():
     else:
         story, src = get_story(recent, used, seed)
     title = unique_title(story.get("title"), used, vid_id)
-    desc = (str(story.get("description") or title).strip() + "\n\n" + CREDIT)[:4800]
+    desc, tags = build_meta(story, title)
     print(f"🎬 {vid_id} ({src}): {title}")
 
     out_dir = engine.OUT if args.local else Path(tempfile.mkdtemp())
@@ -164,7 +203,7 @@ def main():
     if args.local:
         print("✅ Local video:", mp4)
         return
-    upload_to_drive(lib, mp4, vid_id, title, desc, duration)
+    upload_to_drive(lib, mp4, vid_id, title, desc, duration, tags)
     print("✅ Ho gaya")
 
 
