@@ -120,7 +120,7 @@ def build_meta(story, title):
     cta = ("🤯 ऐसे ही मज़ेदार facts के लिए Follow करो!" if is_fact else
            "😂 ऐसी ही रोज़ की मज़ेदार कहानियों के लिए Follow करो!")
     desc = (f"{teaser}\n\n{cta}\n💬 कमेंट में बताओ — आपके साथ भी ऐसा हुआ है?\n\n"
-            f"{' '.join(uniq[:22])}\n\n{CREDIT}")[:4800]
+            f"{' '.join(uniq[:22])}")[:4800]                      # OpenMoji credit video ke andar hai
     tags = [str(t).strip() for t in story_tags if str(t).strip()][:25]
     return desc, tags
 

@@ -2805,6 +2805,9 @@ def draw_frame(bg, p, t):
             out = Image.blend(out, Image.new("RGB", out.size, (255, 255, 255)), 0.85 * (1 - (t - f) / 0.28))
     out = Image.composite(out, _black(), _vignette())
     d = ImageDraw.Draw(out)
+    if t > DUR - 2.2:                             # OpenMoji license credit (CC BY-SA 4.0) — video ke andar
+        d.text((W - 24, H - 22), "Icons: OpenMoji (CC BY-SA 4.0)", font=font(24), fill=(235, 235, 235),
+               anchor="rs", stroke_width=2, stroke_fill=(40, 40, 40))
     for t0, t1, txt in SUBS:                      # CapCut-style: shabd ek-ek pop, bolta shabd peela
         if t0 <= t < t1:
             draw_word_captions(d, txt, (t - t0) / max(0.3, t1 - t0 - 0.2), t - t0)
