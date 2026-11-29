@@ -1,0 +1,5 @@
+{"title":"हर सुबह की यही कहानी ⏰😂 #shorts","hook":"हर सुबह की कहानी","prop":"alarm clock",
+ "characters":{"a":{"type":"office","outfit_color":"sky"},"b":null},
+ "beats":[{"action":"yawn_sleep","line":"बस 5 मिनट और..."},{"action":"wake_up"},{"action":"shock","line":"लेट हो गया!"},
+  {"action":"brush_teeth"},{"action":"wait_bus"},{"action":"type_computer"},{"action":"facepalm"}],
+ "end_text":"आपकी सुबह भी ऐसी है?","end_sub":"कमेंट करो!"}

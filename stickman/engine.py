@@ -36,6 +36,9 @@ LINE = 15
 INK = (25, 25, 25)
 
 TABLE_X = 560
+BED_HIP = (430.0, 1268.0)      # bed pe letne pe hip yahan (bedroom scenes)
+BED_STAND_X = 470              # bed ke saamne khade hone ki jagah
+TREAD_X = 290                  # gym treadmill pe khade hone ki jagah
 HOME_A, HOME_B = 340, 830
 PROP_ON_TABLE = (790.0, 1128.0)
 GLASS_ON_TABLE = (960.0, 1125.0)
@@ -117,14 +120,15 @@ CHAR_DEF = dict(
     walk=0.0, walk_hz=1.6, flail=0.0, laugh=0.0, thumb=0.0, shiver=0.0,
     eye=1.0, px=0.0, py=0.0, psize=1.0, brow=0.0, browy=0.0, smile=0.35, mopen=0.0, mround=0.0, look=0.0,
     red=0.0, steam=0.0, tears=0.0, sweat=0.0, sparkle=0.0, love=0.0, zzz=0.0, dizzy=0.0, cool=0.0,
-    wind=0.0, fire=0.0, vis=0.0,
+    wind=0.0, fire=0.0, vis=0.0, lie=0.0, blanket=0.0, dumb=0.0, brush=0.0, foam=0.0,
 )
 GLOBAL_DEF = dict(
     s_x=PROP_ON_TABLE[0], s_y=PROP_ON_TABLE[1], s_rot=0.0, s_hand=0.0, s_handb=0.0, s_mouth=0.0, s_mouthb=0.0,
     s_scale=1.0, s_hot=0.0, s_vis=1.0,
     g_hand=0.0, g_mouth=0.0, g_who=0.0, g_level=1.0,
     t_x=0.0, t_y=0.0, t_rot=0.0, t_vis=0.0, dust=0.0, dust_x=700.0,
-    cz=1.2, cx=560.0, cy=1150.0, shake=0.0, ring=0.0,
+    cz=1.2, cx=560.0, cy=1150.0, shake=0.0, ring=0.0, tread=0.0,
+    tv=0.0, cook=0.0, burnt=0.0, book=0.0, bus_x=1500.0,
 )
 DEF = {**dict(CHAR_DEF), **{"b_" + k: v for k, v in CHAR_DEF.items()}, **GLOBAL_DEF}
 
@@ -260,14 +264,42 @@ def skeleton(c, sc=1.0):
     kn_l = add(hip, vec(th_l, thg)); ft_l = add(kn_l, vec(sh_l, shn))
     kn_r = add(hip, vec(th_r, thg)); ft_r = add(kn_r, vec(sh_r, shn))
     mouth = (head[0] + c["look"] * 14 * sc, head[1] + 42 * sc)
-    return dict(hip=hip, neck=neck, shoulder=shoulder, head=head, el_l=el_l, hd_l=hd_l, el_r=el_r, hd_r=hd_r,
-                kn_l=kn_l, ft_l=ft_l, kn_r=kn_r, ft_r=ft_r, mouth=mouth, sc=sc)
+    pts = dict(hip=hip, neck=neck, shoulder=shoulder, head=head, el_l=el_l, hd_l=hd_l, el_r=el_r, hd_r=hd_r,
+               kn_l=kn_l, ft_l=ft_l, kn_r=kn_r, ft_r=ft_r, mouth=mouth)
+    lie = c.get("lie", 0.0)
+    if lie > 0.001:                       # let jaana: poora sharir hip ke around ghoomta hai, bed/zameen pe
+        ang = math.radians(-90 * lie)
+        cs, sn = math.cos(ang), math.sin(ang)
+        bed = BED_HIP if scene_at(tt) in BED_SCENES else (hip[0] + 120, GROUND - 40 * sc)
+        tx, ty = lerp(hip[0], bed[0], lie), lerp(hip[1], bed[1], lie)
+        for k_, (px_, py_) in list(pts.items()):
+            dx, dy = px_ - hip[0], py_ - hip[1]
+            pts[k_] = (tx + dx * cs - dy * sn, ty + dx * sn + dy * cs)
+    pts["sc"] = sc
+    return pts
 
 
 # ═════════════════════════ story -> keyframes ═════════════════════════
 T = Tracks(DEF)
 TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS = [], [], [], [], [], [], []   # DEMOS: (t0,t1,spec)
-BANNERS, FLASHES, LOOKS, SUBS = [], [], [], []   # SUBS: (t0,t1,text) bolne wali line ka subtitle   # segment banner (t0,t1,text), white flash times, (t0, who, outfit_col)
+BANNERS, FLASHES, LOOKS, SUBS = [], [], [], []
+SCENE_TL = []          # [(t, scene)] — video ke beech jagah badal sakti hai (real life: bed -> bathroom -> bus)
+BED_SCENES = ("bedroom", "bedroom_night")
+# activity -> kahan hoti hai (pehli jagah default; doosri jagah pe ho toh flash cut se wahan chale jaate hain)
+NEEDS_SCENE = {
+    "treadmill": ("gym",), "lift_weights": ("gym",), "cook": ("kitchen",), "brush_teeth": ("bathroom",),
+    "type_computer": ("office",), "wait_bus": ("street",), "watch_tv": ("room", "bedroom", "bedroom_night"),
+    "study": ("room", "classroom", "bedroom", "bedroom_night"),
+    "yawn_sleep": ("bedroom", "bedroom_night", "classroom", "office"),
+}
+
+
+def scene_at(t):
+    cur = SCENE_TL[0][1] if SCENE_TL else STYLE.get("scene", "room")
+    for t0, sc in SCENE_TL:
+        if t >= t0:
+            cur = sc
+    return cur   # SUBS: (t0,t1,text) bolne wali line ka subtitle   # segment banner (t0,t1,text), white flash times, (t0, who, outfit_col)
 
 # fun-fact animation templates (Grok/AI inhi mein se chunta hai)
 VIS_TYPES = {
@@ -337,9 +369,18 @@ class Director:
         "shrug": "kandhe uchkata hai, '?'",
         "love": "dil wali aankhein, pyaar",
         "cool": "kaala chashma laga ke style",
-        "yawn_sleep": "ubaasi le ke so jaata hai, Zzz",
-        "wake_up": "jhatke se jaagta hai (prop alarm clock ho toh ring)",
+        "yawn_sleep": "ubaasi le ke BED pe let ke so jaata hai, kambal, Zzz (bedroom scene mein)",
+        "wake_up": "jhatke se jaag ke bed se uthta hai (prop alarm clock ho toh pehle alarm bajta hai)",
         "sneeze": "aa..aa..chhee! zor ki chheenk",
+        "treadmill": "gym mein treadmill pe daudta hai, speed badhti hai, peeche gir jaata hai (scene gym)",
+        "lift_weights": "gym mein dumbbell uthata hai, thak ke gira deta hai (scene gym)",
+        "get_up": "bed/zameen se uthta hai",
+        "watch_tv": "TV chalu karke dekhta hai, hansta phir chaunkta hai (scene room)",
+        "cook": "kitchen mein chulhe pe khana banata hai, jal jaata hai, dhuan (scene kitchen)",
+        "study": "table pe kitaab padhte-padhte so jaata hai, jhatke se jaagta hai (room/classroom)",
+        "type_computer": "office mein computer pe tez typing, deadline ka tension (scene office)",
+        "brush_teeth": "bathroom mein shishe ke saamne brush, jhaag (scene bathroom)",
+        "wait_bus": "bus stop pe intezaar, bus bina ruke nikal jaati hai, peeche bhaagta hai (scene street)",
         "exercise": "jumping jacks, pasina",
         "slip_fall": "phisal ke peeth ke bal girta hai, chakkar",
         "hide": "neeche jhuk ke chhupta hai",
@@ -369,6 +410,7 @@ class Director:
         self.glass_full = True
         self.seg_count = 0
         self.lines = 0
+        self.lying = False
         info = STYLE["prop_info"]
         self.edible = bool(story.get("prop_edible", info[0] == "builtin"))
         self.hot = bool(story.get("prop_hot", False))
@@ -477,7 +519,7 @@ class Director:
             return True
         if self.state == "hand" and self.holder != self.who:
             self.snatch({})
-        elif self.state == "table":
+        elif self.state in ("table", "hidden"):
             self.grab({})
         elif self.state == "floor":
             self.pick_up({})
@@ -593,6 +635,9 @@ class Director:
         self.t = a + 1.5
 
     def grab(self, b):
+        if self.state == "hidden":                # zaroorat pe wapas table pe
+            T.kf(self.t, self.t + 0.01, "step", s_vis=1.0)
+            self.state = "table"
         if self.state != "table":
             return
         self.ensure_near_table()
@@ -942,16 +987,72 @@ class Director:
         self.kf(a + 1.6, a + 1.9, lean=0, ua_l=-12, la_l=-6, cool=0.0)
         self.t = a + 1.95
 
+    def has_bed(self):
+        return scene_at(self.t) in BED_SCENES
+
+    def cut(self, scene):
+        """Flash cut se nayi jagah (prop haath mein ho toh saath rehta hai)."""
+        a = self.t
+        FLASHES.append(a)
+        SCENE_TL.append((a, scene))
+        SFX.append((a, "whoosh", 0.45))
+        reset = dict(STAND, **EXPR["neutral"], red=0, steam=0, tears=0, sweat=0, zzz=0, dizzy=0, fire=0, wind=0,
+                     shiver=0, laugh=0, flail=0, walk=0, lie=0, blanket=0, dumb=0, brush=0, foam=0, look=0)
+        self.kf(a, a + 0.01, "step", who="a", x=HOME_A, **reset)
+        if self.b_in:
+            self.kf(a, a + 0.01, "step", who="b", x=HOME_B, **reset)
+        T.kf(a, a + 0.01, "step", tv=0, cook=0, burnt=0, book=0, bus_x=1500, tread=0, ring=0, shake=0, g_level=1,
+             g_hand=0, g_mouth=0, t_vis=0, dust=0)
+        if self.state != "hand":                  # nayi jagah pe purana prop nahi dikhta (real life)
+            T.kf(a, a + 0.01, "step", s_x=PROP_ON_TABLE[0], s_y=PROP_ON_TABLE[1], s_rot=0, s_scale=1, s_vis=0)
+            if self.state != "gone":
+                self.state = "hidden"
+        z, cy = STYLE.get("cam", (1.2, 1150))
+        T.kf(a, a + 0.01, "step", cz=z, cx=560, cy=cy)
+        self.lying, self.glass_full = False, True
+        self.t = a + 0.3
+
+    def lie_down(self, a):
+        """Bed (ya zameen) pe let jaana + kambal. Return: khatam time."""
+        self.kf(a, a + 0.6, lie=1.0, lean=0, tilt=0, th_l=-35, sh_l=35, th_r=-28, sh_r=42,
+                ua_l=-10, la_l=-5, ua_r=10, la_r=5)
+        if self.has_bed():
+            self.kf(a + 0.6, a + 1.0, blanket=1.0)
+            T.kf(a + 0.3, a + 0.9, cz=1.3, cx=430, cy=1180)
+        SFX.append((a + 0.55, "thud", 0.3))
+        self.lying = True
+        return a + 1.0
+
+    def get_up(self, b=None, fast=False):
+        if not self.lying:
+            return
+        a = self.t
+        d = 0.25 if fast else 0.6
+        self.kf(a, a + 0.2, blanket=0.0)
+        self.kf(a + 0.1, a + 0.1 + d, lie=0.0, **STAND)
+        self.cam_reset(a, a + 0.1 + d)
+        self.lying = False
+        self.t = a + 0.15 + d
+
     def yawn_sleep(self, b):
         a = self.t
+        if self.has_bed() and not self.lying:
+            self.go(BED_STAND_X)
+            a = self.t
         self.expr(a, a + 0.4, "neutral", eye=0.2, mopen=1.0, mround=0)
         self.kf(a, a + 0.5, ua_l=-150, la_l=-200, ua_r=150, la_r=200, lean=-4)
         self.say(a + 0.2, b, "हाआआ...")
-        self.kf(a + 1.0, a + 1.4, lean=4, tilt=18, **ARMS_DOWN)
-        self.expr(a + 1.0, a + 1.4, "sleep", zzz=1.0)
-        SFX.append((a + 1.5, "snore", 0.5))
-        self.cam(a + 1.2, a + 1.6, 1.5, cy=930, e="io")
-        self.t = a + 3.0
+        self.kf(a + 1.0, a + 1.3, **ARMS_DOWN)
+        if self.has_bed() or b.get("on_floor"):
+            e = self.lie_down(a + 1.1)
+            self.expr(e - 0.4, e, "sleep", zzz=1.0)
+        else:                                      # class/office mein khade-khade / jhuk ke
+            self.kf(a + 1.0, a + 1.4, lean=4, tilt=18)
+            self.expr(a + 1.0, a + 1.4, "sleep", zzz=1.0)
+            self.cam(a + 1.2, a + 1.6, 1.5, cy=930, e="io")
+            e = a + 1.4
+        SFX.append((e + 0.1, "snore", 0.5))
+        self.t = e + 1.6
 
     def wake_up(self, b):
         a = self.t
@@ -959,20 +1060,221 @@ class Director:
             T.kf(a, a + 0.05, ring=1.0)
             SFX.append((a, "ring", 0.6))
             T.kf(a + 1.3, a + 1.4, ring=0.0)
-            a += 0.5
+            if self.lying:                         # kambal mein karwat — "5 minute aur"
+                self.expr(a + 0.2, a + 0.4, "pain", zzz=0.0)
+            a += 0.6
         self.kf(a, a + 0.01, zzz=0.0)
         self.expr(a, a + 0.12, "shock", "back")
-        self.kf(a, a + 0.15, "out", y=-120, lean=0, tilt=0, ua_l=-150, la_l=-170, ua_r=150, la_r=170)
-        self.kf(a + 0.15, a + 0.45, "in", y=0)
-        T.kf(a, a + 0.15, shake=0.8)
-        T.kf(a + 0.4, a + 0.6, shake=0.0)
-        self.cam_reset(a, a + 0.3)
-        SFX.append((a, "boing", 0.5))
         self.bubble(a, a + 1.0, "!")
         self.say(a + 0.05, b, "हैं?!")
+        SFX.append((a, "boing", 0.5))
+        T.kf(a, a + 0.15, shake=0.8)
+        T.kf(a + 0.4, a + 0.6, shake=0.0)
+        if self.lying:
+            self.t = a + 0.2
+            self.get_up(fast=True)
+            a2 = self.t
+            self.kf(a2, a2 + 0.15, "out", y=-90, ua_l=-150, la_l=-170, ua_r=150, la_r=170)
+            self.kf(a2 + 0.15, a2 + 0.45, "in", y=0)
+            self.kf(a2 + 0.8, a2 + 1.1, **ARMS_DOWN)
+            self.expr(a2 + 0.8, a2 + 1.1, "neutral", eye=1.2)
+            self.t = a2 + 1.15
+            return
+        self.kf(a, a + 0.15, "out", y=-120, lean=0, tilt=0, ua_l=-150, la_l=-170, ua_r=150, la_r=170)
+        self.kf(a + 0.15, a + 0.45, "in", y=0)
+        self.cam_reset(a, a + 0.3)
         self.kf(a + 0.9, a + 1.2, **ARMS_DOWN)
         self.expr(a + 0.9, a + 1.2, "neutral", eye=1.2)
         self.t = a + 1.25
+
+    def treadmill(self, b):
+        if scene_at(self.t) != "gym":
+            return self.exercise(b)
+        self.go(TREAD_X)
+        a = self.t
+        self.kf(a, a + 0.25, "out", y=-48)                     # deck pe chadhna
+        T.kf(a + 0.2, a + 0.3, tread=1.0)
+        T.kf(a, a + 0.4, cz=1.3, cx=TREAD_X + 60, cy=1150)
+        self.expr(a + 0.2, a + 0.4, "happy")
+        self.kf(a + 0.3, a + 0.5, walk=1.0, walk_hz=2.4)
+        self.kf(a + 1.0, a + 2.2, sweat=1.0, red=0.5, walk_hz=3.2)
+        self.expr(a + 1.6, a + 1.9, "pain", eye=0.3, smile=-0.4)
+        self.say(a + 1.4, b, "हुँह... हुँह...")
+        f = a + 2.6                                              # speed badh gayi!
+        self.kf(f, f + 0.2, walk_hz=4.8, flail=1.0)
+        self.expr(f, f + 0.15, "shock")
+        self.bubble(f, f + 0.9, "!")
+        SFX.append((f, "boing", 0.4))
+        g = f + 0.9                                              # peeche gir jaana
+        self.kf(g, g + 0.1, walk=0.0, flail=0.0)
+        self.kf(g, g + 0.45, "out", x=TREAD_X + 280, lean=-80, th_l=60, sh_l=80, th_r=80, sh_r=95, y=60,
+                ua_l=-150, ua_r=150)
+        T.kf(g + 0.4, g + 0.5, "out", shake=1.0)
+        T.kf(g + 0.1, g + 0.2, tread=0.0)
+        SFX.extend([(g, "whoosh", 0.5), (g + 0.45, "splat", 0.6)])
+        self.expr(g + 0.45, g + 0.6, "pain", dizzy=1.0)
+        T.kf(g + 0.7, g + 0.9, shake=0.0)
+        self.cam_reset(g + 0.2, g + 0.6)
+        e = g + 2.0
+        self.kf(e, e + 0.5, dizzy=0.0, sweat=0.0, red=0.0, **STAND)
+        self.expr(e, e + 0.5, "neutral", eye=0.8)
+        self.t = e + 0.55
+
+    def watch_tv(self, b):
+        self.go(520)
+        a = self.t
+        T.kf(a, a + 0.05, "step", tv=1.0)
+        SFX.append((a, "pop", 0.4))
+        self.kf(a, a + 0.3, look=0.7, px=1.0, tilt=4)
+        self.expr(a + 0.3, a + 0.5, "happy", px=1.0)
+        self.kf(a + 0.8, a + 1.0, laugh=0.8)
+        self.expr(a + 0.8, a + 1.0, "laugh")
+        self.say(a + 0.9, b, "हा हा हा!")
+        self.kf(a + 1.9, a + 2.0, laugh=0.0)
+        self.expr(a + 2.0, a + 2.12, "shock", "back", px=1.0)
+        self.bubble(a + 2.0, a + 2.9, "!")
+        SFX.append((a + 2.0, "boing", 0.4))
+        self.kf(a + 3.0, a + 3.3, look=0.0, tilt=0)
+        self.expr(a + 3.0, a + 3.3, "neutral")
+        T.kf(a + 3.2, a + 3.25, "step", tv=0.0)
+        self.t = a + 3.35
+
+    def cook(self, b):
+        if abs(self.x() - TABLE_X) > 40:
+            self.go(TABLE_X)
+        a = self.t
+        T.kf(a, a + 0.05, "step", cook=1.0)
+        SFX.extend([(a, "pop", 0.3), (a + 0.3, "sizzle", 0.35), (a + 1.0, "sizzle", 0.35)])
+        self.expr(a, a + 0.3, "happy", px=1.0)
+        for k in range(8):                                    # karchhi chalana
+            s_ = a + 0.3 + k * 0.22
+            self.kf(s_, s_ + 0.11, ua_r=70, la_r=50)
+            self.kf(s_ + 0.11, s_ + 0.22, ua_r=55, la_r=95)
+        self.say(a + 0.6, b, "म्म्म... खुशबू!")
+        f = a + 2.2                                           # jal gaya!
+        T.kf(f, f + 0.6, burnt=1.0)
+        self.expr(f + 0.3, f + 0.42, "shock", "back", px=1.0)
+        self.bubble(f + 0.3, f + 1.2, "!")
+        SFX.append((f + 0.3, "boing", 0.4))
+        self.kf(f + 0.5, f + 0.7, flail=0.8, ua_l=-120, ua_r=120)
+        self.kf(f + 1.5, f + 1.8, flail=0.0, **ARMS_DOWN)
+        T.kf(f + 1.6, f + 1.7, "step", cook=0.0)
+        T.kf(f + 1.7, f + 2.4, burnt=0.0)
+        self.expr(f + 1.6, f + 1.9, "sad", tears=0)
+        self.t = f + 2.0
+
+    def study(self, b):
+        if abs(self.x() - TABLE_X) > 40:
+            self.go(TABLE_X)
+        a = self.t
+        T.kf(a, a + 0.05, "step", book=1.0)
+        self.kf(a, a + 0.4, lean=22, tilt=8, ua_l=40, la_l=80, ua_r=60, la_r=85)
+        for k in range(4):                                    # aankhein line pe chalti
+            s_ = a + 0.4 + k * 0.45
+            self.kf(s_, s_ + 0.4, px=1.0 if k % 2 == 0 else -0.2, py=0.8)
+        self.expr(a + 2.0, a + 2.6, "sleepy" if "sleepy" in EXPR else "sleep", eye=0.3)
+        self.kf(a + 2.6, a + 2.9, "in", lean=38, tilt=25, zzz=1.0)        # sar kitaab pe
+        SFX.extend([(a + 2.9, "thud", 0.4), (a + 3.1, "snore", 0.4)])
+        self.expr(a + 2.6, a + 2.9, "sleep")
+        w = a + 4.3                                           # jhatke se jaagna
+        self.kf(w, w + 0.15, "out", lean=-4, tilt=0, zzz=0.0)
+        self.expr(w, w + 0.12, "shock", "back")
+        self.bubble(w, w + 0.9, "!")
+        SFX.append((w, "boing", 0.4))
+        self.say(w + 0.05, b, "हैं?! मैं पढ़ रहा था!")
+        self.kf(w + 0.9, w + 1.2, lean=0, **ARMS_DOWN)
+        T.kf(w + 1.1, w + 1.15, "step", book=0.0)
+        self.expr(w + 0.9, w + 1.2, "neutral")
+        self.t = w + 1.25
+
+    def type_computer(self, b):
+        if abs(self.x() - TABLE_X) > 40:
+            self.go(TABLE_X)
+        a = self.t
+        self.kf(a, a + 0.3, lean=14, ua_l=55, la_l=85, ua_r=70, la_r=90, look=0.6, px=1.0)
+        self.expr(a, a + 0.3, "neutral", eye=1.1, brow=-0.4, smile=0.0, px=1.0)
+        for k in range(14):
+            s_ = a + 0.35 + k * 0.13
+            self.kf(s_, s_ + 0.065, la_l=75 if k % 2 else 95, la_r=100 if k % 2 else 80)
+            SFX.append((s_, "tick", 0.35))
+        self.kf(a + 1.0, a + 2.2, sweat=1.0, red=0.3)
+        self.say(a + 0.8, b, "डेडलाइन... डेडलाइन...")
+        self.expr(a + 2.2, a + 2.4, "pain", eye=0.0)
+        self.kf(a + 2.4, a + 2.7, lean=0, look=0.0, sweat=0.0, red=0.0, **ARMS_DOWN)
+        self.expr(a + 2.5, a + 2.8, "neutral")
+        self.t = a + 2.85
+
+    def brush_teeth(self, b):
+        self.go(520)
+        a = self.t
+        self.kf(a, a + 0.05, "step", brush=1.0)
+        self.kf(a, a + 0.35, ua_r=-25, la_r=-150, look=0.5, px=1.0)
+        self.expr(a + 0.3, a + 0.5, "neutral", eye=0.7, mopen=0.3, smile=0.6)
+        for k in range(10):
+            s_ = a + 0.4 + k * 0.16
+            self.kf(s_, s_ + 0.08, la_r=-140)
+            self.kf(s_ + 0.08, s_ + 0.16, la_r=-160)
+        self.kf(a + 0.6, a + 1.6, foam=1.0)
+        SFX.extend([(a + 0.5, "crunch", 0.2), (a + 1.2, "crunch", 0.2)])
+        self.say(a + 1.0, b, "क्श्श्श...")
+        self.kf(a + 2.1, a + 2.4, foam=0.0, ua_r=12, la_r=6, look=0.0)
+        self.kf(a + 2.2, a + 2.25, "step", brush=0.0)
+        self.expr(a + 2.2, a + 2.5, "happy")
+        self.t = a + 2.55
+
+    def wait_bus(self, b):
+        self.go(600)
+        a = self.t
+        self.kf(a, a + 0.3, ua_l=-30, la_l=-160, look=-0.3, px=-0.5, py=0.4)     # ghadi dekhna
+        self.expr(a, a + 0.3, "neutral", eye=0.8, brow=0.4, smile=-0.2)
+        for k in range(5):                                                        # pair thapthapana
+            s_ = a + 0.4 + k * 0.3
+            self.kf(s_, s_ + 0.15, th_r=30, sh_r=-10)
+            self.kf(s_ + 0.15, s_ + 0.3, th_r=7, sh_r=7)
+            SFX.append((s_ + 0.15, "step", 0.25))
+        self.say(a + 0.8, b, "बस कब आएगी?")
+        g = a + 2.0                                                               # bus aayi... aur nikal gayi
+        self.kf(g, g + 0.3, ua_l=-12, la_l=-6, look=0.7, px=1.0, py=0)
+        T.kf(g, g + 0.01, "step", bus_x=1450.0)
+        T.kf(g + 0.05, g + 1.4, "lin", bus_x=-650.0)
+        SFX.extend([(g + 0.1, "whoosh", 0.6), (g + 0.4, "whoosh", 0.5)])
+        self.expr(g + 0.4, g + 0.55, "excited", px=1.0)
+        self.kf(g + 0.4, g + 0.6, ua_r=150, la_r=180)                            # haath hila ke rokna
+        self.expr(g + 1.0, g + 1.12, "shock", px=-1.0)
+        self.bubble(g + 1.0, g + 1.8, "!")
+        h = g + 1.4
+        self.kf(h, h + 0.2, flail=0.7, look=-0.7, px=-1.0)
+        e = self.walk_to(380, start=h, run=True)
+        self.say(h + 0.1, {}, "रुको! रुको!")
+        self.kf(e, e + 0.3, flail=0.0, **ARMS_DOWN)
+        self.expr(e, e + 0.3, "angry", red=0.6)
+        self.kf(e + 0.8, e + 1.1, red=0.0)
+        self.t = e + 1.15
+
+    def lift_weights(self, b):
+        if abs(self.x() - TABLE_X) > 40:
+            self.go(TABLE_X)
+        a = self.t
+        self.kf(a, a + 0.3, lean=20, ua_r=60, la_r=50)
+        self.kf(a + 0.3, a + 0.35, "step", dumb=1.0)
+        SFX.append((a + 0.32, "thud", 0.3))
+        self.kf(a + 0.4, a + 0.7, lean=0, ua_l=-10, la_l=-5, ua_r=10, la_r=5)
+        self.expr(a + 0.4, a + 0.6, "cool")
+        for k in range(5):
+            s_ = a + 0.8 + k * 0.4
+            self.kf(s_, s_ + 0.2, la_l=170, la_r=-170)
+            self.kf(s_ + 0.2, s_ + 0.4, la_l=-5, la_r=5)
+        self.kf(a + 1.4, a + 2.8, sweat=1.0, red=0.7)
+        self.expr(a + 1.8, a + 2.1, "pain", eye=0.0)
+        self.say(a + 1.0, b, "हुँह!")
+        e = a + 2.9                                              # haath jawab de gaye
+        self.kf(e, e + 0.15, "out", dumb=0.0, lean=10, ua_l=-12, la_l=-6, ua_r=12, la_r=6)
+        SFX.extend([(e + 0.1, "thud", 0.6), (e + 0.1, "boing", 0.3)])
+        T.kf(e + 0.1, e + 0.2, "out", shake=0.7)
+        T.kf(e + 0.3, e + 0.5, shake=0.0)
+        self.kf(e + 0.6, e + 0.9, lean=0, sweat=0.0, red=0.0)
+        self.expr(e + 0.6, e + 0.9, "neutral")
+        self.t = e + 0.95
 
     def sneeze(self, b):
         a = self.t
@@ -1134,22 +1436,26 @@ class Director:
         if txt:
             BANNERS.append((a, 999, txt))
         FLASHES.append(a)
+        if b.get("scene") in SCENES:
+            SCENE_TL.append((a, b["scene"]))
         SFX.append((a, "whoosh", 0.5))
         reset = dict(STAND, **EXPR["neutral"], red=0, steam=0, tears=0, sweat=0, love=0, zzz=0, dizzy=0, cool=0,
-                     fire=0, wind=0, shiver=0, laugh=0, flail=0, walk=0, sparkle=0, thumb=0, look=0)
+                     fire=0, wind=0, shiver=0, laugh=0, flail=0, walk=0, sparkle=0, thumb=0, look=0,
+                     lie=0, blanket=0, dumb=0, brush=0, foam=0)
         self.kf(a, a + 0.01, "step", who="a", vis=1.0, x=HOME_A, **reset)
         if self.b_in:
             self.kf(a, a + 0.01, "step", who="b", x=HOME_B, **reset)
         is_fact = STYLE.get("is_fact")
         T.kf(a, a + 0.01, "step", s_x=PROP_ON_TABLE[0], s_y=PROP_ON_TABLE[1], s_rot=0, s_hand=0, s_handb=0,
              s_mouth=0, s_mouthb=0, s_scale=1, s_vis=0 if is_fact else 1, g_hand=0, g_mouth=0, g_level=1,
-             t_vis=0, dust=0, shake=0, ring=0)
+             t_vis=0, dust=0, shake=0, ring=0, tread=0, tv=0, cook=0, burnt=0, book=0, bus_x=1500)
         z, cy = STYLE.get("cam", (1.2, 1150))
         T.kf(a, a + 0.01, "step", cz=z, cx=560, cy=cy)
         if b.get("new_look", True) and self.seg_count > 0:
             LOOKS.append((a, "a", random.Random(txt).choice(list(COLORS.values())[:8])))
         self.seg_count += 1
         self.state, self.holder, self.glass_full = "table", None, True
+        self.lying = False
         self.t = a + 0.35
 
     def caption(self, b):
@@ -1350,6 +1656,17 @@ class Director:
         T.kf(a + 0.3, a + 0.6, cz=1.25, cx=(self.x() + self.x(o)) / 2, cy=1100)
         self.t = a + 2.2
 
+    def prep(self, act):
+        """Activity se pehle: sahi jagah (flash cut) aur bed se uthna."""
+        need = NEEDS_SCENE.get(act)
+        if need and scene_at(self.t) not in need:
+            night = any(w in str(self.story.get("title", "")) + str(self.story.get("hook", ""))
+                        for w in ("रात", "night", "नींद"))
+            self.cut("bedroom_night" if (need[0] == "bedroom" and night) else need[0])
+        if self.lying and act not in ("wake_up", "yawn_sleep", "think", "caption", "segment", "get_up", "sad",
+                                      "love", "scared"):
+            self.get_up()
+
     # ───────── build ─────────
     def build(self, max_len=44.0):
         beats = [b for b in self.story.get("beats", []) if isinstance(b, dict) and b.get("action") in self.ACTIONS
@@ -1374,6 +1691,7 @@ class Director:
             elif self.who == "b" and not self.b_in:
                 self.enter({})
                 self.who = "b"
+            self.prep(act)
             a0 = self.t
             getattr(self, act)(b)
             if b.get("line"):
@@ -1382,7 +1700,12 @@ class Director:
             self.t += 0.15
         last = beats[-1]
         self.who = "b" if (last.get("who") == "b" and self.b_in) else "a"
+        self.prep(last["action"])
+        a0 = self.t
         getattr(self, last["action"])(last)
+        if last.get("line"):
+            d_ = self.line(a0 + 0.25, last["line"])
+            self.t = max(self.t, a0 + 0.25 + d_)
         if last["action"] not in ("laugh", "point_laugh"):     # freeze-style ending: thoda ruk ke end text
             self.t += 1.7
         end1 = strip_emoji(self.story.get("end_text"))[:30] or "तुम भी ऐसा करते हो?"
@@ -1403,19 +1726,37 @@ PALETTES = [
     dict(wall=((255, 232, 238), (245, 205, 215)), floor=(190, 150, 120), table=(130, 85, 70)),
     dict(wall=((244, 236, 255), (220, 205, 245)), floor=(180, 145, 115), table=(115, 80, 65)),
 ]
-SCENES = ["room", "kitchen", "classroom", "park", "office", "bedroom_night", "street", "cafe"]
+SCENES = ["room", "kitchen", "classroom", "park", "office", "bedroom_night", "street", "cafe", "gym", "bedroom",
+          "bathroom"]
 
 
 def setup(story):
     global T, DUR
     T = Tracks(DEF)
-    for lst in (TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS, BANNERS, FLASHES, LOOKS, SUBS):
+    for lst in (TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS, BANNERS, FLASHES, LOOKS, SUBS, SCENE_TL):
         lst.clear()
     rnd = random.Random(str(story.get("title", "")) + str(story.get("hook", "")))
     STYLE.clear()
     STYLE.update(rnd.choice(PALETTES))
     STYLE["seed"] = rnd.randint(0, 10 ** 6)
-    STYLE["scene"] = story.get("scene") if story.get("scene") in SCENES else rnd.choice(SCENES[:5] + SCENES[6:])
+    STYLE["scene"] = story.get("scene") if story.get("scene") in SCENES else rnd.choice(SCENES[:5] + SCENES[6:8])
+    # jagah kahani se match ho (real life jaisa): pehli jagah-wali activity ke hisaab se shuru
+    words = (str(story.get("title", "")) + str(story.get("hook", ""))).lower()
+    night = any(w in words for w in ("रात", "night", "नींद"))
+    if any(w in words for w in ("gym", "जिम")):
+        STYLE["scene"] = "gym"
+    for b_ in story.get("beats", []):
+        need = NEEDS_SCENE.get(b_.get("action")) if isinstance(b_, dict) else None
+        if b_.get("action") == "segment" if isinstance(b_, dict) else False:
+            if b_.get("scene") in SCENES:
+                STYLE["scene"] = b_["scene"]
+            break
+        if need:
+            if STYLE["scene"] not in need:
+                STYLE["scene"] = "bedroom_night" if (need[0] == "bedroom" and night) else need[0]
+            break
+    SCENE_TL.append((0.0, STYLE["scene"]))
+    STYLE["beats"] = story.get("beats", [])
     STYLE["cam"] = rnd.choice([(1.2, 1150), (1.12, 1110), (1.32, 1190), (1.25, 1170)])
     STYLE["accent"] = rnd.choice([(255, 214, 10), (255, 120, 40), (90, 230, 120), (80, 200, 255)])
     chars = story.get("characters") if isinstance(story.get("characters"), dict) else {}
@@ -1428,7 +1769,7 @@ def setup(story):
     d = Director(story)
     is_fact = any(isinstance(b, dict) and b.get("action") == "fact" for b in story.get("beats", []))
     STYLE["is_fact"] = is_fact
-    STYLE["mirror"] = (not is_fact) and STYLE["scene"] not in ("classroom", "cafe") and rnd.random() < 0.45
+    mirror_roll = rnd.random() < 0.45
     z, cy = STYLE["cam"]
     T.k["cz"], T.k["cy"] = [(0.0, z, "io")], [(0.0, float(cy), "io")]
     STYLE["plate"] = d.edible and not is_fact
@@ -1436,6 +1777,8 @@ def setup(story):
         T.k["s_vis"] = [(0.0, 0.0, "io")]
     T.k["s_hot"] = [(0.0, 1.0 if d.hot else 0.0, "io")]
     DUR = min(46.0, d.build())
+    texty = {"classroom", "cafe", "street"}                 # in jagahon pe likha hua hai — ulta na ho
+    STYLE["mirror"] = (not is_fact) and mirror_roll and not ({sc for _, sc in SCENE_TL} & texty)
     TEXTS[:] = [(a, min(b, DUR - 0.05), *rest) for a, b, *rest in TEXTS]
     return DUR
 
@@ -1522,16 +1865,28 @@ def _window(d, wx, wy, ww, wh, night=False):
     d.line([wx * S, (wy + wh / 2) * S, (wx + ww) * S, (wy + wh / 2) * S], fill=(120, 80, 45), width=10 * S)
 
 
+def _bed(d, night):
+    """Bada bed (x 20..650): headboard baayein, takiya, chadar."""
+    sheet = (200, 120, 150) if night else (120, 170, 230)
+    _rect(d, 20, 1080, 60, GROUND, (130, 85, 55), (80, 50, 30), 6, 8)                 # headboard
+    _rect(d, 40, 1290, 650, 1400, (250, 250, 250), (180, 180, 180), 6, 10)            # gadda
+    _rect(d, 40, 1330, 650, 1420, sheet, shade(sheet, 0.7), 6, 10)                    # chadar
+    _rect(d, 40, 1420, 650, 1440, (130, 85, 55), (80, 50, 30), 4, 0)
+    for lx in (60, 620):
+        _rect(d, lx, 1440, lx + 22, GROUND, (110, 70, 45), None, 0)
+    _ell(d, 64, 1240, 230, 1305, (255, 255, 255), (180, 180, 180), 6)                 # takiya
+
+
 def _table(d, col, top=1170):
     _rect(d, 660, top, 1040, top + 30, col, (90, 55, 25), 8, 8)
     for lx in (690, 990):
         _rect(d, lx, top + 30, lx + 26, GROUND, shade(col, 0.85), (90, 55, 25), 6)
 
 
-def make_background():
+def make_background(sc=None):
     img = Image.new("RGB", (W * S, H * S))
     d = ImageDraw.Draw(img)
-    sc = STYLE["scene"]
+    sc = sc or STYLE["scene"]
     fl, tb = STYLE["floor"], STYLE["table"]
     if sc == "park":
         _wall(d, (150, 210, 255), (215, 240, 255), GROUND)
@@ -1549,9 +1904,16 @@ def make_background():
             _rect(d, lx, 1200, lx + 22, GROUND, (110, 110, 110), None, 0)
     else:
         night = sc == "bedroom_night"
+
         wall = ((60, 70, 120), (40, 50, 95)) if night else STYLE["wall"]
+        if sc == "gym":
+            wall = ((120, 135, 160), (90, 100, 125))
+        elif sc == "bathroom":
+            wall = ((225, 240, 248), (200, 225, 238))
+        if sc == "gym":
+            fl = (70, 70, 78)
         _wall(d, wall[0], wall[1], GROUND)
-        flc = (90, 80, 100) if night else fl
+        flc = (90, 80, 100) if night else (fl if sc != "gym" else (70, 70, 78))
         d.rectangle([0, GROUND * S, W * S, H * S], fill=flc)
         for yy in range(GROUND * S + 60, H * S, 120):
             d.line([0, yy, W * S, yy], fill=shade(flc, 0.92), width=4)
@@ -1621,22 +1983,54 @@ def make_background():
                 d.polygon([((x - 50) * S, 620 * S), ((x + 50) * S, 620 * S), (x * S, 560 * S)], fill=(250, 190, 60))
             _rect(d, 630, 1150, 1080, 1200, (120, 80, 50), (70, 45, 25), 8, 6)            # counter
             _rect(d, 650, 1200, 1060, GROUND, (160, 110, 70), (90, 60, 35), 6, 0)
-        elif night:
-            _window(d, 90, 520, 300, 360, night=True)
-            _rect(d, 60, 1250, 400, 1420, (200, 120, 140), (110, 60, 80), 8, 10)
-            _rect(d, 60, 1420, 400, GROUND, (140, 90, 60), None, 0)
-            _ell(d, 80, 1210, 200, 1270, (250, 250, 250), (180, 180, 180), 6)
-            _table(d, (110, 80, 60))
+        elif sc == "gym":
+            _rect(d, 140, 520, 940, 900, (200, 225, 240), (160, 160, 170), 12, 4)      # mirror
+            for k_ in range(4):
+                d.line([(220 + k_ * 190) * S, 540 * S, (300 + k_ * 190) * S, 880 * S], fill=(235, 245, 252), width=10 * S)
+            for k_ in range(GROUND * S, H * S, 90 * S):                               # rubber mats
+                d.line([0, k_, W * S, k_], fill=(60, 60, 66), width=4)
+            # treadmill
+            _rect(d, 110, GROUND - 60, 470, GROUND - 18, (50, 50, 55), (20, 20, 25), 6, 10)
+            _rect(d, 130, 1100, 152, GROUND - 50, (90, 90, 100), None, 0)
+            _rect(d, 100, 1060, 230, 1130, (40, 40, 48), (20, 20, 25), 6, 6)
+            _rect(d, 118, 1075, 212, 1112, (90, 220, 140), None, 0)
+            d.line([150 * S, 1190 * S, 330 * S, 1190 * S], fill=(90, 90, 100), width=10 * S)
+            # dumbbell rack (table ki jagah)
+            _rect(d, 660, 1170, 1040, 1200, (60, 60, 70), (30, 30, 35), 8, 6)
+            for lx in (690, 990):
+                _rect(d, lx, 1200, lx + 26, GROUND, (80, 80, 90), None, 0)
+            for k_ in range(4):
+                x = 900 + k_ * 0
+            for x in (900, 975):
+                d.line([(x - 26) * S, 1150 * S, (x + 26) * S, 1150 * S], fill=(40, 40, 40), width=8 * S)
+                for sx in (-26, 26):
+                    _rect(d, x + sx - 9, 1128, x + sx + 9, 1172, (30, 30, 35), None, 0)
+        elif sc == "bathroom":
+            for yy in range(400, GROUND - 18, 70):
+                d.line([0, yy * S, W * S, yy * S], fill=shade(wall[1], 0.9), width=3)
+            for xx in range(0, W, 70):
+                d.line([xx * S, 400 * S, xx * S, (GROUND - 18) * S], fill=shade(wall[1], 0.9), width=3)
+            _rect(d, 700, 640, 1010, 980, (205, 230, 245), (150, 150, 160), 12, 30)    # shisha
+            d.line([740 * S, 700 * S, 800 * S, 760 * S], fill=(235, 245, 255), width=10 * S)
+            _rect(d, 650, 1150, 1060, 1200, (250, 250, 250), (170, 170, 180), 6, 10)    # sink counter
+            _ell(d, 780, 1150, 930, 1180, (215, 225, 235), (160, 170, 180), 4)
+            _rect(d, 845, 1100, 860, 1150, (170, 175, 185), None, 0)
+            _rect(d, 700, 1200, 1010, GROUND, (230, 230, 235), (170, 170, 180), 6, 0)
+            _rect(d, 80, 560, 220, 900, (120, 200, 190), (80, 150, 140), 6, 10)          # towel
+        elif sc in ("bedroom", "bedroom_night"):
+            _window(d, 720, 480, 280, 330, night=night)
+            _bed(d, night)
+            _table(d, (110, 80, 60) if night else shade(tb, 1.0))
             _rect(d, 960, 1050, 1000, 1170, (230, 200, 120), None, 0)
             d.polygon([(925 * S, 1060 * S), (1035 * S, 1060 * S), (1010 * S, 990 * S), (950 * S, 990 * S)],
-                      fill=(255, 230, 150))
+                      fill=(255, 230, 150) if night else (250, 210, 120))
         else:
             _window(d, 90, 520, 300, 360)
             _rect(d, 700, 560, 940, 740, (255, 250, 240), (150, 100, 60), 12)
             d.polygon([(730 * S, 710 * S), (800 * S, 620 * S), (860 * S, 690 * S), (890 * S, 650 * S),
                        (915 * S, 710 * S)], fill=(120, 180, 120))
             _table(d, tb)
-    if STYLE.get("plate"):
+    if STYLE.get("plate") and sc == (SCENE_TL[0][1] if SCENE_TL else STYLE["scene"]):
         _ell(d, 705, 1150, 875, 1182, (250, 250, 250), (170, 170, 170), 6)
     return img
 
@@ -1883,6 +2277,32 @@ def draw_character(P, c, st, t, held=None, who="a"):
             P.line([(x0, y0), (x0 + 50 * c["wind"], y0 + 6)], fill=(120, 170, 220), width=6)
     if c["fire"] > 0.05:
         draw_fire(P, sk["mouth"], c["fire"], t)
+    if c.get("brush", 0) > 0.5:
+        x_, y_ = sk["hd_r"]
+        P.line([(x_, y_), (x_ + 40 * k, y_ - 20 * k)], fill=(80, 170, 240), width=8 * k)
+        P.line([(x_ + 30 * k, y_ - 24 * k), (x_ + 46 * k, y_ - 30 * k)], fill=(255, 255, 255), width=10 * k)
+    if c.get("foam", 0) > 0.05:
+        mx_, my_ = sk["mouth"]
+        for j in range(6):
+            P.circle((mx_ - 26 * k + j * 11 * k, my_ + 8 * k + 6 * math.sin(t * 9 + j) * k), (7 + 3 * (j % 3)) * k * c["foam"],
+                     fill=(255, 255, 255), outline=(200, 220, 235), width=2)
+    if c.get("dumb", 0) > 0.5:
+        for h in ("hd_l", "hd_r"):
+            x_, y_ = sk[h]
+            P.line([(x_ - 30 * k, y_), (x_ + 30 * k, y_)], fill=(40, 40, 40), width=9 * k)
+            for sx in (-30, 30):
+                P.poly([(x_ + (sx - 9) * k, y_ - 24 * k), (x_ + (sx + 9) * k, y_ - 24 * k),
+                        (x_ + (sx + 9) * k, y_ + 24 * k), (x_ + (sx - 9) * k, y_ + 24 * k)], fill=(30, 30, 35))
+    if c.get("blanket", 0) > 0.03 and c.get("lie", 0) > 0.5:
+        hx_ = sk["hip"][0]
+        fx_ = max(sk["ft_l"][0], sk["ft_r"][0], sk["kn_l"][0], sk["kn_r"][0]) + 30
+        x0 = lerp(fx_, hx_ - 230 * k, c["blanket"])
+        top = min(sk["kn_l"][1], sk["kn_r"][1], sk["hip"][1]) - 30
+        P.poly([(x0, top + 20), (x0 + 30, top - 10), (fx_, top - 18), (fx_ + 10, 1340), (x0 - 10, 1340)],
+               fill=(250, 200, 90), outline=(170, 120, 40), width=5)
+        for j in range(3):
+            yy = top + 18 + j * 22
+            P.line([(x0 + 20, yy), (fx_ - 10, yy - 6)], fill=(230, 170, 60), width=4)
     return sk
 
 
@@ -1905,6 +2325,10 @@ def draw_builtin(P, kind, c, rot, scale):
         poly(_ring(0, 0, 36, 36), (255, 170, 30))
         for x, y in ((-12, -10), (10, -14), (14, 8), (-8, 14), (0, 0)):
             dot(x, y, 3, (220, 120, 10))
+    elif kind == "dumbbell":
+        P.line(_rot_pts(c, rot, scale, [(-34, 0), (34, 0)]), fill=(40, 40, 40), width=10 * scale)
+        for sx in (-34, 34):
+            poly([(sx - 11, -26), (sx + 11, -26), (sx + 11, 26), (sx - 11, 26)], (40, 40, 48), 3)
     elif kind == "jalebi":
         for j in range(3):
             P.line(_rot_pts(c, rot, scale, _ring(0, 0, 38 - j * 12, 38 - j * 12, 14) + [(38 - j * 12, 0)]),
@@ -2147,7 +2571,7 @@ def draw_demo(P, spec, u, t):
 
 
 def draw_frame(bg, p, t):
-    img = bg.copy()
+    img = (bg[scene_at(t)] if isinstance(bg, dict) else bg).copy()
     P = Painter(img)
     ca, cb = char_params(p, "a"), char_params(p, "b")
     sa = skeleton(ca, STYLE["chars"]["a"]["scale"])
@@ -2181,6 +2605,47 @@ def draw_frame(bg, p, t):
             rr = 40 + 90 * (1 - p["dust"])
             P.circle((p["dust_x"] + math.sin(a) * rr * 1.6, GROUND - 20 - abs(math.cos(a)) * rr * 0.6), 26 * p["dust"],
                      fill=(200, 185, 160))
+    if scene_at(t) in ("room", "bedroom", "bedroom_night") and any(
+            isinstance(b, dict) and b.get("action") == "watch_tv" for b in STYLE.get("beats", [])):
+        on = p.get("tv", 0) > 0.5
+        P.poly([(880, 1010), (1035, 1010), (1035, 1125), (880, 1125)], fill=(25, 25, 30))
+        if on:
+            hue = [(90, 160, 255), (255, 120, 90), (120, 230, 140), (255, 220, 90)][int(t * 3) % 4]
+            P.poly([(892, 1022), (1023, 1022), (1023, 1113), (892, 1113)], fill=hue)
+            P.circle((958 + 30 * math.sin(t * 5), 1068), 16, fill=(255, 255, 255))
+        P.line([(958, 1125), (958, 1168)], fill=(40, 40, 45), width=10)
+    if p.get("cook", 0) > 0.5:
+        bx, by = 900, 1150
+        for j in range(4):
+            P.poly([(bx - 50 + j * 30, by), (bx - 38 + j * 30, by - 28 - 8 * math.sin(t * 20 + j)), (bx - 26 + j * 30, by)],
+                   fill=(255, 140, 30))
+        P.ellipse((bx, by - 34), 80, 16, fill=(60, 60, 65))
+        P.line([(bx + 75, by - 36), (bx + 150, by - 50)], fill=(60, 60, 65), width=10)
+        bt = p.get("burnt", 0)
+        for j in range(3):
+            ph = (t * 0.8 + j / 3) % 1
+            col = tuple(int(lerp(235, 70, bt)) for _ in range(3))
+            P.circle((bx - 30 + j * 30 + 15 * math.sin(t * 2 + j), by - 70 - ph * (120 + 160 * bt)),
+                     (14 + 22 * ph) * (1 + bt), fill=col)
+    if p.get("book", 0) > 0.5:
+        P.poly([(720, 1168), (795, 1150), (795, 1165), (720, 1180)], fill=(250, 250, 245), outline=(120, 120, 120), width=3)
+        P.poly([(795, 1150), (870, 1168), (870, 1180), (795, 1165)], fill=(245, 245, 240), outline=(120, 120, 120), width=3)
+        for j in range(3):
+            P.line([(730, 1166 - j * 0 + j * 4), (785, 1154 + j * 4)], fill=(150, 150, 160), width=2)
+    bxp = p.get("bus_x", 1500)
+    if -640 < bxp < 1400:
+        P.poly([(bxp, 1080), (bxp + 600, 1080), (bxp + 620, 1150), (bxp + 620, 1460), (bxp, 1460)],
+               fill=(230, 60, 50), outline=(120, 30, 25), width=6)
+        for j in range(5):
+            P.poly([(bxp + 30 + j * 115, 1120), (bxp + 120 + j * 115, 1120), (bxp + 120 + j * 115, 1230),
+                    (bxp + 30 + j * 115, 1230)], fill=(170, 215, 245))
+        for wx in (bxp + 110, bxp + 480):
+            P.circle((wx, 1462), 44, fill=(30, 30, 30))
+            P.circle((wx, 1462), 18, fill=(160, 160, 160))
+    if p.get("tread", 0) > 0.5:                     # treadmill belt chal raha
+        for j in range(7):
+            x_ = 120 + ((t * 420 + j * 50) % 340)
+            P.line([(x_, GROUND - 52), (x_ - 14, GROUND - 26)], fill=(110, 110, 120), width=4)
     for who, c in (("b", cb), ("a", ca)):
         if c["vis"] > 0.5:
             draw_character(P, c, STYLE["chars"][who], t, held if held_by == who else None, who)
@@ -2466,7 +2931,7 @@ def frames_params():
 def render(story, mp4, preview_dir=None, preview_times=None):
     setup(story)
     random.seed(7)
-    bg = make_background()
+    bg = {sc: make_background(sc) for sc in {sc for _, sc in SCENE_TL}}
     params, steps = frames_params()
     if preview_dir:
         Path(preview_dir).mkdir(parents=True, exist_ok=True)

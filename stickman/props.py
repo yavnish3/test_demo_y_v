@@ -20,7 +20,7 @@ OM_VERSION = "17.0.0"
 OM_ZIP = f"https://github.com/hfg-gmuend/openmoji/releases/download/{OM_VERSION}/openmoji-618x618-color.zip"
 OM_META = f"https://raw.githubusercontent.com/hfg-gmuend/openmoji/{OM_VERSION}/data/openmoji.json"
 
-BUILTIN = {"samosa", "laddoo", "jalebi"}          # engine.py khud banata hai
+BUILTIN = {"samosa", "laddoo", "jalebi", "dumbbell"}          # engine.py khud banata hai
 KEEP_GROUPS = {"food-drink", "animals-nature", "objects", "activities", "travel-places", "extras-openmoji",
                "extras-unicode", "smileys-emotion", "people-body", "symbols"}
 
@@ -58,7 +58,7 @@ ALIASES = {
     "tomato": "tomato", "garlic": "garlic", "bread": "bread", "sandwich": "sandwich", "hammer": "hammer",
     "scissors": "scissors", "tooth": "tooth", "bomb": "bomb", "ghost": "ghost", "bhoot": "ghost",
     "rocket": "rocket", "plane": "airplane", "train": "locomotive", "bus": "bus", "auto": "auto rickshaw",
-    "rickshaw": "auto rickshaw", "tiffin": "bento box", "lunchbox": "bento box", "plate": "fork and knife with plate",
+    "rickshaw": "auto rickshaw", "tiffin": "bento box", "lunchbox": "bento box", "plate": "fork and knife with plate", "weights": "dumbbell", "dumbbells": "dumbbell", "gym": "dumbbell",
 }
 
 GENERIC = {"with", "the", "a", "an", "of", "and", "face", "button", "sign", "symbol"}

@@ -1,0 +1,4 @@
+{"title":"मम्मी के बिना खाना बनाया 🍳😂 #shorts","hook":"पहली बार खाना बनाया","prop":"egg","prop_edible":true,
+ "characters":{"a":{"type":"boy","outfit_color":"green"},"b":{"type":"mummy","outfit_color":"orange"}},
+ "beats":[{"action":"cook","line":"आज मैं बनाऊँगा!"},{"action":"enter","who":"b"},{"action":"scold","who":"b"},{"action":"study"}],
+ "end_text":"आपने कभी खाना जलाया है?","end_sub":"कमेंट करो!"}

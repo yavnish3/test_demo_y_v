@@ -166,6 +166,10 @@ Actions (sirf yahi use karo, 8-16 beats):
 Rules:
 - Har video ALAG dikhe: hamesha "walk_in" se shuru mat karo (character pehle se scene mein ho sakta hai, ya "segment"
   se shuru), aur ant hamesha "laugh" nahi — kabhi shock / facepalm / sad / angry pe khatam (twist ending).
+- REAL LIFE jaisa dikhe: activity apni sahi jagah aur sahi tareeke se ho — sona = bed pe let ke (yawn_sleep),
+  gym = treadmill/lift_weights, khana banana = cook (kitchen), padhai = study, office = type_computer,
+  TV = watch_tv, brush = brush_teeth, bus = wait_bus. Ek video mein jagah badal sakti hai (jaise subah ki routine:
+  yawn_sleep -> wake_up -> brush_teeth -> wait_bus -> type_computer) — engine khud flash cut se sahi jagah le jaata hai.
 - "notice -> sneaky_look -> tiptoe -> grab" wala pattern bahut use ho chuka — ise kam se kam use karo, naye actions chuno.
 - Kisi bhi beat mein optional "line": chhoti BOLI hui baat (max 6 shabd, jaise "बस 5 मिनट और...", "ये किसने खाया?!") —
   poori video mein sirf 2-4 lines, baaki silent comedy. Lines funny/relatable hon.
