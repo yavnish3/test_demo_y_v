@@ -1,0 +1,7 @@
+{"title":"सास vs बहू: आखिरी लड्डू 😂🌶️ #shorts","hook":"सास vs बहू","scene":"kitchen","prop":"laddoo","prop_edible":true,
+ "characters":{"a":{"type":"woman","outfit_color":"red"},"b":{"type":"dadi","outfit_color":"purple"}},
+ "beats":[{"action":"notice","line":"वाह! आखिरी लड्डू बचा है"},{"action":"sneaky_look"},{"action":"grab","line":"किसी को पता नहीं चलेगा"},
+  {"action":"enter","who":"b"},{"action":"scold","who":"b","line":"बहू! लड्डू वापस रखो!"},{"action":"scared"},
+  {"action":"idea","line":"माँजी, ये आपके लिए ही था"},{"action":"give"},{"action":"eat","who":"b"},
+  {"action":"spicy_fire","who":"b","line":"हाय राम! इसमें मिर्ची?!"},{"action":"point_laugh","who":"a","line":"मिर्ची वाला लड्डू, माँजी!"}],
+ "end_text":"आपके घर में भी ऐसा होता है?","end_sub":"कमेंट करो!"}

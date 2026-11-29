@@ -210,8 +210,8 @@ Rules:
   TV = watch_tv, brush = brush_teeth, bus = wait_bus. Ek video mein jagah badal sakti hai (jaise subah ki routine:
   yawn_sleep -> wake_up -> brush_teeth -> wait_bus -> type_computer) — engine khud flash cut se sahi jagah le jaata hai.
 - "notice -> sneaky_look -> tiptoe -> grab" wala pattern bahut use ho chuka — ise kam se kam use karo, naye actions chuno.
-- Kisi bhi beat mein optional "line": chhoti BOLI hui baat (max 6 shabd, jaise "बस 5 मिनट और...", "ये किसने खाया?!") —
-  poori video mein 3-5 lines, baaki silent comedy. Lines desi, witty aur punchy hon — aakhri line PUNCHLINE ho
+- Kisi bhi beat mein optional "line": chhoti BOLI hui baat (max 8 shabd, jaise "बस 5 मिनट और...", "ये किसने खाया?!") —
+  poori video mein 5-7 lines (dialogue se kahani aage badhe), baaki expressions. Lines desi, witty aur punchy hon — aakhri line PUNCHLINE ho
   jo twist khole (jaise mummy: "वो मिर्ची वाला था" / boss: "आज तो Sunday है").
 - TWIST zaroori: shuru mein dekhne wala kuch aur soche, ant mein ulta nikle (unexpected but relatable).
 - "eat" sirf tab jab prop_edible true. Do-character actions (scold, throw_item, chase, give, snatch, high_five,

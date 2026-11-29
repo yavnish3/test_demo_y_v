@@ -283,6 +283,7 @@ def skeleton(c, sc=1.0):
 T = Tracks(DEF)
 TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS = [], [], [], [], [], [], []   # DEMOS: (t0,t1,spec)
 BANNERS, FLASHES, LOOKS, SUBS = [], [], [], []
+STICKERS, IMPACTS = [], []   # emoji sticker (t0,t1,emoji_name,who), comic word (t0,t1,text,x,y)
 SCENE_TL = []          # [(t, scene)] — video ke beech jagah badal sakti hai (real life: bed -> bathroom -> bus)
 BED_SCENES = ("bedroom", "bedroom_night")
 # activity -> kahan hoti hai (pehli jagah default; doosri jagah pe ho toh flash cut se wahan chale jaate hain)
@@ -458,7 +459,7 @@ class Director:
     def line(self, at, text, who=None, sub=True):
         """Chhoti boli hui line (thoda voice) + subtitle. Video mein max 5."""
         text = strip_emoji(text)[:48]
-        if not text or self.lines >= 5:
+        if not text or self.lines >= 7:
             return 0.0
         self.lines += 1
         VOICE.append((at, text, who or self.who))
@@ -493,7 +494,7 @@ class Director:
         x0 = self.get("x", a, who)
         if abs(x_to - x0) < 25:
             return a
-        speed = 150 if tiptoe else (600 if run else 260)
+        speed = 170 if tiptoe else (650 if run else 340)
         d = max(0.5, abs(x_to - x0) / speed)
         if tiptoe:
             self.kf(a, a + 0.25, who=who, ua_l=-150, la_l=-60, ua_r=150, la_r=60)
@@ -1668,7 +1669,39 @@ class Director:
             self.get_up()
 
     # ───────── build ─────────
-    def build(self, max_len=44.0):
+    # action -> (emoji sticker, comic word, meme sfx)
+    FX = {
+        "shock": ("face screaming in fear", None, "vineboom"), "wake_up": ("face screaming in fear", None, "vineboom"),
+        "laugh": ("face with tears of joy", None, None), "point_laugh": ("rolling on the floor laughing", None, None),
+        "angry": ("enraged face", None, "vineboom"), "scold": ("enraged face", None, None),
+        "sad": ("loudly crying face", None, None), "spicy_fire": ("fire", "आग!", "vineboom"),
+        "facepalm": ("person facepalming", None, "scratch"), "love": ("smiling face with heart-eyes", None, None),
+        "slip_fall": ("skull", "धड़ाम!", "vineboom"), "drop": (None, "छपाक!", None),
+        "throw_item": ("dizzy", "ठक!", "vineboom"), "treadmill": ("skull", "धड़ाम!", None),
+        "cook": ("fire", None, None), "scared": ("fearful face", None, None), "cool": ("smiling face with sunglasses", None, None),
+        "idea": (None, None, None), "eat": ("face savoring food", None, None), "lift_weights": ("flexed biceps", None, None),
+        "study": ("sleeping face", None, None), "yawn_sleep": ("sleeping face", None, None), "dance": ("party popper", None, None),
+        "cheer": ("party popper", None, None), "wait_bus": ("bus", None, "scratch"), "snatch": ("smiling face with horns", None, None),
+    }
+
+    def react_fx(self, act, a0):
+        """Har reaction pe emoji sticker + comic word + meme sound (popular Shorts style)."""
+        fx = self.FX.get(act)
+        if not fx:
+            return
+        emo, word, snd = fx
+        dur = max(0.6, self.t - a0)
+        at = a0 + min(0.9, dur * 0.4)
+        who = self.who
+        if emo and PR.find(emo):
+            STICKERS.append((at, at + 1.3, emo, who))
+        if word:
+            hx = self.get("x", at, who)
+            IMPACTS.append((at + 0.2, at + 1.1, word, hx + 40, 1180))
+        if snd:
+            SFX.append((at, snd, 0.55))
+
+    def build(self, max_len=38.0):
         beats = [b for b in self.story.get("beats", []) if isinstance(b, dict) and b.get("action") in self.ACTIONS
                  and not str(b.get("action")).startswith("_")]
         if not beats:
@@ -1697,12 +1730,14 @@ class Director:
             if b.get("line"):
                 d_ = self.line(a0 + 0.25, b["line"])
                 self.t = max(self.t, a0 + 0.25 + d_)
-            self.t += 0.15
+            self.t += 0.05
+            self.react_fx(act, a0)
         last = beats[-1]
         self.who = "b" if (last.get("who") == "b" and self.b_in) else "a"
         self.prep(last["action"])
         a0 = self.t
         getattr(self, last["action"])(last)
+        self.react_fx(last["action"], a0)
         if last.get("line"):
             d_ = self.line(a0 + 0.25, last["line"])
             self.t = max(self.t, a0 + 0.25 + d_)
@@ -1733,7 +1768,8 @@ SCENES = ["room", "kitchen", "classroom", "park", "office", "bedroom_night", "st
 def setup(story):
     global T, DUR
     T = Tracks(DEF)
-    for lst in (TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS, BANNERS, FLASHES, LOOKS, SUBS, SCENE_TL):
+    for lst in (TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS, BANNERS, FLASHES, LOOKS, SUBS, SCENE_TL,
+                STICKERS, IMPACTS):
         lst.clear()
     rnd = random.Random(str(story.get("title", "")) + str(story.get("hook", "")))
     STYLE.clear()
@@ -1757,7 +1793,8 @@ def setup(story):
             break
     SCENE_TL.append((0.0, STYLE["scene"]))
     STYLE["beats"] = story.get("beats", [])
-    STYLE["cam"] = rnd.choice([(1.2, 1150), (1.12, 1110), (1.32, 1190), (1.25, 1170)])
+    two = isinstance(story.get("characters"), dict) and isinstance(story["characters"].get("b"), dict)
+    STYLE["cam"] = rnd.choice([(1.22, 1150), (1.28, 1170)]) if two else rnd.choice([(1.38, 1180), (1.45, 1200), (1.34, 1170)])
     STYLE["accent"] = rnd.choice([(255, 214, 10), (255, 120, 40), (90, 230, 120), (80, 200, 255)])
     chars = story.get("characters") if isinstance(story.get("characters"), dict) else {}
     STYLE["chars"] = {"a": make_style(chars.get("a", {"type": "plain"}), rnd),
@@ -2570,6 +2607,58 @@ def draw_demo(P, spec, u, t):
         text((cx, cy + 250), spec["label"], 60 * pop(0.7), fill=(220, 40, 40))
 
 
+_VIG = {}
+
+
+def _vignette():
+    if "m" not in _VIG:
+        yy, xx = np.mgrid[0:H, 0:W]
+        dx, dy = (xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2)
+        r = np.sqrt(dx * dx * 0.9 + dy * dy * 0.55)
+        m = np.clip(1.0 - np.clip(r - 0.55, 0, 1) * 0.55, 0.62, 1.0)
+        _VIG["m"] = Image.fromarray((m * 255).astype(np.uint8), "L")
+        _VIG["b"] = Image.new("RGB", (W, H), (10, 10, 20))
+    return _VIG["m"]
+
+
+def _black():
+    _vignette()
+    return _VIG["b"]
+
+
+def draw_word_captions(d, txt, u, dt):
+    words = txt.split()
+    n = len(words)
+    shown = max(1, min(n, int(u * n) + 1))
+    size = 84 if len(txt) <= 22 else 70
+    fnt = font(size)
+    lines, cur = [], []
+    for w_ in words[:n]:
+        trial = " ".join(cur + [w_])
+        if cur and d.textlength(trial, font=fnt) > 940:
+            lines.append(cur)
+            cur = [w_]
+        else:
+            cur.append(w_)
+    if cur:
+        lines.append(cur)
+    y = 1470 - (len(lines) - 1) * size * 0.6
+    idx = 0
+    for ln in lines:
+        widths = [d.textlength(w_ + " ", font=fnt) for w_ in ln]
+        x = W / 2 - sum(widths) / 2
+        for w_, ww in zip(ln, widths):
+            if idx < shown:
+                active = idx == shown - 1
+                pop = 1.12 if active and (dt * 6) % 1 < 0.5 else 1.0
+                f2 = font(size * pop) if pop != 1.0 else fnt
+                d.text((x + ww / 2 - d.textlength(" ", font=fnt) / 2, y), w_, font=f2, anchor="mm",
+                       fill=(255, 225, 40) if active else (255, 255, 255), stroke_width=8, stroke_fill=(15, 15, 15))
+            x += ww
+            idx += 1
+        y += size * 1.2
+
+
 def draw_frame(bg, p, t):
     img = (bg[scene_at(t)] if isinstance(bg, dict) else bg).copy()
     P = Painter(img)
@@ -2646,6 +2735,13 @@ def draw_frame(bg, p, t):
         for j in range(7):
             x_ = 120 + ((t * 420 + j * 50) % 340)
             P.line([(x_, GROUND - 52), (x_ - 14, GROUND - 26)], fill=(110, 110, 120), width=4)
+    for who, c, sk_ in (("b", cb, sb), ("a", ca, sa)):            # parchhai
+        if c["vis"] > 0.5 and c.get("lie", 0) < 0.5:
+            fx_ = (sk_["ft_l"][0] + sk_["ft_r"][0]) / 2
+            lift = max(0.0, GROUND - max(sk_["ft_l"][1], sk_["ft_r"][1]))
+            w_ = 90 * STYLE["chars"][who]["scale"] * max(0.4, 1 - lift / 300)
+            P.ellipse((fx_, GROUND - 4), w_, 16 * max(0.4, 1 - lift / 300), fill=(0, 0, 0, 0) if False else
+                      shade(STYLE.get("floor", (180, 140, 100)) if scene_at(t) not in ("gym",) else (70, 70, 78), 0.78))
     for who, c in (("b", cb), ("a", ca)):
         if c["vis"] > 0.5:
             draw_character(P, c, STYLE["chars"][who], t, held if held_by == who else None, who)
@@ -2666,11 +2762,33 @@ def draw_frame(bg, p, t):
             k = STYLE["chars"][who]["scale"]
             bx = s["head"][0] + 110 * k
             draw_bubble(P, (W - bx if mir else bx, s["head"][1] - 120 * k), t, t0, ch)
-    z = max(1.0, p["cz"])
+    for t0, t1, emo, who in STICKERS:
+        if t0 <= t < t1:
+            s = sa if who == "a" else sb
+            k = STYLE["chars"][who]["scale"]
+            sc = ease((t - t0) / 0.18, "back") * (1 - max(0.0, (t - (t1 - 0.15)) / 0.15))
+            bx = s["head"][0] - 130 * k
+            wob = 8 * math.sin((t - t0) * 9)
+            inf = PR.find(emo)
+            if inf and sc > 0.05:
+                draw_prop(P, inf, (W - bx if mir else bx, s["head"][1] - 110 * k), wob, 1.0, 0, t, size=int(120 * sc))
+    for t0, t1, word, x, y in IMPACTS:
+        if t0 <= t < t1:
+            sc = ease((t - t0) / 0.15, "back")
+            xx = W - x if mir else x
+            pts = []
+            for j in range(16):
+                a_ = j * math.pi / 8
+                rr = (150 if j % 2 == 0 else 95) * sc
+                pts.append((xx + math.cos(a_) * rr * 1.3, y + math.sin(a_) * rr * 0.8))
+            P.poly(pts, fill=(255, 225, 40), outline=(30, 30, 30), width=6)
+            P.d.text((xx * S, y * S), word, font=font(70 * sc * S), fill=(230, 40, 40), anchor="mm",
+                     stroke_width=5 * S, stroke_fill=(255, 255, 255))
+    z = max(1.0, p["cz"]) * (1 + 0.012 * math.sin(t * 0.8))       # halki saans jaisi camera drift
     if p["shake"] > 0.01:
         z = max(z, 1.05)
     cw, ch_ = W * S / z, H * S / z
-    cx, cy = (W - p["cx"] if STYLE.get("mirror") else p["cx"]) * S, p["cy"] * S
+    cx, cy = (W - p["cx"] if STYLE.get("mirror") else p["cx"]) * S + 10 * S * math.sin(t * 0.5), p["cy"] * S
     if p["shake"] > 0.01:
         cx += random.uniform(-1, 1) * 14 * S * p["shake"]
         cy += random.uniform(-1, 1) * 14 * S * p["shake"]
@@ -2680,13 +2798,11 @@ def draw_frame(bg, p, t):
     for f in FLASHES:
         if 0 <= t - f < 0.28:
             out = Image.blend(out, Image.new("RGB", out.size, (255, 255, 255)), 0.85 * (1 - (t - f) / 0.28))
+    out = Image.composite(out, _black(), _vignette())
     d = ImageDraw.Draw(out)
-    for t0, t1, txt in SUBS:
+    for t0, t1, txt in SUBS:                      # CapCut-style: shabd ek-ek pop, bolta shabd peela
         if t0 <= t < t1:
-            fnt = font(62)
-            tw = d.textlength(txt, font=fnt)
-            d.rounded_rectangle([W / 2 - tw / 2 - 26, 1530, W / 2 + tw / 2 + 26, 1612], 22, fill=(20, 20, 20))
-            d.text((W / 2, 1571), txt, font=fnt, fill=(255, 255, 255), anchor="mm")
+            draw_word_captions(d, txt, (t - t0) / max(0.3, t1 - t0 - 0.2), t - t0)
     for t0, t1, txt in BANNERS:
         if t0 <= t < t1:
             sc = ease((t - t0) / 0.3, "back")
@@ -2799,6 +2915,15 @@ def sfx(name):
         s = tone(np.linspace(900, 250, int(0.6 * SR)), 0.6, harm=(1, 0.3), decay=2)
     elif name == "tick":
         s = tone(2200, 0.03, decay=150)
+    elif name == "vineboom":
+        tt = np.arange(int(1.2 * SR)) / SR
+        s = np.tanh(3 * np.sin(2 * np.pi * (55 * tt - 8 * tt * tt)) * np.exp(-3 * tt)) * 0.9
+        s[: int(0.01 * SR)] += np.random.default_rng(3).uniform(-1, 1, int(0.01 * SR)) * 0.6
+    elif name == "scratch":
+        tt = np.arange(int(0.45 * SR)) / SR
+        f = 900 * np.abs(np.sin(2 * np.pi * 3.3 * tt)) + 120
+        s = lowpass(np.random.default_rng(5).uniform(-1, 1, len(tt)), 0.35) * 2.2 * np.sin(2 * np.pi * np.cumsum(f) / SR)
+        s *= np.exp(-2.5 * tt)
     elif name == "buzz":
         tt = np.arange(int(0.45 * SR)) / SR
         s = np.sign(np.sin(2 * np.pi * 140 * tt)) * 0.35 * np.exp(-2 * tt)
