@@ -454,15 +454,20 @@ class Director:
     def say(self, at, beat, default="", who=None):
         v = clean_voice(beat.get("voice")) if "voice" in beat else default
         if v:
-            VOICE.append((at, v, who or self.who))
+            VOICE.append((at, v, who or self.who, beat.get("emotion") or EMO_GUESS.get(beat.get("action"))))
 
-    def line(self, at, text, who=None, sub=True):
-        """Chhoti boli hui line (thoda voice) + subtitle. Video mein max 5."""
-        text = strip_emoji(text)[:48]
+    def line(self, at, text, who=None, sub=True, emo=None):
+        """Boli hui line + subtitle, emotion ke hisaab se awaaz. Video mein max 7."""
+        text = strip_emoji(text)[:56]
         if not text or self.lines >= 7:
             return 0.0
         self.lines += 1
-        VOICE.append((at, text, who or self.who))
+        emo = emo if emo in EMO_VOICE else None
+        if emo == "angry" and not text.endswith(("!", "?")):
+            text += "!"
+        elif emo == "sad" and not text.endswith("..."):
+            text = text.rstrip("!.") + "..."
+        VOICE.append((at, text, who or self.who, emo))
         dur = 0.9 + len(text) * 0.075
         if sub:
             SUBS.append((at, at + dur, text))
@@ -1728,7 +1733,7 @@ class Director:
             a0 = self.t
             getattr(self, act)(b)
             if b.get("line"):
-                d_ = self.line(a0 + 0.25, b["line"])
+                d_ = self.line(a0 + 0.25, b["line"], emo=b.get("emotion") or EMO_GUESS.get(act))
                 self.t = max(self.t, a0 + 0.25 + d_)
             self.t += 0.05
             self.react_fx(act, a0)
@@ -1739,7 +1744,7 @@ class Director:
         getattr(self, last["action"])(last)
         self.react_fx(last["action"], a0)
         if last.get("line"):
-            d_ = self.line(a0 + 0.25, last["line"])
+            d_ = self.line(a0 + 0.25, last["line"], emo=last.get("emotion") or EMO_GUESS.get(last["action"]))
             self.t = max(self.t, a0 + 0.25 + d_)
         if last["action"] not in ("laugh", "point_laugh"):     # freeze-style ending: thoda ruk ke end text
             self.t += 1.7
@@ -2981,16 +2986,33 @@ def music(total, seed):
     return out[: int(total * SR)]
 
 
-def tts_wav(text, who):
+# emotion -> (rate %, pitch Hz, volume %) — awaaz mein bhaav
+EMO_VOICE = {
+    "angry": (18, 12, 25), "funny": (12, 18, 10), "happy": (10, 15, 10), "excited": (20, 22, 20),
+    "sad": (-18, -18, -10), "scared": (24, 28, 5), "sneaky": (-8, -6, -35), "shock": (15, 25, 20),
+    "lazy": (-22, -12, -15), "proud": (0, -6, 15), "sarcastic": (-5, 4, 0),
+}
+EMO_GUESS = {
+    "scold": "angry", "angry": "angry", "throw_item": "angry", "chase": "angry", "sad": "sad", "scared": "scared",
+    "hide": "sneaky", "sneaky_look": "sneaky", "tiptoe": "sneaky", "laugh": "funny", "point_laugh": "funny",
+    "dance": "happy", "cheer": "excited", "notice": "excited", "shock": "shock", "wake_up": "shock",
+    "yawn_sleep": "lazy", "study": "lazy", "cool": "proud", "facepalm": "sarcastic", "spicy_fire": "shock",
+    "love": "happy", "idea": "excited", "wait_bus": "sarcastic",
+}
+
+
+def tts_wav(text, who, emo=None):
     import edge_tts
     CACHE.mkdir(exist_ok=True)
     voice, pitch = VOICES.get(STYLE["chars"][who].get("voice", "m"), VOICES["m"])
-    p = f"{pitch + 20:+d}Hz"
-    mp3 = CACHE / f"{hashlib.md5((text + voice + p).encode()).hexdigest()[:12]}.mp3"
+    r_, p_, v_ = EMO_VOICE.get(emo, (5, 0, 0))
+    p = f"{pitch + 20 + p_:+d}Hz"
+    rate, vol = f"{r_:+d}%", f"{v_:+d}%"
+    mp3 = CACHE / f"{hashlib.md5((text + voice + p + rate + vol).encode()).hexdigest()[:12]}.mp3"
     wav = mp3.with_suffix(".wav")
     if not wav.exists():
         async def go():
-            await edge_tts.Communicate(text, voice, rate="+5%", pitch=p).save(str(mp3))
+            await edge_tts.Communicate(text, voice, rate=rate, pitch=p, volume=vol).save(str(mp3))
         asyncio.run(go())
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3), "-ac", "1", "-ar", str(SR), str(wav)],
                        check=True)
@@ -3020,9 +3042,9 @@ def build_audio(step_events, path):
         put(sfx(name), t, g)
     for t, kind in step_events:
         put(sfx(kind), t, 0.3)
-    for t, text, who in VOICE:
+    for t, text, who, emo in VOICE:
         try:
-            put(tts_wav(text, who), t, 1.0)
+            put(tts_wav(text, who, emo), t, 1.15 if emo in ("angry", "shock", "excited") else 1.0)
         except Exception as e:  # noqa: BLE001
             print(f"   ⚠️  voice '{text}' nahi bani: {e}")
     mix = mix[:n]

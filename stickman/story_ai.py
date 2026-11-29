@@ -193,7 +193,7 @@ Sirf ye JSON do:
  "throw_item": "(optional) phenkne wali cheez English mein, jaise chappal, pillow, tomato",
  "characters": {{"a": {{"type": "...", "outfit_color": "red/blue/green/yellow/orange/pink/purple/sky", "glasses": false, "cap": false}},
                 "b": {{...}} ya null (b sirf tab jab kahani mein doosra character chahiye)}},
- "beats": [{{"action": "...", "who": "a" ya "b", "voice": "chhoti expression awaaz (optional, max 3 shabd)", "text": "sirf caption ke liye"}}],
+ "beats": [{{"action": "...", "who": "a" ya "b", "line": "boli hui baat (optional)", "emotion": "angry/funny/...", "voice": "chhoti expression awaaz (optional, max 3 shabd)", "text": "sirf caption ke liye"}}],
  "end_text": "end question Hindi max 22 akshar (comment karwane wala)",
  "end_sub": "max 14 akshar, jaise 'कमेंट करो!'"
 }}
@@ -213,6 +213,15 @@ Rules:
 - Kisi bhi beat mein optional "line": chhoti BOLI hui baat (max 8 shabd, jaise "बस 5 मिनट और...", "ये किसने खाया?!") —
   poori video mein 5-7 lines (dialogue se kahani aage badhe), baaki expressions. Lines desi, witty aur punchy hon — aakhri line PUNCHLINE ho
   jo twist khole (jaise mummy: "वो मिर्ची वाला था" / boss: "आज तो Sunday है").
+- DIALOGUE sabse zaroori — aise likho jaise asli ghar/office mein log bolte hain (bolchaal ki Hindi + thodi English,
+  jaise "यार", "भाई", "अरे बाप रे", "सीरियसली?", "ओ हैलो!"). Kitabi Hindi NAHI. Har line mein ek bhaav ho aur beat mein
+  "emotion" field do: angry / funny / happy / excited / sad / scared / sneaky / shock / lazy / proud / sarcastic.
+  Achhe examples:
+    angry (mummy): "दस बार बोला है, फोन रख दे!"   sarcastic: "हाँ हाँ, अब तो तू IAS बनेगा"
+    lazy: "बस पाँच मिनट... और पाँच मिनट..."      scared: "म-म-मम्मी आ गई!"
+    sneaky: "श्श्श... किसी को पता नहीं चलेगा"     proud: "देखो, आज मैंने खाना बनाया!"
+    shock: "ये क्या हो गया?!"                    funny punchline: "Sunday को कौन ऑफिस जाता है, भाई?"
+  Do characters hon toh unke beech BAAT-CHEET ho (sawaal-jawaab, taana, jawab mein punchline).
 - TWIST zaroori: shuru mein dekhne wala kuch aur soche, ant mein ulta nikle (unexpected but relatable).
 - "eat" sirf tab jab prop_edible true. Do-character actions (scold, throw_item, chase, give, snatch, high_five,
   point_laugh) sirf tab jab characters.b ho.
