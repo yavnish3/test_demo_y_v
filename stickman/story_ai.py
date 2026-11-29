@@ -18,8 +18,10 @@ import props as PR
 
 XAI_API, GROQ_API, OR_API = "https://api.x.ai/v1", "https://api.groq.com/openai/v1", "https://openrouter.ai/api/v1"
 # OpenRouter: in patterns mein se jo pehla mile (naya version pehle) — Hindi comedy ke liye bade models
-OR_PATTERNS = [r"^anthropic/claude-sonnet", r"^openai/gpt-5(\.\d)?$", r"^google/gemini-[\d.]+-pro",
-               r"^anthropic/claude", r"^openai/gpt-5", r"^google/gemini", r"^deepseek/deepseek-chat"]
+# sirf FREE models (":free") — koi kharcha nahi. OPENROUTER_PAID=true ho tabhi paid models.
+OR_FREE_PATTERNS = [r"^nvidia/nemotron-3-ultra", r"^google/gemma-4-31b", r"^google/gemma", r"^deepseek/",
+                    r"^meta-llama/llama-4", r"^qwen/", r"^nvidia/nemotron", r"^baidu/ernie"]
+OR_PATTERNS = [r"^anthropic/claude-sonnet", r"^openai/gpt-5(\.\d)?$", r"^google/gemini-[\d.]+-pro"]
 PREFERRED = {
     XAI_API: ["grok-4-fast-non-reasoning", "grok-4-fast", "grok-4", "grok-3-mini", "grok-3"],
     OR_API: [],
@@ -27,6 +29,30 @@ PREFERRED = {
                "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"],
 }
 API = GROQ_API
+
+
+def providers():
+    """Saare available (key, base) — pehle OpenRouter, phir Groq, phir xAI. Ek fail ho toh agla."""
+    out = []
+    for name in ("OPENROUTER_API_KEY", "GROQ_API_KEY", "XAI_API_KEY", "GROK_API_KEY"):
+        k = os.environ.get(name, "").strip()
+        if not k:
+            continue
+        if k.startswith("sk-or-") or name == "OPENROUTER_API_KEY":
+            base = OR_API
+        elif k.startswith("xai-"):
+            base = XAI_API
+        elif k.startswith("gsk_"):
+            base = GROQ_API
+        else:
+            base = GROQ_API if name == "GROQ_API_KEY" else XAI_API
+        if (k, base) not in out:
+            out.append((k, base))
+    return out
+
+
+def base_for(key):
+    return next((b for k, b in providers() if k == key), API)
 
 
 def get_key():
@@ -72,11 +98,7 @@ FACT_TOPICS = ["jaanwar", "insaan ka sharir", "antariksh / chand / suraj", "khan
 
 
 def _req(path, body=None, key=None, timeout=90):
-    global API
-    k, base = get_key()
-    if key and key == k:
-        API = base
-    req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body else None,
+    req = urllib.request.Request(base_for(key) + path, data=json.dumps(body).encode() if body else None,
                                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
                                           "User-Agent": "stickman-shorts/1.0"},
                                  method="POST" if body else "GET")
@@ -85,21 +107,26 @@ def _req(path, body=None, key=None, timeout=90):
 
 
 def pick_model(key):
+    base = base_for(key)
     env = (os.environ.get("AI_MODEL") or os.environ.get("GROK_MODEL") or "").strip()
-    _, base = get_key()
     pref = PREFERRED[base]
-    if env:
+    if env and (base == OR_API) == ("/" in env and not env.startswith("openai/gpt-oss")):
         return env
     try:
         ids = [m["id"] for m in _req("/models", key=key).get("data", [])]
     except Exception:  # noqa: BLE001
         return pref[0] if pref else "openai/gpt-4o-mini"
     if base == OR_API:
-        for pat in OR_PATTERNS:
-            hits = sorted((i for i in ids if re.search(pat, i) and ":" not in i and "image" not in i
-                           and "audio" not in i and "customtools" not in i), reverse=True)
+        paid = os.environ.get("OPENROUTER_PAID", "").strip().lower() == "true"
+        for pat in (OR_PATTERNS if paid else []) + OR_FREE_PATTERNS:
+            hits = sorted((i for i in ids if re.search(pat, i) and (paid or i.endswith(":free"))
+                           and "image" not in i and "audio" not in i and "customtools" not in i
+                           and (paid or ":batch" not in i)), reverse=True)
             if hits:
                 return hits[0]
+        free = sorted(i for i in ids if i.endswith(":free"))
+        if free:
+            return free[0]
     for p in pref:
         if p in ids:
             return p

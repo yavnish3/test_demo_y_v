@@ -61,11 +61,14 @@ def get_story(recent_titles, used_keys, seed):
         if not trends:
             mode = "comedy"
     print(f"🎭 Mode: {dict(fact='fun fact', comedy='real-life comedy', trend='aaj ka trend').get(mode)}")
-    key, base = story_ai.get_key()
-    if key:
+    provs = story_ai.providers()
+    if not provs:
+        print("⚠️  Koi AI key nahi (OPENROUTER_API_KEY / GROQ_API_KEY) — backup kahani")
+    for key, base in provs:                     # OpenRouter (free) -> Groq -> xAI
+        name = "OpenRouter" if "openrouter" in base else ("Groq" if "groq" in base else "xAI")
         try:
             model = story_ai.pick_model(key)
-            print(f"🤖 AI ({'Groq' if 'groq' in base else 'xAI Grok'} / {model}) se kahani...")
+            print(f"🤖 AI ({name} / {model}) se kahani...")
             for attempt in range(3):
                 s = story_ai.make_story(key, model, recent_titles, seed=seed + attempt, mode=mode, trends=trends)
                 if mode == "trend":
@@ -75,14 +78,12 @@ def get_story(recent_titles, used_keys, seed):
                     for b in s.get("beats", []):
                         v = b.get("visual") if isinstance(b, dict) and isinstance(b.get("visual"), dict) else {}
                         icons += [v.get("a"), v.get("b")]
-                    for name in [s.get("prop"), s.get("throw_item")] + icons:
-                        story_ai.ensure_prop(name, key, model)
-                    return s, "grok"
+                    for nm in [s.get("prop"), s.get("throw_item")] + icons:
+                        story_ai.ensure_prop(nm, key, model)
+                    return s, f"{name}:{model}"
                 print("   title repeat hua, dobara...")
         except Exception as e:  # noqa: BLE001
-            print(f"⚠️  AI fail: {e} — backup kahani use kar rahe hain")
-    else:
-        print("⚠️  GROQ_API_KEY / XAI_API_KEY nahi hai — backup kahani")
+            print(f"⚠️  {name} fail: {e} — agla try")
     return story_ai.fallback_story(seed, "fact" if mode == "fact" else "comedy"), "fallback"
 
 
