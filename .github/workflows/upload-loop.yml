@@ -1,7 +1,7 @@
 name: YouTube Upload Loop
 
 # Purane videos (CSV ke VID...) ka loop: har run har channel pe 1 video, jab tak saare na ho jayein.
-# Stickman videos ka loop alag hai (stickman-loop.yml) — ye loop use chalu bhi rakhta hai.
+# Stickman videos ka loop bilkul alag hai (stickman-loop.yml) — use alag se ek baar Run workflow karo.
 # Gap: GitHub Variable LOOP_MINUTES (default 120).
 on:
   workflow_dispatch:
@@ -60,20 +60,6 @@ jobs:
           [[ "$COUNT" =~ ^[0-9]+$ ]] || COUNT=1
           python uploader.py upload --count "$COUNT" --st-count 0
 
-      - name: Stickman loop chalu rakho
-        if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          active=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow stickman-loop.yml --limit 20 \
-                   --json status -q '[.[] | select(.status != "completed")] | length' 2>/dev/null || echo 1)
-          if [ "${active:-1}" = "0" ]; then
-            gh workflow run stickman-loop.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
-            echo "▶️  Stickman loop start kiya"
-          else
-            echo "✅ Stickman loop pehle se chal raha hai"
-          fi
 
   next:
     needs: upload
