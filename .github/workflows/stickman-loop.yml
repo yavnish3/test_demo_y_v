@@ -1,0 +1,118 @@
+name: Stickman Loop
+
+# Alag loop: har run mein nayi stickman video banti hai (AI kahani -> render -> Drive) aur
+# dono channels pe upload hoti hai. Purane videos (VID...) wala loop alag hai (upload-loop.yml).
+# Gap: GitHub Variable STICKMAN_MINUTES (default 120). Band karna: STICKMAN_AUTO=false ya STOP file.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: youtube-stickman
+  cancel-in-progress: false
+
+permissions:
+  contents: write         # AI se bane naye props repo mein save karne ke liye
+  actions: write          # agla run khud start karne ke liye
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      go: ${{ steps.up.outputs.remaining }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # ───── nayi stickman video (Grok kahani -> render -> Drive) ─────
+      - name: Stickman tools
+        if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0 > /dev/null
+          pip install -r stickman/requirements.txt
+          python -c "from PIL import features; assert features.check('raqm'), 'raqm missing (Hindi text)'"
+
+      - name: Cache OpenMoji
+        if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
+        uses: actions/cache@v4
+        with:
+          path: stickman/assets
+          key: openmoji-17.0.0
+
+      - name: Make stickman video
+        if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
+        continue-on-error: true          # fail ho toh bhi loop chalta rahe (pehle bani video upload ho)
+        timeout-minutes: 25
+        env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_TOKEN: ${{ secrets.GOOGLE_TOKEN }}
+          GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+        run: python stickman/auto.py
+
+      - name: Save new AI props
+        if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
+        continue-on-error: true
+        run: |
+          if [ -n "$(git status --porcelain stickman/props_ai)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add stickman/props_ai
+            git commit -m "Add AI-generated stickman props"
+            git pull --rebase -q && git push -q
+          fi
+
+      - name: Upload stickman video
+        id: up
+        env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_TOKEN: ${{ secrets.GOOGLE_TOKEN }}
+          GOOGLE_TOKEN_2: ${{ secrets.GOOGLE_TOKEN_2 }}
+          GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          VIDEO_PRIVACY: ${{ vars.VIDEO_PRIVACY || 'public' }}
+          PLAYLIST_TITLE: ${{ vars.PLAYLIST_TITLE || 'AI Shorts' }}
+          MADE_FOR_KIDS: ${{ vars.MADE_FOR_KIDS || 'false' }}
+          SKIP_IDS: ${{ vars.SKIP_IDS }}
+          STICKMAN_AUTO: "true"
+          DELETE_AFTER_UPLOAD: ${{ vars.DELETE_AFTER_UPLOAD || 'true' }}
+        run: |
+          if [ -f STOP ] || [ "${{ vars.STICKMAN_AUTO }}" = "false" ]; then
+            echo "🛑 Stickman loop band (STOP file ya STICKMAN_AUTO=false)."
+            echo "remaining=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python uploader.py upload --count 0 --st-count 1
+
+  next:
+    needs: make
+    if: always() && needs.make.outputs.go != '' && needs.make.outputs.go != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      INTERVAL: ${{ vars.STICKMAN_MINUTES || '120' }}
+    steps:
+      - name: Wait
+        run: |
+          [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=120
+          m=$(( INTERVAL > 350 ? 350 : INTERVAL )); m=$(( m < 1 ? 1 : m ))
+          echo "⏳ $m minute baad agli stickman video..."
+          sleep $(( m * 60 ))
+
+      - name: Start next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run stickman-loop.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+          echo "🔁 Agla stickman run start ho gaya"

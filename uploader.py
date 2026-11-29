@@ -530,7 +530,10 @@ def cmd_upload(args):
     print(f"privacy: {VIDEO_PRIVACY}, kids: {MADE_FOR_KIDS}")
     total_left, failed = 0, 0
     for c in channels:
-        yt, left = c["yt"], c["left"]
+        yt = c["yt"]
+        # sirf wahi line gino jo is loop mein upload hoti hai (VID loop / stickman loop alag)
+        left = sum(1 for i in lib.meta if i not in c["done"]
+                   and ((is_stickman(i) and args.st_count > 0) or (not is_stickman(i) and args.count > 0)))
         todo = c["pending_st"][: args.st_count] + c["pending"][: args.count]
         print(f"\n📺 Channel {c['n']} ({yt.channel_name}): {len(c['done'])} uploaded, {left} baaki  →  is run mein {len(todo)}")
         if not todo:

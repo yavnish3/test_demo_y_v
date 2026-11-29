@@ -1,7 +1,8 @@
 name: YouTube Upload Loop
 
-# Ek baar Actions tab se "Run workflow" dabao. Har run 1 video upload karta hai,
-# phir intezaar karke khud ko dobara chalata hai — jab tak saare videos upload na ho jayein.
+# Purane videos (CSV ke VID...) ka loop: har run har channel pe 1 video, jab tak saare na ho jayein.
+# Stickman videos ka loop alag hai (stickman-loop.yml) — ye loop use chalu bhi rakhta hai.
+# Gap: GitHub Variable LOOP_MINUTES (default 120).
 on:
   workflow_dispatch:
     inputs:
@@ -17,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write         # AI se bane naye props repo mein save karne ke liye
+  contents: read
   actions: write          # agla run khud start karne ke liye
 
 jobs:
@@ -36,50 +37,7 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      # ───── nayi stickman video (Grok kahani -> render -> Drive) ─────
-      - name: Stickman tools
-        if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0 > /dev/null
-          pip install -r stickman/requirements.txt
-          python -c "from PIL import features; assert features.check('raqm'), 'raqm missing (Hindi text)'"
-
-      - name: Cache OpenMoji
-        if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
-        uses: actions/cache@v4
-        with:
-          path: stickman/assets
-          key: openmoji-17.0.0
-
-      - name: Make stickman video
-        if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
-        continue-on-error: true          # ye fail ho toh bhi purane videos upload hote rahein
-        timeout-minutes: 25
-        env:
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_TOKEN: ${{ secrets.GOOGLE_TOKEN }}
-          GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
-          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
-          AI_MODEL: ${{ vars.AI_MODEL }}
-        run: python stickman/auto.py
-
-      - name: Save new AI props
-        if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
-        continue-on-error: true
-        run: |
-          if [ -n "$(git status --porcelain stickman/props_ai)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add stickman/props_ai
-            git commit -m "Add AI-generated stickman props"
-            git pull --rebase -q && git push -q
-          fi
-
-      - name: Upload video
+      - name: Upload old video
         id: up
         env:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -91,7 +49,6 @@ jobs:
           PLAYLIST_TITLE: ${{ vars.PLAYLIST_TITLE || 'AI Shorts' }}
           MADE_FOR_KIDS: ${{ vars.MADE_FOR_KIDS || 'false' }}
           SKIP_IDS: ${{ vars.SKIP_IDS }}
-          STICKMAN_AUTO: ${{ vars.STICKMAN_AUTO != 'false' }}
           DELETE_AFTER_UPLOAD: ${{ vars.DELETE_AFTER_UPLOAD || 'true' }}
           COUNT: ${{ inputs.count || '1' }}
         run: |
@@ -101,7 +58,22 @@ jobs:
             exit 0
           fi
           [[ "$COUNT" =~ ^[0-9]+$ ]] || COUNT=1
-          python uploader.py upload --count "$COUNT"
+          python uploader.py upload --count "$COUNT" --st-count 0
+
+      - name: Stickman loop chalu rakho
+        if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          active=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow stickman-loop.yml --limit 20 \
+                   --json status -q '[.[] | select(.status != "completed")] | length' 2>/dev/null || echo 1)
+          if [ "${active:-1}" = "0" ]; then
+            gh workflow run stickman-loop.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+            echo "▶️  Stickman loop start kiya"
+          else
+            echo "✅ Stickman loop pehle se chal raha hai"
+          fi
 
   next:
     needs: upload
