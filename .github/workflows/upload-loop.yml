@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       interval_minutes:
-        description: "Har run ke beech kitne minute (max 350 ≈ 6 ghante)"
-        default: "350"
+        description: "(purana, ab use nahi hota) — gap GitHub Variable LOOP_MINUTES se, default 120"
+        default: "120"
       count:
         description: "Har run mein har channel pe kitne videos"
         default: "1"
@@ -110,13 +110,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
-      INTERVAL: ${{ inputs.interval_minutes || '350' }}
+      INTERVAL: ${{ vars.LOOP_MINUTES || '120' }}      # har run ke beech ka gap (minute)
       COUNT: ${{ inputs.count || '1' }}
       REMAINING: ${{ needs.upload.outputs.remaining }}
     steps:
       - name: Wait
         run: |
-          [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=350
+          [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=120
           m=$(( INTERVAL > 350 ? 350 : INTERVAL )); m=$(( m < 1 ? 1 : m ))
           echo "📊 Baaki videos: $REMAINING"
           echo "⏳ $m minute baad agla video..."
@@ -126,7 +126,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=350
+          [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=120
           [[ "$COUNT" =~ ^[0-9]+$ ]] || COUNT=1
           gh workflow run upload-loop.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
             -f interval_minutes="$INTERVAL" -f count="$COUNT"
