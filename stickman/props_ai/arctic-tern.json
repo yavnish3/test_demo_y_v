@@ -1,0 +1,173 @@
+{
+ "name": "Arctic tern",
+ "shapes": [
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 55,
+   "rx": 20,
+   "ry": 30,
+   "fill": "#A0D8F0",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     55
+    ],
+    [
+     40,
+     45
+    ],
+    [
+     45,
+     55
+    ]
+   ],
+   "fill": "#A0D8F0",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     70,
+     55
+    ],
+    [
+     60,
+     45
+    ],
+    [
+     55,
+     55
+    ]
+   ],
+   "fill": "#A0D8F0",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     45,
+     70
+    ],
+    [
+     55,
+     70
+    ],
+    [
+     50,
+     80
+    ]
+   ],
+   "fill": "#A0D8F0",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 30,
+   "r": 12,
+   "fill": "#A0D8F0",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 55,
+   "cy": 28,
+   "r": 2,
+   "fill": "#000000",
+   "stroke": "#000000",
+   "strokeWidth": 1
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     32
+    ],
+    [
+     58,
+     35
+    ],
+    [
+     50,
+     38
+    ]
+   ],
+   "fill": "#FFCC00",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     48,
+     80
+    ],
+    [
+     48,
+     90
+    ]
+   ],
+   "stroke": "#FF6600",
+   "strokeWidth": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     52,
+     80
+    ],
+    [
+     52,
+     90
+    ]
+   ],
+   "stroke": "#FF6600",
+   "strokeWidth": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     46,
+     90
+    ],
+    [
+     50,
+     90
+    ]
+   ],
+   "stroke": "#FF6600",
+   "strokeWidth": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     90
+    ],
+    [
+     54,
+     90
+    ]
+   ],
+   "stroke": "#FF6600",
+   "strokeWidth": 2
+  }
+ ]
+}

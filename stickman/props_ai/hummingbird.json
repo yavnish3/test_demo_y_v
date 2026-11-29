@@ -1,0 +1,168 @@
+{
+ "name": "hummingbird",
+ "shapes": [
+  {
+   "type": "polygon",
+   "points": [
+    [
+     20,
+     55
+    ],
+    [
+     30,
+     45
+    ],
+    [
+     30,
+     65
+    ]
+   ],
+   "fill": "#ffcc66",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     20,
+     55
+    ],
+    [
+     25,
+     50
+    ],
+    [
+     27,
+     55
+    ],
+    [
+     25,
+     60
+    ]
+   ],
+   "fill": "#ffcc66",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     35,
+     40
+    ],
+    [
+     55,
+     30
+    ],
+    [
+     65,
+     45
+    ],
+    [
+     55,
+     55
+    ],
+    [
+     35,
+     45
+    ]
+   ],
+   "fill": "#ff9966",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     45,
+     35
+    ],
+    [
+     55,
+     32
+    ],
+    [
+     55,
+     38
+    ]
+   ],
+   "fill": "#ff9966",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     35,
+     40
+    ],
+    [
+     55,
+     30
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "ellipse",
+   "cx": 55,
+   "cy": 55,
+   "rx": 12,
+   "ry": 8,
+   "fill": "#ffcc66",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "ellipse",
+   "cx": 58,
+   "cy": 52,
+   "rx": 3,
+   "ry": 1.5,
+   "fill": "#ffffff",
+   "stroke": "#000000",
+   "strokeWidth": 1
+  },
+  {
+   "type": "circle",
+   "cx": 65,
+   "cy": 45,
+   "r": 6,
+   "fill": "#ffcc66",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     71,
+     45
+    ],
+    [
+     78,
+     42
+    ],
+    [
+     78,
+     48
+    ]
+   ],
+   "fill": "#ff9966",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 68,
+   "cy": 43,
+   "r": 1.5,
+   "fill": "#000000"
+  }
+ ]
+}
