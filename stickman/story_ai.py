@@ -16,9 +16,13 @@ import urllib.request
 import engine
 import props as PR
 
-XAI_API, GROQ_API = "https://api.x.ai/v1", "https://api.groq.com/openai/v1"
+XAI_API, GROQ_API, OR_API = "https://api.x.ai/v1", "https://api.groq.com/openai/v1", "https://openrouter.ai/api/v1"
+# OpenRouter: in patterns mein se jo pehla mile (naya version pehle) — Hindi comedy ke liye bade models
+OR_PATTERNS = [r"^anthropic/claude-sonnet", r"^openai/gpt-5(\.\d)?$", r"^google/gemini-[\d.]+-pro",
+               r"^anthropic/claude", r"^openai/gpt-5", r"^google/gemini", r"^deepseek/deepseek-chat"]
 PREFERRED = {
     XAI_API: ["grok-4-fast-non-reasoning", "grok-4-fast", "grok-4", "grok-3-mini", "grok-3"],
+    OR_API: [],
     GROQ_API: ["openai/gpt-oss-120b", "moonshotai/kimi-k2-instruct-0905", "moonshotai/kimi-k2-instruct",
                "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"],
 }
@@ -27,9 +31,11 @@ API = GROQ_API
 
 def get_key():
     """(key, base_url) — env se. Prefix se provider pehchano."""
-    for name in ("GROQ_API_KEY", "XAI_API_KEY", "GROK_API_KEY"):
+    for name in ("OPENROUTER_API_KEY", "GROQ_API_KEY", "XAI_API_KEY", "GROK_API_KEY"):
         k = os.environ.get(name, "").strip()
         if k:
+            if k.startswith("sk-or-") or name == "OPENROUTER_API_KEY":
+                return k, OR_API
             if k.startswith("xai-"):
                 return k, XAI_API
             if k.startswith("gsk_"):
@@ -87,13 +93,19 @@ def pick_model(key):
     try:
         ids = [m["id"] for m in _req("/models", key=key).get("data", [])]
     except Exception:  # noqa: BLE001
-        return pref[0]
+        return pref[0] if pref else "openai/gpt-4o-mini"
+    if base == OR_API:
+        for pat in OR_PATTERNS:
+            hits = sorted((i for i in ids if re.search(pat, i) and ":" not in i and "image" not in i
+                           and "audio" not in i and "customtools" not in i), reverse=True)
+            if hits:
+                return hits[0]
     for p in pref:
         if p in ids:
             return p
     bad = ("image", "vision", "whisper", "tts", "guard", "embed", "audio")
     chat = [i for i in ids if not any(b in i for b in bad)]
-    return chat[0] if chat else pref[0]
+    return chat[0] if chat else (pref[0] if pref else ids[0])
 
 
 def parse_json(text):
@@ -172,7 +184,9 @@ Rules:
   yawn_sleep -> wake_up -> brush_teeth -> wait_bus -> type_computer) — engine khud flash cut se sahi jagah le jaata hai.
 - "notice -> sneaky_look -> tiptoe -> grab" wala pattern bahut use ho chuka — ise kam se kam use karo, naye actions chuno.
 - Kisi bhi beat mein optional "line": chhoti BOLI hui baat (max 6 shabd, jaise "बस 5 मिनट और...", "ये किसने खाया?!") —
-  poori video mein sirf 2-4 lines, baaki silent comedy. Lines funny/relatable hon.
+  poori video mein 3-5 lines, baaki silent comedy. Lines desi, witty aur punchy hon — aakhri line PUNCHLINE ho
+  jo twist khole (jaise mummy: "वो मिर्ची वाला था" / boss: "आज तो Sunday है").
+- TWIST zaroori: shuru mein dekhne wala kuch aur soche, ant mein ulta nikle (unexpected but relatable).
 - "eat" sirf tab jab prop_edible true. Do-character actions (scold, throw_item, chase, give, snatch, high_five,
   point_laugh) sirf tab jab characters.b ho.
 - voice mein KOI vakya nahi, sirf expression-awaaz. caption max 1-2 baar.
