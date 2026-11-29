@@ -25,7 +25,7 @@ OR_PATTERNS = [r"^anthropic/claude-sonnet", r"^openai/gpt-5(\.\d)?$", r"^google/
 PREFERRED = {
     XAI_API: ["grok-4-fast-non-reasoning", "grok-4-fast", "grok-4", "grok-3-mini", "grok-3"],
     OR_API: [],
-    GROQ_API: ["openai/gpt-oss-120b", "moonshotai/kimi-k2-instruct-0905", "moonshotai/kimi-k2-instruct",
+    GROQ_API: ["moonshotai/kimi-k2-instruct-0905", "moonshotai/kimi-k2-instruct", "openai/gpt-oss-120b",
                "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"],
 }
 API = GROQ_API
@@ -307,6 +307,33 @@ def make_story(key, model, recent_titles=(), seed=None, mode="comedy", trends=()
     if not isinstance((story.get("characters") or {}).get("b"), dict):
         story.setdefault("characters", {})["b"] = None
     return story
+
+
+JUDGE_PROMPT = """Tum ek strict YouTube Shorts editor ho. Neeche Hindi stickman comedy ki {n} kahaniyan (JSON) hain.
+Har ek ko 1-10 number do in pe: funny, twist (ant mein unexpected), real life jaisi (desi relatable), Hindi lines ki
+quality, viral hone ka chance. Galat/vivaadit facts ya unsafe topic ho toh 1. Sirf JSON do:
+{{"scores": [kahani 0 ka total, kahani 1 ka total, ...], "best": index, "reason": "ek line"}}
+
+"""
+
+
+def judge(stories, key, model):
+    """Kai kahaniyon mein se best chuno. Return: index."""
+    if len(stories) < 2:
+        return 0
+    slim = []
+    for st in stories:
+        slim.append({k: st.get(k) for k in ("title", "hook", "beats", "end_text")})
+    body = JUDGE_PROMPT.format(n=len(stories)) + "\n\n".join(
+        f"KAHANI {i}:\n{json.dumps(x, ensure_ascii=False)}" for i, x in enumerate(slim))
+    try:
+        res = chat([{"role": "user", "content": body}], key, model, temperature=0.2)
+        best = int(res.get("best", 0))
+        print(f"⚖️  Judge: scores={res.get('scores')} best={best} — {str(res.get('reason', ''))[:120]}")
+        return best if 0 <= best < len(stories) else 0
+    except Exception as e:  # noqa: BLE001
+        print(f"⚠️  Judge fail: {e} — pehli kahani")
+        return 0
 
 
 PROP_PROMPT = """Ek simple cartoon icon banao JSON shapes se, 100x100 canvas (0..100 coords), kaali outline wala flat

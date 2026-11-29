@@ -64,27 +64,35 @@ def get_story(recent_titles, used_keys, seed):
     provs = story_ai.providers()
     if not provs:
         print("⚠️  Koi AI key nahi (OPENROUTER_API_KEY / GROQ_API_KEY) — backup kahani")
-    for key, base in provs:                     # OpenRouter (free) -> Groq -> xAI
+    cands = []                                  # har provider ke best (free) model se ek kahani
+    for key, base in provs:
         name = "OpenRouter" if "openrouter" in base else ("Groq" if "groq" in base else "xAI")
         try:
             model = story_ai.pick_model(key)
             print(f"🤖 AI ({name} / {model}) se kahani...")
-            for attempt in range(3):
+            for attempt in range(2):
                 s = story_ai.make_story(key, model, recent_titles, seed=seed + attempt, mode=mode, trends=trends)
-                if mode == "trend":
-                    print(f"📈 Chuna hua trend: {s.get('trend') or '(koi safe nahi — normal comedy)'}")
                 if title_key(s.get("title", "")) not in used_keys:
-                    icons = []
-                    for b in s.get("beats", []):
-                        v = b.get("visual") if isinstance(b, dict) and isinstance(b.get("visual"), dict) else {}
-                        icons += [v.get("a"), v.get("b")]
-                    for nm in [s.get("prop"), s.get("throw_item")] + icons:
-                        story_ai.ensure_prop(nm, key, model)
-                    return s, f"{name}:{model}"
+                    print(f"   ✍️  {s.get('title')}")
+                    cands.append((s, f"{name}:{model}", key, model))
+                    break
                 print("   title repeat hua, dobara...")
         except Exception as e:  # noqa: BLE001
-            print(f"⚠️  {name} fail: {e} — agla try")
-    return story_ai.fallback_story(seed, "fact" if mode == "fact" else "comedy"), "fallback"
+            print(f"⚠️  {name} fail: {e}")
+    if not cands:
+        return story_ai.fallback_story(seed, "fact" if mode == "fact" else "comedy"), "fallback"
+    jk, jm = cands[-1][2], cands[-1][3]           # judge: Groq (agar hai) — tez aur free
+    best = story_ai.judge([c[0] for c in cands], jk, jm)
+    s, src, key, model = cands[best]
+    if mode == "trend":
+        print(f"📈 Chuna hua trend: {s.get('trend') or '(koi safe nahi — normal comedy)'}")
+    icons = []
+    for b in s.get("beats", []):
+        v = b.get("visual") if isinstance(b, dict) and isinstance(b.get("visual"), dict) else {}
+        icons += [v.get("a"), v.get("b")]
+    for nm in [s.get("prop"), s.get("throw_item")] + icons:
+        story_ai.ensure_prop(nm, key, model)
+    return s, src
 
 
 def unique_title(title, used_keys, vid_id):
