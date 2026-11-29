@@ -1,0 +1,5 @@
+{"title":"जिम का पहला दिन: उम्मीद vs हकीकत 💪😂 #shorts","hook":"जिम का पहला दिन","scene":"park","prop":"banana","prop_edible":true,
+ "characters":{"a":{"type":"man","outfit_color":"orange","cap":true,"cap_color":"blue"},"b":null},
+ "beats":[{"action":"segment","text":"उम्मीद"},{"action":"cool","line":"आज से फिट बनूँगा!"},{"action":"exercise"},{"action":"cheer"},{"action":"dance"},
+  {"action":"segment","text":"हकीकत"},{"action":"exercise"},{"action":"slip_fall"},{"action":"eat","line":"बस... कल से पक्का"},{"action":"yawn_sleep"}],
+ "end_text":"आपकी हकीकत क्या है?","end_sub":"कमेंट करो!"}

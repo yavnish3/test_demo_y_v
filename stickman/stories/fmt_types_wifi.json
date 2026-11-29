@@ -1,0 +1,6 @@
+{"title":"3 तरह के लोग जब WiFi चला जाए 📶😂 #shorts","hook":"जब WiFi चला जाए","scene":"room","prop":"mobile phone","prop_edible":false,
+ "characters":{"a":{"type":"gamer","outfit_color":"purple"},"b":null},
+ "beats":[{"action":"segment","text":"टाइप 1: शांत वाला"},{"action":"grab"},{"action":"use_item"},{"action":"shrug","line":"चलो, सो जाते हैं"},
+  {"action":"segment","text":"टाइप 2: गुस्से वाला"},{"action":"grab"},{"action":"shock","line":"फिर से चला गया?!"},{"action":"angry"},{"action":"drop"},
+  {"action":"segment","text":"टाइप 3: ड्रामा वाला"},{"action":"sad","line":"मेरी ज़िंदगी खत्म!"},{"action":"slip_fall"},{"action":"facepalm"}],
+ "end_text":"आप कौन से टाइप हो?","end_sub":"कमेंट करो!"}

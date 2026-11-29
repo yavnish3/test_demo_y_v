@@ -18,7 +18,7 @@ import wave
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 import props as PR
 
@@ -164,6 +164,10 @@ CHAR_TYPES = {
                  voice="old_f"),
     "teacher": dict(hair="short", hair_col=(40, 30, 25), outfit="shirt", scale=1.0, glasses=True, voice="m"),
     "student": dict(hair="spiky", hair_col=(40, 30, 25), outfit="shirt", scale=0.85, voice="kid_m"),
+    "office": dict(hair="short", hair_col=(40, 30, 25), outfit="shirt", scale=1.0, tie=True, voice="m"),
+    "gamer": dict(hair="spiky", hair_col=(60, 40, 30), outfit="shirt", scale=0.85, headphones=True, voice="kid_m"),
+    "chef": dict(hair="short", hair_col=(40, 30, 25), outfit="shirt", scale=1.0, chef_hat=True, mustache=True, voice="m"),
+    "girl_teen": dict(hair="long", hair_col=(50, 30, 25), outfit="dress", scale=0.88, voice="kid_f"),
     "plain": dict(hair="none", outfit="none", scale=1.0, voice="m"),
 }
 VOICES = {"m": ("hi-IN-MadhurNeural", 0), "f": ("hi-IN-SwaraNeural", 0), "kid_m": ("hi-IN-MadhurNeural", 35),
@@ -192,9 +196,15 @@ def make_style(spec, rnd):
     st = dict(CHAR_TYPES.get(typ, CHAR_TYPES["plain"]))
     st["type"] = typ
     st["outfit_col"] = parse_color(spec.get("outfit_color"), rnd.choice(list(COLORS.values())[:8]))
-    for k in ("glasses", "mustache", "cap", "bindi"):
+    for k in ("glasses", "mustache", "cap", "bindi", "tie", "headphones", "chef_hat"):
         if k in spec:
             st[k] = bool(spec[k])
+    # thodi random variety (agar AI ne nahi bataya)
+    if "glasses" not in spec and typ not in ("dadaji", "dadi", "teacher") and rnd.random() < 0.2:
+        st["glasses"] = True
+    if "cap" not in spec and typ in ("boy", "man", "student", "gamer") and rnd.random() < 0.25:
+        st["cap"] = True
+    st["ink"] = rnd.choice([INK, INK, (35, 35, 80), (70, 40, 30)])
     if spec.get("hair") in ("none", "short", "spiky", "long", "bun", "ponytail", "bald"):
         st["hair"] = spec["hair"]
     st["cap_col"] = parse_color(spec.get("cap_color"), (230, 60, 60))
@@ -257,6 +267,7 @@ def skeleton(c, sc=1.0):
 # ═════════════════════════ story -> keyframes ═════════════════════════
 T = Tracks(DEF)
 TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS = [], [], [], [], [], [], []   # DEMOS: (t0,t1,spec)
+BANNERS, FLASHES, LOOKS, SUBS = [], [], [], []   # SUBS: (t0,t1,text) bolne wali line ka subtitle   # segment banner (t0,t1,text), white flash times, (t0, who, outfit_col)
 
 # fun-fact animation templates (Grok/AI inhi mein se chunta hai)
 VIS_TYPES = {
@@ -335,6 +346,8 @@ class Director:
         "run_away": "darr ke bhaag jaata hai aur wapas aata hai",
         "laugh": "zor se hansta hai + thumbs up (aakhir mein)",
         "caption": "screen pe chhota Hindi text (text field)",
+        "_line": "(kisi bhi beat mein optional field 'line': chhoti boli hui baat, max 6 shabd — video mein 2-4 baar)",
+        "segment": "naya hissa shuru (text: banner jaise 'टाइप 1: आलसी', 'उम्मीद', 'हकीकत', 'पहले', 'अब') — flash cut, sab reset",
         "fact": "fun fact ANIMATION se dikhao (text: chhota Hindi label max 40 akshar, visual: template), character reaction",
         "scold": "doosre ko daantta hai (ungli dikha ke), doosra darta hai",
         "throw_item": "doosre pe throw_item phenkta hai (jaise chappal), sar pe lagti hai",
@@ -354,6 +367,8 @@ class Director:
         self.state = "table"
         self.holder = None
         self.glass_full = True
+        self.seg_count = 0
+        self.lines = 0
         info = STYLE["prop_info"]
         self.edible = bool(story.get("prop_edible", info[0] == "builtin"))
         self.hot = bool(story.get("prop_hot", False))
@@ -398,6 +413,23 @@ class Director:
         if v:
             VOICE.append((at, v, who or self.who))
 
+    def line(self, at, text, who=None, sub=True):
+        """Chhoti boli hui line (thoda voice) + subtitle. Video mein max 5."""
+        text = strip_emoji(text)[:48]
+        if not text or self.lines >= 5:
+            return 0.0
+        self.lines += 1
+        VOICE.append((at, text, who or self.who))
+        dur = 0.9 + len(text) * 0.075
+        if sub:
+            SUBS.append((at, at + dur, text))
+        k = "" if (who or self.who) == "a" else "b_"
+        for j in range(int(dur / 0.16)):                       # muh chalana
+            s_ = at + j * 0.16
+            T.kf(s_, s_ + 0.08, **{k + "mopen": 0.45})
+            T.kf(s_ + 0.08, s_ + 0.16, **{k + "mopen": 0.05})
+        return dur
+
     def bubble(self, t0, t1, ch, who=None):
         BUBBLES.append((t0, t1, ch, who or self.who))
 
@@ -405,7 +437,8 @@ class Director:
         T.kf(t0, t1, e, cz=z, cx=self.x(who), cy=cy)
 
     def cam_reset(self, t0, t1):
-        T.kf(t0, t1, cz=1.2, cx=560, cy=1150)
+        z, cy = STYLE.get("cam", (1.2, 1150))
+        T.kf(t0, t1, cz=z, cx=560, cy=cy)
 
     def hk(self, who=None):
         return "s_hand" if (who or self.who) == "a" else "s_handb"
@@ -1055,6 +1088,8 @@ class Director:
         T.kf(a, a + 0.01, "step", s_vis=0.0)
         self.cam_reset(a, a + 0.3)
         DEMOS.append((a, a + dur, spec))
+        if txt and b.get("speak", True):
+            self.line(a + 0.3, txt, sub=False)
         if txt:
             TEXTS.append((a + 0.4, a + dur, txt, 1720, 96 if len(txt) <= 18 else (80 if len(txt) <= 26 else 66),
                           (255, 255, 255)))
@@ -1090,6 +1125,32 @@ class Director:
         self.expr(a + dur - 0.3, a + dur, "happy", px=0.0)
         self.kf(a + dur - 0.3, a + dur, look=0.0)
         self.t = a + dur + 0.15
+
+    def segment(self, b):
+        """Naya hissa: '3 तरह के लोग' / 'उम्मीद vs हकीकत' / 'पहले vs अब' — flash cut, banner, sab reset."""
+        a = self.t
+        txt = clean_caption(b.get("text"))[:24]
+        BANNERS[:] = [(x0, min(x1, a), tx) for x0, x1, tx in BANNERS]
+        if txt:
+            BANNERS.append((a, 999, txt))
+        FLASHES.append(a)
+        SFX.append((a, "whoosh", 0.5))
+        reset = dict(STAND, **EXPR["neutral"], red=0, steam=0, tears=0, sweat=0, love=0, zzz=0, dizzy=0, cool=0,
+                     fire=0, wind=0, shiver=0, laugh=0, flail=0, walk=0, sparkle=0, thumb=0, look=0)
+        self.kf(a, a + 0.01, "step", who="a", vis=1.0, x=HOME_A, **reset)
+        if self.b_in:
+            self.kf(a, a + 0.01, "step", who="b", x=HOME_B, **reset)
+        is_fact = STYLE.get("is_fact")
+        T.kf(a, a + 0.01, "step", s_x=PROP_ON_TABLE[0], s_y=PROP_ON_TABLE[1], s_rot=0, s_hand=0, s_handb=0,
+             s_mouth=0, s_mouthb=0, s_scale=1, s_vis=0 if is_fact else 1, g_hand=0, g_mouth=0, g_level=1,
+             t_vis=0, dust=0, shake=0, ring=0)
+        z, cy = STYLE.get("cam", (1.2, 1150))
+        T.kf(a, a + 0.01, "step", cz=z, cx=560, cy=cy)
+        if b.get("new_look", True) and self.seg_count > 0:
+            LOOKS.append((a, "a", random.Random(txt).choice(list(COLORS.values())[:8])))
+        self.seg_count += 1
+        self.state, self.holder, self.glass_full = "table", None, True
+        self.t = a + 0.35
 
     def caption(self, b):
         txt = clean_caption(b.get("text"))
@@ -1291,10 +1352,14 @@ class Director:
 
     # ───────── build ─────────
     def build(self, max_len=44.0):
-        beats = [b for b in self.story.get("beats", []) if isinstance(b, dict) and b.get("action") in self.ACTIONS]
-        if not beats or beats[0].get("action") != "walk_in":
-            beats.insert(0, {"action": "walk_in"})
-        if beats[-1].get("action") not in ("laugh", "point_laugh"):
+        beats = [b for b in self.story.get("beats", []) if isinstance(b, dict) and b.get("action") in self.ACTIONS
+                 and not str(b.get("action")).startswith("_")]
+        if not beats:
+            beats = [{"action": "walk_in"}, {"action": "laugh"}]
+        if beats[0].get("action") not in ("walk_in", "segment"):
+            T.k["vis"] = [(0.0, 1.0, "io")]                      # pehle se scene mein khada hai
+            T.k["x"] = [(0.0, float(HOME_A), "io")]
+        if len(beats) == 1:
             beats.append({"action": "laugh"})
         hook = clean_caption(self.story.get("hook")) or "देखो क्या हुआ"
         TEXTS.append((0.25, 999, hook, 230, 118 if len(hook) < 14 else 96, STYLE["accent"]))
@@ -1309,11 +1374,17 @@ class Director:
             elif self.who == "b" and not self.b_in:
                 self.enter({})
                 self.who = "b"
+            a0 = self.t
             getattr(self, act)(b)
+            if b.get("line"):
+                d_ = self.line(a0 + 0.25, b["line"])
+                self.t = max(self.t, a0 + 0.25 + d_)
             self.t += 0.15
         last = beats[-1]
         self.who = "b" if (last.get("who") == "b" and self.b_in) else "a"
         getattr(self, last["action"])(last)
+        if last["action"] not in ("laugh", "point_laugh"):     # freeze-style ending: thoda ruk ke end text
+            self.t += 1.7
         end1 = strip_emoji(self.story.get("end_text"))[:30] or "तुम भी ऐसा करते हो?"
         end2 = clean_caption(self.story.get("end_sub")) or "कमेंट करो!"
         e0 = self.t - 1.6                      # neeche wale caption end text se na takrayein
@@ -1332,19 +1403,20 @@ PALETTES = [
     dict(wall=((255, 232, 238), (245, 205, 215)), floor=(190, 150, 120), table=(130, 85, 70)),
     dict(wall=((244, 236, 255), (220, 205, 245)), floor=(180, 145, 115), table=(115, 80, 65)),
 ]
-SCENES = ["room", "kitchen", "classroom", "park", "office", "bedroom_night"]
+SCENES = ["room", "kitchen", "classroom", "park", "office", "bedroom_night", "street", "cafe"]
 
 
 def setup(story):
     global T, DUR
     T = Tracks(DEF)
-    for lst in (TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS):
+    for lst in (TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS, BANNERS, FLASHES, LOOKS, SUBS):
         lst.clear()
     rnd = random.Random(str(story.get("title", "")) + str(story.get("hook", "")))
     STYLE.clear()
     STYLE.update(rnd.choice(PALETTES))
     STYLE["seed"] = rnd.randint(0, 10 ** 6)
-    STYLE["scene"] = story.get("scene") if story.get("scene") in SCENES else rnd.choice(SCENES[:5])
+    STYLE["scene"] = story.get("scene") if story.get("scene") in SCENES else rnd.choice(SCENES[:5] + SCENES[6:])
+    STYLE["cam"] = rnd.choice([(1.2, 1150), (1.12, 1110), (1.32, 1190), (1.25, 1170)])
     STYLE["accent"] = rnd.choice([(255, 214, 10), (255, 120, 40), (90, 230, 120), (80, 200, 255)])
     chars = story.get("characters") if isinstance(story.get("characters"), dict) else {}
     STYLE["chars"] = {"a": make_style(chars.get("a", {"type": "plain"}), rnd),
@@ -1355,6 +1427,10 @@ def setup(story):
     STYLE["throw_info"] = PR.find(story.get("throw_item") or "chappal") or PR.find("chappal")
     d = Director(story)
     is_fact = any(isinstance(b, dict) and b.get("action") == "fact" for b in story.get("beats", []))
+    STYLE["is_fact"] = is_fact
+    STYLE["mirror"] = (not is_fact) and STYLE["scene"] not in ("classroom", "cafe") and rnd.random() < 0.45
+    z, cy = STYLE["cam"]
+    T.k["cz"], T.k["cy"] = [(0.0, z, "io")], [(0.0, float(cy), "io")]
     STYLE["plate"] = d.edible and not is_fact
     if is_fact:
         T.k["s_vis"] = [(0.0, 0.0, "io")]
@@ -1510,6 +1586,41 @@ def make_background():
             _table(d, (120, 120, 130))
             _rect(d, 900, 1040, 1020, 1130, (40, 40, 50), (20, 20, 25), 6, 6)
             _rect(d, 950, 1130, 970, 1170, (60, 60, 70), None, 0)
+        elif sc == "street":
+            _wall(d, (150, 205, 250), (225, 240, 255), 1000)
+            rnd = random.Random(STYLE["seed"])
+            x = -20
+            while x < W:                                                      # buildings
+                bw, bh = rnd.randint(150, 260), rnd.randint(380, 640)
+                col = rnd.choice([(230, 180, 140), (200, 200, 215), (240, 210, 160), (190, 160, 200), (170, 205, 190)])
+                _rect(d, x, 1000 - bh + 300, x + bw, GROUND - 18, col, shade(col, 0.7), 6)
+                for wy in range(1000 - bh + 340, GROUND - 120, 90):
+                    for wx in range(x + 25, x + bw - 40, 60):
+                        _rect(d, wx, wy, wx + 34, wy + 48, (255, 245, 200) if rnd.random() < 0.3 else (150, 190, 230), None, 0)
+                x += bw + rnd.randint(0, 30)
+            d.rectangle([0, GROUND * S, W * S, H * S], fill=(90, 90, 100))                 # road
+            for xx in range(40, W, 200):
+                _rect(d, xx, 1700, xx + 110, 1716, (250, 250, 250), None, 0)
+            _rect(d, 0, GROUND - 20, W, GROUND + 18, (180, 180, 180), None, 0)            # footpath
+            _rect(d, 1000, 820, 1016, GROUND, (90, 90, 100), None, 0)                    # bus stop sign
+            _ell(d, 960, 760, 1056, 856, (40, 120, 220), (20, 60, 120), 6)
+            d.text((1008 * S, 808 * S), "BUS", font=font(30 * S), fill=(255, 255, 255), anchor="mm")
+            _rect(d, 660, 1170, 960, 1200, (120, 120, 130), (60, 60, 70), 6, 6)          # bench
+            for lx in (680, 930):
+                _rect(d, lx, 1200, lx + 18, GROUND - 20, (80, 80, 90), None, 0)
+        elif sc == "cafe":
+            _rect(d, 110, 470, 500, 830, (45, 45, 50), (130, 90, 50), 14, 6)              # menu board
+            d.text((305 * S, 530 * S), "MENU", font=font(56 * S), fill=(250, 220, 120), anchor="mm")
+            for k_ in range(4):
+                y = 610 + k_ * 55
+                d.line([160 * S, y * S, 360 * S, y * S], fill=(230, 230, 230), width=5 * S)
+                d.line([400 * S, y * S, 450 * S, y * S], fill=(230, 230, 230), width=5 * S)
+            for k_ in range(3):                                                           # hanging lamps
+                x = 640 + k_ * 160
+                d.line([x * S, 0, x * S, 560 * S], fill=(60, 60, 60), width=4 * S)
+                d.polygon([((x - 50) * S, 620 * S), ((x + 50) * S, 620 * S), (x * S, 560 * S)], fill=(250, 190, 60))
+            _rect(d, 630, 1150, 1080, 1200, (120, 80, 50), (70, 45, 25), 8, 6)            # counter
+            _rect(d, 650, 1200, 1060, GROUND, (160, 110, 70), (90, 60, 35), 6, 0)
         elif night:
             _window(d, 90, 520, 300, 360, night=True)
             _rect(d, 60, 1250, 400, 1420, (200, 120, 140), (110, 60, 80), 8, 10)
@@ -1559,6 +1670,16 @@ def draw_hair_front(P, st, hx, hy, k):
     elif hair == "bald":
         for s in (-1, 1):
             P.ellipse((hx + s * r * 0.95, hy - r * 0.1), 18 * k, 32 * k, fill=col, outline=INK, width=3)
+    if st.get("chef_hat"):
+        for dx in (-0.55, 0, 0.55):
+            P.circle((hx + dx * r, hy - r * 1.25), r * 0.45, fill=(255, 255, 255), outline=INK, width=4)
+        P.poly([(hx - r * 0.8, hy - r * 0.75), (hx + r * 0.8, hy - r * 0.75), (hx + r * 0.75, hy - r * 1.15),
+                (hx - r * 0.75, hy - r * 1.15)], fill=(255, 255, 255), outline=INK, width=4)
+    if st.get("headphones"):
+        pts = [(hx + math.cos(a) * r * 1.12, hy + math.sin(a) * r * 1.12) for a in np.linspace(math.pi * 1.05, math.pi * 1.95, 16)]
+        P.line(pts, fill=(40, 40, 40), width=12 * k)
+        for sgn in (-1, 1):
+            P.ellipse((hx + sgn * r * 1.02, hy), 20 * k, 32 * k, fill=(230, 60, 60), outline=INK, width=4)
     if st.get("cap"):
         cc = st.get("cap_col", (230, 60, 60))
         pts = [(hx + math.cos(a) * r * 1.06, hy + math.sin(a) * r * 1.06) for a in np.linspace(math.pi, math.pi * 2, 18)]
@@ -1580,6 +1701,9 @@ def draw_outfit(P, st, sk, k):
                 (bottom[0] - 42 * k, bottom[1] + 8 * k)], fill=col, outline=INK, width=5)
         if o == "kurta":
             P.line([(nx, ny + 10 * k), (nx, ny + 70 * k)], fill=shade(col, 0.6), width=5)
+        if st.get("tie"):
+            P.poly([(nx - 9 * k, ny + 8 * k), (nx + 9 * k, ny + 8 * k), (nx + 14 * k, ny + 95 * k), (nx, ny + 115 * k),
+                    (nx - 14 * k, ny + 95 * k)], fill=(200, 40, 50), outline=INK, width=3)
     elif o in ("dress", "saree"):
         knee = lerp2(sk["kn_l"], sk["kn_r"], 0.5)
         bottom = lerp2(knee, lerp2(sk["ft_l"], sk["ft_r"], 0.5), 0.15 if o == "dress" else 0.75)
@@ -1726,23 +1850,27 @@ def draw_fire(P, m, f, t):
         P.poly(pts, fill=col)
 
 
-def draw_character(P, c, st, t, held=None):
+def draw_character(P, c, st, t, held=None, who="a"):
+    for t0, w_, col in LOOKS:
+        if w_ == who and t >= t0:
+            st = {**st, "outfit_col": col}
+    ink = st.get("ink", INK)
     k = st["scale"]
     sk = skeleton(c, k)
     hx, hy = sk["head"]
     lw = LINE * (0.85 + 0.15 * k)
     draw_hair_back(P, st, hx, hy, k)
-    P.line([sk["hip"], sk["kn_l"], sk["ft_l"]], width=lw)
-    P.line([sk["hip"], sk["kn_r"], sk["ft_r"]], width=lw)
-    P.line([sk["hip"], sk["neck"]], width=lw)
+    P.line([sk["hip"], sk["kn_l"], sk["ft_l"]], fill=ink, width=lw)
+    P.line([sk["hip"], sk["kn_r"], sk["ft_r"]], fill=ink, width=lw)
+    P.line([sk["hip"], sk["neck"]], fill=ink, width=lw)
     draw_outfit(P, st, sk, k)
-    P.line([sk["shoulder"], sk["el_l"], sk["hd_l"]], width=lw)
+    P.line([sk["shoulder"], sk["el_l"], sk["hd_l"]], fill=ink, width=lw)
     draw_face(P, c, st, hx, hy, k, t)
     if held:
         held(P, sk)
-    P.line([sk["shoulder"], sk["el_r"], sk["hd_r"]], width=lw)
+    P.line([sk["shoulder"], sk["el_r"], sk["hd_r"]], fill=ink, width=lw)
     for h in ("hd_l", "hd_r"):
-        P.circle(sk[h], 14 * k, fill=INK)
+        P.circle(sk[h], 14 * k, fill=ink)
     if c["thumb"] > 0.5:
         x_, y_ = sk["hd_l"]
         P.line([(x_, y_), (x_ + 4, y_ - 34 * k)], width=12 * k)
@@ -2055,7 +2183,7 @@ def draw_frame(bg, p, t):
                      fill=(200, 185, 160))
     for who, c in (("b", cb), ("a", ca)):
         if c["vis"] > 0.5:
-            draw_character(P, c, STYLE["chars"][who], t, held if held_by == who else None)
+            draw_character(P, c, STYLE["chars"][who], t, held if held_by == who else None, who)
     if glass_late:
         draw_glass(P, gp, -70 * p["g_mouth"], p["g_level"])
     if p["t_vis"] > 0.5:
@@ -2063,23 +2191,45 @@ def draw_frame(bg, p, t):
     for t0, t1, spec in DEMOS:
         if t0 <= t < t1:
             draw_demo(P, spec, (t - t0) / (t1 - t0), t)
+    mir = STYLE.get("mirror")
+    if mir:
+        img = ImageOps.mirror(img)
+        P = Painter(img)
     for t0, t1, ch, who in BUBBLES:
         if t0 <= t < t1:
             s = sa if who == "a" else sb
             k = STYLE["chars"][who]["scale"]
-            draw_bubble(P, (s["head"][0] + 110 * k, s["head"][1] - 120 * k), t, t0, ch)
+            bx = s["head"][0] + 110 * k
+            draw_bubble(P, (W - bx if mir else bx, s["head"][1] - 120 * k), t, t0, ch)
     z = max(1.0, p["cz"])
     if p["shake"] > 0.01:
         z = max(z, 1.05)
     cw, ch_ = W * S / z, H * S / z
-    cx, cy = p["cx"] * S, p["cy"] * S
+    cx, cy = (W - p["cx"] if STYLE.get("mirror") else p["cx"]) * S, p["cy"] * S
     if p["shake"] > 0.01:
         cx += random.uniform(-1, 1) * 14 * S * p["shake"]
         cy += random.uniform(-1, 1) * 14 * S * p["shake"]
     cx = min(max(cx, cw / 2), W * S - cw / 2)
     cy = min(max(cy, ch_ / 2), H * S - ch_ / 2)
     out = img.resize((W, H), Image.LANCZOS, box=(cx - cw / 2, cy - ch_ / 2, cx + cw / 2, cy + ch_ / 2))
+    for f in FLASHES:
+        if 0 <= t - f < 0.28:
+            out = Image.blend(out, Image.new("RGB", out.size, (255, 255, 255)), 0.85 * (1 - (t - f) / 0.28))
     d = ImageDraw.Draw(out)
+    for t0, t1, txt in SUBS:
+        if t0 <= t < t1:
+            fnt = font(62)
+            tw = d.textlength(txt, font=fnt)
+            d.rounded_rectangle([W / 2 - tw / 2 - 26, 1530, W / 2 + tw / 2 + 26, 1612], 22, fill=(20, 20, 20))
+            d.text((W / 2, 1571), txt, font=fnt, fill=(255, 255, 255), anchor="mm")
+    for t0, t1, txt in BANNERS:
+        if t0 <= t < t1:
+            sc = ease((t - t0) / 0.3, "back")
+            fnt = font(66 * sc)
+            tw = d.textlength(txt, font=fnt)
+            d.rounded_rectangle([W / 2 - tw / 2 - 34, 330 - 50 * sc, W / 2 + tw / 2 + 34, 330 + 50 * sc], 28,
+                                fill=STYLE["accent"], outline=(25, 25, 25), width=5)
+            d.text((W / 2, 330), txt, font=fnt, fill=(25, 25, 25), anchor="mm")
     for t0, t1, txt, icon in CARDS:
         if t0 <= t < t1:
             draw_card(out, d, txt, icon, ease((t - t0) / 0.3, "back"), min(1.0, (t1 - t) / 0.2))

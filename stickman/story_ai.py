@@ -49,6 +49,18 @@ THEMES = [   # real life — jo har Indian ke saath hota hai
     "boss ka call chhutti pe", "cricket mein galat shot", "barish mein chhata ud gaya", "garmi mein AC",
 ]
 
+COMEDY_FORMATS = [
+    ("story", "classic chhoti kahani: shuruaat, twist, punchline (ant mein ulta ho jaaye)"),
+    ("types", "'3 तरह के लोग जब ...' — hook mein ye likho; 3 'segment' beats (text: 'टाइप 1: आलसी' jaisa), har segment ke "
+              "baad 2-3 actions jo us type ko dikhayein; teesra type sabse funny"),
+    ("expect_reality", "'उम्मीद vs हकीकत' — segment 'उम्मीद' (sab perfect, khush, cool, dance) phir segment 'हकीकत' "
+                       "(sab ulta: gir gaya, jal gaya, sad, facepalm)"),
+    ("pov", "'POV: ...' hook (jaise 'POV: मम्मी ने देख लिया') — character seedha dekhne wale ki taraf over-react karta hai"),
+    ("vs", "'X vs Y' takkar (jaise 'मम्मी vs मैं', 'टीचर vs स्टूडेंट', 'बॉस vs मैं') — characters.b zaroori, dono ke beech action"),
+    ("before_after", "'पहले vs अब' — segment 'पहले' aur segment 'अब' (jaise 'शादी से पहले' / 'शादी के बाद', 'बचपन' / 'अब')"),
+    ("when", "'जब ...' hook (jaise 'जब WiFi चला जाए') — ek situation pe ek ke baad ek over-the-top reactions"),
+]
+
 FACT_TOPICS = ["jaanwar", "insaan ka sharir", "antariksh / chand / suraj", "khana", "bharat", "itihaas",
                "samundar", "science", "paudhe", "pakshi", "keede-makode", "duniya ke record"]
 
@@ -152,7 +164,11 @@ Actions (sirf yahi use karo, 8-16 beats):
 {acts}
 
 Rules:
-- Pehla beat "walk_in". Aakhri beat "laugh" ya "point_laugh".
+- Har video ALAG dikhe: hamesha "walk_in" se shuru mat karo (character pehle se scene mein ho sakta hai, ya "segment"
+  se shuru), aur ant hamesha "laugh" nahi — kabhi shock / facepalm / sad / angry pe khatam (twist ending).
+- "notice -> sneaky_look -> tiptoe -> grab" wala pattern bahut use ho chuka — ise kam se kam use karo, naye actions chuno.
+- Kisi bhi beat mein optional "line": chhoti BOLI hui baat (max 6 shabd, jaise "बस 5 मिनट और...", "ये किसने खाया?!") —
+  poori video mein sirf 2-4 lines, baaki silent comedy. Lines funny/relatable hon.
 - "eat" sirf tab jab prop_edible true. Do-character actions (scold, throw_item, chase, give, snatch, high_five,
   point_laugh) sirf tab jab characters.b ho.
 - voice mein KOI vakya nahi, sirf expression-awaaz. caption max 1-2 baar.
@@ -225,14 +241,16 @@ def make_story(key, model, recent_titles=(), seed=None, mode="comedy", trends=()
         sysmsg = fact_prompt()
     elif mode == "trend" and trends:
         user = (f"{TREND_RULES}\n\nAaj ke trends:\n" + "\n".join(f"- {x}" for x in list(trends)[:40]) +
-                f"\n\nFormat: real-life comedy (ya agar topic fact ke layak ho toh 'fact' actions bhi use kar sakte ho).\n"
+                f"\n\nFORMAT: {rnd.choice(COMEDY_FORMATS)[1]} (ya agar topic fact ke layak ho toh 'fact' actions).\n"
                 f"Ye title pehle ban chuke hain, inse ALAG:\n{recent}\nRandom number: {rnd.randint(1, 10 ** 6)}")
         sysmsg = system_prompt() + "\n- 'fact' action bhi use kar sakte ho: " + json.dumps(
             {"action": "fact", "text": "chhota label", "visual": {"type": "/".join(engine.VIS_TYPES), "a": "noun", "b": "noun", "n": 3}},
             ensure_ascii=False)
     else:
         theme = rnd.choice(THEMES)
+        fmt, fdesc = rnd.choice(COMEDY_FORMATS)
         user = (f"Aaj ki real-life situation (jo har Indian ke saath hoti hai): {theme}.\n"
+                f"FORMAT (zaroor isi format mein): {fmt} — {fdesc}\n"
                 f"Kahani aisi ho ki dekhne wala bole 'ye toh mere saath bhi hota hai!'.\n"
                 f"Ye title pehle ban chuke hain, inse ALAG kahani do:\n{recent}\n"
                 f"Random number: {rnd.randint(1, 10 ** 6)}")
