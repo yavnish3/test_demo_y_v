@@ -181,6 +181,8 @@ CAST = {
     "dadi": ("dadi", (150, 90, 210), {}), "dadaji": ("dadaji", (245, 245, 245), {}),
     "boss": ("office", (150, 150, 150), {"glasses": True}), "teacher": ("teacher", (70, 180, 100), {}),
     "dost": ("student", (230, 70, 70), {"cap": True}),
+    "sharma_ji": ("papa", (120, 160, 120), {"glasses": True}), "padosan": ("woman", (90, 200, 200), {}),
+    "chachi": ("mummy", (230, 70, 120), {"glasses": True}), "bua": ("woman", (250, 200, 60), {}),
 }
 VOICES = {"m": ("hi-IN-MadhurNeural", 0), "f": ("hi-IN-SwaraNeural", 0), "kid_m": ("hi-IN-MadhurNeural", 35),
           "kid_f": ("hi-IN-SwaraNeural", 30), "old_m": ("hi-IN-MadhurNeural", -15), "old_f": ("hi-IN-SwaraNeural", -10)}

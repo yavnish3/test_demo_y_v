@@ -69,7 +69,14 @@ def get_key():
             return k, XAI_API if name != "GROQ_API_KEY" else GROQ_API
     return "", GROQ_API
 
-THEMES = [   # real life — jo har Indian ke saath hota hai
+THEMES = [   # real life — jo har Indian ADULT ke saath hota hai (badon ki zindagi)
+    "pati ne biwi ka birthday bhool gaya", "salary aayi aur 3 din mein khatam", "EMI aur credit card ka bill",
+    "Sharma ji ka beta phir se promotion le aaya", "rishtedaar shaadi kab karoge poochte hain",
+    "biwi ke saath shopping, pati ka wallet", "boss ne Sunday ko call kiya", "work from home mein mute bhool gaye",
+    "saas pehli baar ghar aayi", "padosan ki nayi car", "30 ki umar, gym aur kamar dard", "diet vs shaadi ka khana",
+    "arranged marriage ki pehli mulaqat", "pati ka khana banana", "biwi ka 'main naraz nahi hoon'",
+    "office party mein dance", "bijli ka bill aur AC", "papa ka WhatsApp forward", "landlord ka kiraya",
+    "chachi ki gossip", "income tax aur CA", "petrol ke daam", "train mein uncle ka gyaan", "sale mein shopping",
     "WiFi bilkul slow", "phone 1% battery", "Monday subah office", "salary ka din vs month end",
     "rishtedaar marks poochte hain", "light chali gayi garmi mein", "online order galat aaya", "OTP late aaya",
     "traffic jam mein late", "sardi mein thande paani se nahana", "raat ko machhar", "group project mein akela kaam",
@@ -192,7 +199,7 @@ Sirf ye JSON do:
  "prop_edible": true/false,
  "prop_hot": true/false,
  "throw_item": "(optional) phenkne wali cheez English mein, jaise chappal, pillow, tomato",
- "characters": {{"a": {{"type": "CAST mein se naam (pappu/pinky/mummy/papa/dadi/dadaji/boss/teacher/dost)"}},
+ "characters": {{"a": {{"type": "CAST mein se naam (papa/mummy/dadi/dadaji/boss/sharma_ji/padosan/chachi/bua/pappu/pinky/dost)"}},
                 "b": {{...}} ya null (b sirf tab jab kahani mein doosra character chahiye)}},
  "beats": [{{"action": "...", "who": "a" ya "b", "line": "boli hui baat (optional)", "emotion": "angry/funny/...", "voice": "chhoti expression awaaz (optional, max 3 shabd)", "text": "sirf caption ke liye"}}],
  "end_text": "end question Hindi max 22 akshar (comment karwane wala)",
@@ -200,14 +207,19 @@ Sirf ye JSON do:
 }}
 
 CHANNEL KA PAKKA CAST (har video mein inhi mein se — log characters ko pehchaanne lagein, series jaisa lage):
-  pappu (शरारती बेटा, 12 saal), pinky (pappu ki chhoti behen, tez), mummy (gussa wali par pyaari, chappal expert),
-  papa (kanjoos, akhbaar wale), dadi (purane zamane ki, taane), dadaji (bhulakkad), boss (pappu ke papa ka boss),
-  teacher (pappu ki class teacher), dost (pappu ka jigri dost, chhotu).
+  papa (pati, kanjoos, office se pareshan, biwi se darta), mummy (patni, smart, taane ki queen, chappal expert),
+  dadi (saas, purane zamane ki, bahu ko taane), dadaji (bhulakkad sasur), boss (papa ka khadoos boss),
+  sharma_ji (padosi, har baat mein 'mere bete ne toh...'), padosan (stylish padosan, show-off), chachi (gossip queen),
+  bua (har shaadi mein nakhre), pappu (12 saal ka shararti beta), pinky (pappu ki behen), dost (papa ka office dost).
+  ZYADATAR kahaniyan BADON ki (papa, mummy, dadi, boss, sharma_ji...) — shaadi-shuda zindagi, office, paisa, rishtedaar.
   Title mein character ka naam daalo (jaise "पप्पू की मम्मी ने पकड़ लिया 😱"), taaki series ban jaaye.
 Actions (sirf yahi use karo, 6-9 beats — tez kahani):
 {acts}
 
 Rules:
+- ADULT (badon wali) comedy: pati-patni ki nok-jhonk, saas-bahu, office/boss, salary/EMI, rishtedaar, padosi —
+  smart, taane wali, relatable. Par SAAF: koi ashleel/sexual/double-meaning baat nahi, koi gaali nahi, kisi dharm/jaati
+  ka mazaak nahi (YouTube aisi video ko age-restrict karke feed se hata deta hai).
 - PEHLE 2 SECOND sabse zaroori (warna log swipe kar dete hain): pehla beat SEEDHA jhagde/shock/sawaal se shuru ho
   aur usme ek "line" ho jo hook ho (jaise mummy: "पप्पू! ये क्या किया तूने?!"). walk_in se shuru MAT karo.
 - Har video ALAG dikhe: hamesha "walk_in" se shuru mat karo (character pehle se scene mein ho sakta hai, ya "segment"
@@ -429,7 +441,7 @@ def fallback_story(seed=None, mode="comedy"):
         ["walk_in", "exercise", "notice", "think", "idea", "grab", "eat", "facepalm", "cheer", "laugh"],
     ]
     beats = [{"action": a} for a in rnd.choice(templates)]
-    typ = rnd.choice(["pappu", "pinky", "papa", "dost"])
+    typ = rnd.choice(["papa", "mummy", "dost", "pappu"])
     hooks = {"samosa": "आखिरी समोसा", "laddoo": "मीठा लड्डू", "pizza": "आखिरी पिज़्ज़ा", "jalebi": "गरम जलेबी",
              "burger": "बर्गर की भूख", "ice cream": "आइसक्रीम चोर", "donut": "डोनट का लालच", "mango": "आम का मौसम"}
     return {"title": f"{hooks[food]} 😂 | Stickman Comedy #shorts", "hook": hooks[food], "prop": food,
