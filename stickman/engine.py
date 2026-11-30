@@ -476,6 +476,20 @@ class Director:
         text = strip_emoji(text)[:56]
         if not text or self.lines >= 7:
             return 0.0
+        # "ghuma ke gaali": {beep} — bola nahi jaata, beep bajta hai, subtitle mein #@%!
+        beeps = []
+        if "{beep}" in text.lower() or "[beep]" in text.lower():
+            import re as _re
+            parts = _re.split(r"\{beep\}|\[beep\]", text, flags=_re.I)
+            pos, total = 0, max(1, len(text))
+            for prt in parts[:-1]:
+                pos += len(prt)
+                beeps.append(pos / total)
+                pos += 6
+            sub_text = "#@%!".join(parts)
+            text = " ... ".join(x.strip() for x in parts).strip(" .") or "हम्म"
+        else:
+            sub_text = None
         self.lines += 1
         emo = emo if emo in EMO_VOICE else None
         if emo == "angry" and not text.endswith(("!", "?")):
@@ -484,8 +498,10 @@ class Director:
             text = text.rstrip("!.") + "..."
         VOICE.append((at, text, who or self.who, emo))
         dur = 0.9 + len(text) * 0.075
+        for r in beeps:
+            SFX.append((at + 0.15 + r * (dur - 0.6), "beep", 0.55))
         if sub:
-            SUBS.append((at, at + dur, text))
+            SUBS.append((at, at + dur, sub_text or text))
         k = "" if (who or self.who) == "a" else "b_"
         for j in range(int(dur / 0.16)):                       # muh chalana
             s_ = at + j * 0.16
@@ -2943,6 +2959,8 @@ def sfx(name):
         s = tone(np.linspace(900, 250, int(0.6 * SR)), 0.6, harm=(1, 0.3), decay=2)
     elif name == "tick":
         s = tone(2200, 0.03, decay=150)
+    elif name == "beep":
+        s = tone(1000, 0.38, harm=(1, 0.05), decay=0.4) * 0.8
     elif name == "vineboom":
         tt = np.arange(int(1.2 * SR)) / SR
         s = np.tanh(3 * np.sin(2 * np.pi * (55 * tt - 8 * tt * tt)) * np.exp(-3 * tt)) * 0.9

@@ -1,0 +1,8 @@
+{"title":"बिजली का बिल 😱 पापा का पारा हाई! #shorts","hook":"बिजली का बिल","scene":"room","prop":"page facing up",
+ "characters":{"a":{"type":"papa"},"b":{"type":"mummy"}},
+ "beats":[{"action":"shock","line":"ये {beep} बिल फिर से 8000?!","emotion":"angry"},
+  {"action":"scold","who":"a","line":"AC किसने चलाया, नालायकों?","emotion":"angry"},
+  {"action":"cool","who":"b","line":"मैंने नहीं... पड़ोसन ने बताया था ठंडा अच्छा लगता है","emotion":"sarcastic"},
+  {"action":"facepalm","line":"पड़ोसन का AC, बिल हमारा!","emotion":"sarcastic"},
+  {"action":"point_laugh","who":"b","line":"शक्ल देखी है अपनी? पसीना तो देखो!","emotion":"funny"}],
+ "end_text":"आपके घर में भी बिल पे झगड़ा होता है?","end_sub":"कमेंट करो!"}
