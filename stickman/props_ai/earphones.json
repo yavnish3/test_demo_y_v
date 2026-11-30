@@ -1,0 +1,116 @@
+{
+ "name": "earphones",
+ "shapes": [
+  {
+   "type": "circle",
+   "cx": 30,
+   "cy": 70,
+   "r": 12,
+   "fill": "#cccccc"
+  },
+  {
+   "type": "circle",
+   "cx": 70,
+   "cy": 70,
+   "r": 12,
+   "fill": "#cccccc"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     58
+    ],
+    [
+     70,
+     58
+    ],
+    [
+     70,
+     62
+    ],
+    [
+     30,
+     62
+    ]
+   ],
+   "fill": "#bbbbbb"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     58
+    ],
+    [
+     30,
+     70
+    ]
+   ],
+   "color": "#000000",
+   "width": 3
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     70,
+     58
+    ],
+    [
+     70,
+     70
+    ]
+   ],
+   "color": "#000000",
+   "width": 3
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     58
+    ],
+    [
+     70,
+     58
+    ]
+   ],
+   "color": "#000000",
+   "width": 3
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     62
+    ],
+    [
+     70,
+     62
+    ]
+   ],
+   "color": "#000000",
+   "width": 3
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     70
+    ],
+    [
+     70,
+     70
+    ]
+   ],
+   "color": "#000000",
+   "width": 3
+  }
+ ]
+}
