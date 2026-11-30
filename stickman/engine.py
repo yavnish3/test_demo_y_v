@@ -174,6 +174,15 @@ CHAR_TYPES = {
     "girl_teen": dict(hair="long", hair_col=(50, 30, 25), outfit="dress", scale=0.88, voice="kid_f"),
     "plain": dict(hair="none", outfit="none", scale=1.0, voice="m"),
 }
+SKINS = [(241, 196, 160), (226, 176, 134), (205, 150, 110), (180, 125, 90)]
+CAST_SKIN = {"pappu": (230, 180, 140), "pinky": (238, 190, 152), "mummy": (226, 176, 134), "papa": (205, 150, 110),
+             "dadi": (215, 165, 125), "dadaji": (200, 148, 110), "boss": (225, 178, 140), "teacher": (210, 160, 120),
+             "dost": (190, 135, 100), "sharma_ji": (220, 170, 130), "padosan": (241, 196, 160), "chachi": (215, 162, 122),
+             "bua": (225, 172, 132)}
+CAST_PANTS = {"pappu": (60, 70, 100), "papa": (235, 232, 225), "dadaji": (235, 232, 225), "boss": (50, 50, 60),
+              "dost": (60, 60, 70), "sharma_ji": (110, 90, 70), "teacher": (70, 60, 50)}
+OUTL = (50, 35, 30)           # cartoon outline
+
 # Pakka cast (har video mein wahi parivaar — channel ki pehchaan): naam -> (base type, kapdon ka rang, extra)
 CAST = {
     "pappu": ("boy", (70, 130, 230), {}), "pinky": ("girl", (240, 120, 180), {}),
@@ -211,6 +220,9 @@ def make_style(spec, rnd):
         base, col, extra = CAST[typ]
         st = dict(CHAR_TYPES[base], **extra)
         st.update(type=typ, outfit_col=col, ink=INK, cap_col=(230, 60, 60))
+        st["skin"] = CAST_SKIN.get(typ, SKINS[1])
+        st["pants"] = CAST_PANTS.get(typ, (55, 65, 95))
+        st["blink_off"] = (sum(map(ord, typ)) % 17) / 5.0
         return st
     st = dict(CHAR_TYPES.get(typ, CHAR_TYPES["plain"]))
     st["type"] = typ
@@ -227,6 +239,13 @@ def make_style(spec, rnd):
     if spec.get("hair") in ("none", "short", "spiky", "long", "bun", "ponytail", "bald"):
         st["hair"] = spec["hair"]
     st["cap_col"] = parse_color(spec.get("cap_color"), (230, 60, 60))
+    st["skin"] = rnd.choice(SKINS)
+    st["pants"] = rnd.choice([(55, 65, 95), (70, 60, 50), (40, 40, 45), (90, 100, 120)])
+    st["blink_off"] = rnd.random() * 3
+    if st.get("hair") == "none":
+        st["hair"], st["hair_col"] = "short", (40, 30, 25)
+    if st.get("outfit") == "none":
+        st["outfit"] = "shirt"
     return st
 
 
@@ -267,20 +286,25 @@ def skeleton(c, sc=1.0):
     y = c["y"]
     if c["laugh"]:
         y += c["laugh"] * 7 * math.sin(tt * 38)
+    if not w and c.get("lie", 0) < 0.5:                # saans (zinda lagta hai)
+        y += 2.5 * math.sin(tt * 2.4)
+    talk_tilt = 4 * c["mopen"] * math.sin(tt * 13)       # bolte waqt sar hilna
     x = c["x"] + (c["shiver"] * 5 * math.sin(tt * 70) if c["shiver"] else 0)
     hip = (x, GROUND - drop + y)
     add = lambda a, b: (a[0] + b[0], a[1] + b[1])
     up = lambda ang, ln: (math.sin(math.radians(ang)) * ln, -math.cos(math.radians(ang)) * ln)
     neck = add(hip, up(c["lean"], TORSO * sc))
     shoulder = add(hip, up(c["lean"], SHOULDER * sc))
-    head = add(neck, up(c["lean"] + c["tilt"], (NECK + HEAD_R) * sc))
-    el_l = add(shoulder, vec(ua_l, up_)); hd_l = add(el_l, vec(la_l, lo_))
-    el_r = add(shoulder, vec(ua_r, up_)); hd_r = add(el_r, vec(la_r, lo_))
+    head = add(neck, up(c["lean"] + c["tilt"] + talk_tilt, (NECK + HEAD_R) * sc))
+    side = (math.cos(math.radians(c["lean"])) * 40 * sc, math.sin(math.radians(c["lean"])) * 40 * sc)
+    shp_l, shp_r = (shoulder[0] - side[0], shoulder[1] - side[1]), (shoulder[0] + side[0], shoulder[1] + side[1])
+    el_l = add(shp_l, vec(ua_l, up_)); hd_l = add(el_l, vec(la_l, lo_))
+    el_r = add(shp_r, vec(ua_r, up_)); hd_r = add(el_r, vec(la_r, lo_))
     kn_l = add(hip, vec(th_l, thg)); ft_l = add(kn_l, vec(sh_l, shn))
     kn_r = add(hip, vec(th_r, thg)); ft_r = add(kn_r, vec(sh_r, shn))
     mouth = (head[0] + c["look"] * 14 * sc, head[1] + 42 * sc)
     pts = dict(hip=hip, neck=neck, shoulder=shoulder, head=head, el_l=el_l, hd_l=hd_l, el_r=el_r, hd_r=hd_r,
-               kn_l=kn_l, ft_l=ft_l, kn_r=kn_r, ft_r=ft_r, mouth=mouth)
+               kn_l=kn_l, ft_l=ft_l, kn_r=kn_r, ft_r=ft_r, mouth=mouth, shp_l=shp_l, shp_r=shp_r)
     lie = c.get("lie", 0.0)
     if lie > 0.001:                       # let jaana: poora sharir hip ke around ghoomta hai, bed/zameen pe
         ang = math.radians(-90 * lie)
@@ -1943,6 +1967,26 @@ def _window(d, wx, wy, ww, wh, night=False):
     d.line([wx * S, (wy + wh / 2) * S, (wx + ww) * S, (wy + wh / 2) * S], fill=(120, 80, 45), width=10 * S)
 
 
+def _decor(d, clock=None, plant=None):
+    """Deewar ghadi + gamla (kamra zinda lage)."""
+    if clock:
+        x, y = clock
+        _ell(d, x - 58, y - 58, x + 58, y + 58, (250, 250, 245), (90, 60, 40), 10)
+        for a_ in range(0, 360, 30):
+            dx, dy = math.sin(math.radians(a_)), -math.cos(math.radians(a_))
+            d.line([(x + dx * 44) * S, (y + dy * 44) * S, (x + dx * 50) * S, (y + dy * 50) * S], fill=(90, 60, 40), width=3 * S)
+        d.line([x * S, y * S, x * S, (y - 34) * S], fill=(40, 40, 40), width=5 * S)
+        d.line([x * S, y * S, (x + 26) * S, (y + 8) * S], fill=(40, 40, 40), width=4 * S)
+    if plant:
+        x, y = plant
+        d.polygon([((x - 40) * S, (y - 90) * S), ((x + 40) * S, (y - 90) * S), ((x + 30) * S, y * S), ((x - 30) * S, y * S)],
+                  fill=(190, 100, 60), outline=(120, 60, 35))
+        for a_, ln in ((-40, 150), (-15, 190), (10, 170), (35, 140), (-60, 110), (55, 115)):
+            tx, ty = x + math.sin(math.radians(a_)) * ln, y - 90 - math.cos(math.radians(a_)) * ln
+            d.polygon([(x * S, (y - 90) * S), ((tx - 14) * S, (ty + 20) * S), (tx * S, ty * S), ((tx + 14) * S, (ty + 20) * S)],
+                      fill=(70, 160, 80), outline=(40, 110, 50))
+
+
 def _bed(d, night):
     """Bada bed (x 20..650): headboard baayein, takiya, chadar."""
     sheet = (200, 120, 150) if night else (120, 170, 230)
@@ -1996,6 +2040,15 @@ def make_background(sc=None):
         for yy in range(GROUND * S + 60, H * S, 120):
             d.line([0, yy, W * S, yy], fill=shade(flc, 0.92), width=4)
         d.rectangle([0, (GROUND - 18) * S, W * S, GROUND * S], fill=shade(flc, 0.8))
+        if sc not in ("gym", "bathroom", "kitchen"):           # lakdi ke takhte (staggered seams)
+            rnd_f = random.Random(STYLE["seed"] + 7)
+            for row, yy in enumerate(range(GROUND, H, 60)):
+                off = rnd_f.randint(0, 160)
+                for xx in range(-off, W, 260):
+                    d.line([xx * S, yy * S, xx * S, (yy + 60) * S], fill=shade(flc, 0.86), width=3)
+        for j in range(10):                                    # deewar-farsh ke kone mein parchhai
+            yy = GROUND - 18 - j * 6
+            d.line([0, yy * S, W * S, yy * S], fill=shade(wall[1], 0.9 + j * 0.01), width=6 * S)
         if sc == "kitchen":
             for yy in range(1000, GROUND - 18, 60):
                 d.line([0, yy * S, W * S, yy * S], fill=shade(wall[1], 0.93), width=3)
@@ -2020,6 +2073,7 @@ def make_background(sc=None):
             _table(d, (190, 140, 80))
         elif sc == "office":
             _window(d, 90, 520, 300, 360)
+            _decor(d, clock=(560, 590), plant=None)
             _rect(d, 720, 560, 980, 760, (250, 250, 250), (150, 150, 150), 8, 4)
             pts = [(750, 730), (800, 690), (850, 710), (900, 640), (950, 600)]
             d.line([(x * S, y * S) for x, y in pts], fill=(220, 70, 70), width=8 * S)
@@ -2097,6 +2151,7 @@ def make_background(sc=None):
             _rect(d, 80, 560, 220, 900, (120, 200, 190), (80, 150, 140), 6, 10)          # towel
         elif sc in ("bedroom", "bedroom_night"):
             _window(d, 720, 480, 280, 330, night=night)
+            _decor(d, clock=(420, 560))
             _bed(d, night)
             _table(d, (110, 80, 60) if night else shade(tb, 1.0))
             _rect(d, 960, 1050, 1000, 1170, (230, 200, 120), None, 0)
@@ -2104,6 +2159,7 @@ def make_background(sc=None):
                       fill=(255, 230, 150) if night else (250, 210, 120))
         else:
             _window(d, 90, 520, 300, 360)
+            _decor(d, clock=(560, 600), plant=(1000, GROUND - 20))
             _rect(d, 700, 560, 940, 740, (255, 250, 240), (150, 100, 60), 12)
             d.polygon([(730 * S, 710 * S), (800 * S, 620 * S), (860 * S, 690 * S), (890 * S, 650 * S),
                        (915 * S, 710 * S)], fill=(120, 180, 120))
@@ -2160,32 +2216,78 @@ def draw_hair_front(P, st, hx, hy, k):
                 (hx + r * 0.2, hy - r * 0.18)], fill=shade(cc, 0.8), outline=INK, width=4)
 
 
-def draw_outfit(P, st, sk, k):
-    o = st.get("outfit", "none")
-    if o == "none":
-        return
-    col = st["outfit_col"]
-    hip = sk["hip"]
-    nx, ny = sk["neck"]
-    if o in ("shirt", "kurta"):
-        bottom = hip if o == "shirt" else lerp2(hip, lerp2(sk["kn_l"], sk["kn_r"], 0.5), 0.55)
-        P.poly([(nx - 46 * k, ny + 6 * k), (nx + 46 * k, ny + 6 * k), (bottom[0] + 42 * k, bottom[1] + 8 * k),
-                (bottom[0] - 42 * k, bottom[1] + 8 * k)], fill=col, outline=INK, width=5)
-        if o == "kurta":
-            P.line([(nx, ny + 10 * k), (nx, ny + 70 * k)], fill=shade(col, 0.6), width=5)
-        if st.get("tie"):
-            P.poly([(nx - 9 * k, ny + 8 * k), (nx + 9 * k, ny + 8 * k), (nx + 14 * k, ny + 95 * k), (nx, ny + 115 * k),
-                    (nx - 14 * k, ny + 95 * k)], fill=(200, 40, 50), outline=INK, width=3)
-    elif o in ("dress", "saree"):
+def capsule(P, pts, w, col):
+    """Cartoon limb: moti outline + rang."""
+    P.line(pts, fill=OUTL, width=w + 7)
+    P.line(pts, fill=col, width=w)
+
+
+def body_frame(sk, k):
+    hx, hy = sk["hip"]
+    nx, ny = sk["shoulder"]
+    ux, uy = nx - hx, ny - hy
+    L = math.hypot(ux, uy) or 1
+    ux, uy = ux / L, uy / L
+    return (ux, uy), (-uy, ux)
+
+
+def draw_body(P, st, sk, k, c):
+    """Legs, torso, kapde (cartoon style). Arms alag (draw_arm)."""
+    o = st.get("outfit", "shirt")
+    col, skin, pants = st["outfit_col"], st["skin"], st.get("pants", (55, 65, 95))
+    (ux, uy), (vx, vy) = body_frame(sk, k)
+    hip, sh = sk["hip"], sk["shoulder"]
+    long_wear = o in ("dress", "saree")
+    for side in ("l", "r"):                                    # legs + joote
+        capsule(P, [hip, sk["kn_" + side], sk["ft_" + side]], (22 if long_wear else 34) * k,
+                skin if long_wear else pants)
+    for side, sg in (("l", -1), ("r", 1)):
+        fx, fy = sk["ft_" + side]
+        if c.get("lie", 0) < 0.5:
+            P.ellipse((fx + sg * 10 * k, fy + 4 * k), 30 * k, 15 * k, fill=(55, 40, 35) if not long_wear else (190, 60, 70),
+                      outline=OUTL, width=3)
+    def pt(base, a_, b_):
+        return (base[0] + ux * a_ + vx * b_, base[1] + uy * a_ + vy * b_)
+    if long_wear:
         knee = lerp2(sk["kn_l"], sk["kn_r"], 0.5)
-        bottom = lerp2(knee, lerp2(sk["ft_l"], sk["ft_r"], 0.5), 0.15 if o == "dress" else 0.75)
-        P.poly([(nx - 36 * k, ny + 6 * k), (nx + 36 * k, ny + 6 * k), (bottom[0] + 95 * k, bottom[1]),
-                (bottom[0] - 95 * k, bottom[1])], fill=col, outline=INK, width=5)
+        feet = lerp2(sk["ft_l"], sk["ft_r"], 0.5)
+        bottom = lerp2(knee, feet, 0.2 if o == "dress" else 0.8)
+        flare = (90 if o == "dress" else 80) * k
+        poly = [pt(sh, 14 * k, -44 * k), pt(sh, 14 * k, 44 * k), pt(hip, 0, 40 * k),
+                (bottom[0] + vx * flare, bottom[1] + vy * flare), (bottom[0] - vx * flare, bottom[1] - vy * flare),
+                pt(hip, 0, -40 * k)]
+        P.poly(poly, fill=col, outline=OUTL, width=5)
+        P.poly([pt(sh, 10 * k, -40 * k), pt(sh, 10 * k, 10 * k), pt(hip, -30 * k, -10 * k), pt(hip, -20 * k, -38 * k)],
+               fill=shade(col, 0.88))                           # halka shade
         if o == "saree":
-            P.poly([(nx + 36 * k, ny + 6 * k), (nx + 10 * k, ny + 6 * k), (bottom[0] - 50 * k, bottom[1] - 120 * k),
-                    (bottom[0] - 20 * k, bottom[1] - 140 * k)], fill=shade(col, 0.75))
-            P.line([(bottom[0] - 95 * k, bottom[1] - 6), (bottom[0] + 95 * k, bottom[1] - 6)],
-                   fill=(250, 210, 80), width=8)
+            P.poly([pt(sh, 16 * k, 40 * k), pt(sh, 16 * k, 10 * k), (bottom[0] - vx * 40 * k, bottom[1] - 120 * k),
+                    (bottom[0] - vx * 10 * k, bottom[1] - 150 * k)], fill=shade(col, 0.72), outline=OUTL, width=3)
+            P.line([(bottom[0] - vx * flare, bottom[1] - 8), (bottom[0] + vx * flare, bottom[1] - 8)],
+                   fill=(250, 210, 80), width=9)
+    else:
+        bottom_d = -40 * k if o == "kurta" else 10 * k              # kurta neeche tak
+        bot = pt(hip, bottom_d, 0)
+        wide = 50 * k if o == "kurta" else 42 * k
+        poly = [pt(sh, 16 * k, -48 * k), pt(sh, 16 * k, 48 * k), pt(sh, -20 * k, 52 * k),
+                (bot[0] + vx * wide, bot[1] + vy * wide), (bot[0] - vx * wide, bot[1] - vy * wide), pt(sh, -20 * k, -52 * k)]
+        P.poly(poly, fill=col, outline=OUTL, width=5)
+        P.poly([pt(sh, 10 * k, -44 * k), pt(sh, 10 * k, -12 * k), (bot[0] - vx * 10 * k, bot[1]), (bot[0] - vx * 38 * k, bot[1])],
+               fill=shade(col, 0.88))
+        P.poly([pt(sh, 16 * k, -16 * k), pt(sh, 16 * k, 16 * k), pt(sh, 0, 0)], fill=shade(col, 0.75))   # collar
+        if o == "kurta":
+            P.line([pt(sh, 10 * k, 0), pt(sh, -60 * k, 0)], fill=shade(col, 0.6), width=4)
+        if st.get("tie"):
+            P.poly([pt(sh, 12 * k, -8 * k), pt(sh, 12 * k, 8 * k), pt(sh, -80 * k, 12 * k), pt(sh, -100 * k, 0),
+                    pt(sh, -80 * k, -12 * k)], fill=(200, 40, 50), outline=OUTL, width=3)
+    # gardan
+    capsule(P, [sk["shoulder"], sk["neck"]], 24 * k, skin)
+
+
+def draw_arm(P, st, sk, k, side):
+    sleeve = st["outfit_col"] if st.get("outfit") != "saree" else st["skin"]
+    capsule(P, [sk["shp_" + side], sk["el_" + side]], 26 * k, sleeve)
+    capsule(P, [sk["el_" + side], sk["hd_" + side]], 21 * k, st["skin"])
+    P.circle(sk["hd_" + side], 15 * k, fill=st["skin"], outline=OUTL, width=3)
 
 
 def draw_heart(P, c, r, col):
@@ -2206,9 +2308,19 @@ def draw_star(P, c, r, col=(255, 210, 40)):
 
 def draw_face(P, c, st, hx, hy, k, t):
     red = c["red"]
-    P.circle((hx, hy), HEAD_R * k, fill=(255, int(lerp(255, 95, red)), int(lerp(255, 75, red))), outline=INK,
-             width=LINE * 0.75)
+    sk_ = st.get("skin", (241, 196, 160))
+    face = tuple(int(lerp(sk_[i], (235, 85, 65)[i], red)) for i in range(3))
+    for sd in (-1, 1):                                          # kaan
+        P.ellipse((hx + sd * HEAD_R * 0.97 * k, hy + 4 * k), 17 * k, 22 * k, fill=face, outline=OUTL, width=4)
+    P.circle((hx, hy), HEAD_R * k, fill=face, outline=OUTL, width=LINE * 0.6)
+    P.ellipse((hx - 8 * k, hy - 30 * k), 34 * k, 22 * k, fill=tuple(min(255, v + 14) for v in face))   # chamak
     draw_hair_front(P, st, hx, hy, k)
+    lk0 = c["look"] * 16 * k
+    for sd in (-1, 1):                                          # gaal
+        P.ellipse((hx + sd * 52 * k + lk0, hy + 22 * k), 15 * k, 9 * k, fill=(min(255, face[0] + 10), max(0, face[1] - 30), max(0, face[2] - 25)))
+    P.line(quad((hx + lk0 - 6 * k, hy + 6 * k), (hx + lk0 + 6 * k, hy + 20 * k), (hx + lk0 - 4 * k, hy + 22 * k), 8),
+           fill=shade(face, 0.65), width=4 * k)                # naak
+    blink = c["eye"] > 0.3 and c["love"] < 0.3 and ((t + st.get("blink_off", 0)) % 3.4) < 0.11
     lk = c["look"] * 16 * k
     ex_off, ey = 34 * k, hy - 12 * k
     if c["cool"] < 0.95:
@@ -2217,6 +2329,8 @@ def draw_face(P, c, st, hx, hy, k, t):
             eo = c["eye"]
             if c["love"] > 0.3:
                 draw_heart(P, (ex, ey), 22 * k * (0.9 + 0.1 * math.sin(t * 12)), (230, 40, 70))
+            elif blink:
+                P.line([(ex - 17 * k, ey + 2 * k), (ex + 17 * k, ey + 2 * k)], fill=OUTL, width=6 * k)
             elif eo < 0.15:
                 if c["smile"] > 0.3 or c["zzz"] > 0.3:
                     bend = 1 if c["smile"] > 0.3 else -0.3
@@ -2326,26 +2440,19 @@ def draw_character(P, c, st, t, held=None, who="a"):
     for t0, w_, col in LOOKS:
         if w_ == who and t >= t0:
             st = {**st, "outfit_col": col}
-    ink = st.get("ink", INK)
     k = st["scale"]
     sk = skeleton(c, k)
     hx, hy = sk["head"]
-    lw = LINE * (0.85 + 0.15 * k)
     draw_hair_back(P, st, hx, hy, k)
-    P.line([sk["hip"], sk["kn_l"], sk["ft_l"]], fill=ink, width=lw)
-    P.line([sk["hip"], sk["kn_r"], sk["ft_r"]], fill=ink, width=lw)
-    P.line([sk["hip"], sk["neck"]], fill=ink, width=lw)
-    draw_outfit(P, st, sk, k)
-    P.line([sk["shoulder"], sk["el_l"], sk["hd_l"]], fill=ink, width=lw)
+    draw_arm(P, st, sk, k, "l")
+    draw_body(P, st, sk, k, c)
     draw_face(P, c, st, hx, hy, k, t)
     if held:
         held(P, sk)
-    P.line([sk["shoulder"], sk["el_r"], sk["hd_r"]], fill=ink, width=lw)
-    for h in ("hd_l", "hd_r"):
-        P.circle(sk[h], 14 * k, fill=ink)
+    draw_arm(P, st, sk, k, "r")
     if c["thumb"] > 0.5:
         x_, y_ = sk["hd_l"]
-        P.line([(x_, y_), (x_ + 4, y_ - 34 * k)], width=12 * k)
+        capsule(P, [(x_, y_), (x_ + 4, y_ - 30 * k)], 11 * k, st["skin"])
     if c["wind"] > 0.05:
         m = sk["mouth"]
         for j in range(3):
