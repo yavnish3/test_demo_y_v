@@ -102,7 +102,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
-      INTERVAL: ${{ vars.STICKMAN_MINUTES || '360' }}
+      INTERVAL: ${{ vars.STICKMAN_MINUTES || '180' }}   # har 3 ghante (~8 video roz)
     steps:
       - name: Wait
         run: |
