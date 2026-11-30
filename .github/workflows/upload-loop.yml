@@ -50,6 +50,7 @@ jobs:
           MADE_FOR_KIDS: ${{ vars.MADE_FOR_KIDS || 'false' }}
           SKIP_IDS: ${{ vars.SKIP_IDS }}
           DELETE_AFTER_UPLOAD: ${{ vars.DELETE_AFTER_UPLOAD || 'true' }}
+          UPLOAD_CHANNELS: ${{ vars.VID_CHANNELS || '1' }}   # purane video sirf Live Fever pe (1)
           COUNT: ${{ inputs.count || '1' }}
         run: |
           if [ -f STOP ]; then
@@ -68,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
-      INTERVAL: ${{ vars.LOOP_MINUTES || '120' }}      # har run ke beech ka gap (minute)
+      INTERVAL: ${{ vars.LOOP_MINUTES || '240' }}      # har run ke beech ka gap (minute)
       COUNT: ${{ inputs.count || '1' }}
       REMAINING: ${{ needs.upload.outputs.remaining }}
     steps:

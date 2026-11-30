@@ -1,0 +1,10 @@
+{"title":"पप्पू का रिपोर्ट कार्ड 😱 मम्मी ने पकड़ लिया! #shorts","hook":"रिपोर्ट कार्ड का दिन","scene":"room","prop":"page facing up",
+ "characters":{"a":{"type":"pappu"},"b":{"type":"mummy"}},
+ "beats":[{"action":"scold","who":"b","line":"पप्पू! मैथ्स में 12 नंबर?!","emotion":"angry"},
+  {"action":"scared","line":"म-मम्मी... पेपर ही टेढ़ा था","emotion":"scared"},
+  {"action":"throw_item","who":"b","line":"टेढ़ा तू है!","emotion":"angry"},
+  {"action":"idea","line":"मम्मी, आपका रिपोर्ट कार्ड भी तो देखा था...","emotion":"sneaky"},
+  {"action":"shock","who":"b","line":"क्या?! कहाँ मिला तुझे?","emotion":"shock"},
+  {"action":"point_laugh","who":"a","line":"मैथ्स में 9 नंबर, मम्मी!","emotion":"funny"}],
+ "end_text":"आपकी मम्मी ने भी ऐसा किया?","end_sub":"कमेंट करो!",
+ "description":"पप्पू के 12 नंबर पर मम्मी का गुस्सा... पर पप्पू के पास था मम्मी का राज़! 😂","tags":["pappu comedy","report card comedy","mummy vs beta","desi comedy","hindi funny"]}

@@ -426,8 +426,9 @@ def is_quota_error(e):
 def load_channels(lib):
     """Har channel ke liye: YouTube client, done IDs, baaki ginti."""
     out = []
+    allowed = {x.strip() for x in os.environ.get("UPLOAD_CHANNELS", "1,2").split(",") if x.strip()}
     for n, kind in (("1", "youtube"), ("2", "youtube2")):
-        if not has_token(kind):
+        if n not in allowed or not has_token(kind):     # har loop apne channel pe (duplicate upload nahi)
             continue
         yt = YouTube(credentials(kind))
         if any(c["yt"].channel_id == yt.channel_id for c in out):

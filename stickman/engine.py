@@ -174,6 +174,14 @@ CHAR_TYPES = {
     "girl_teen": dict(hair="long", hair_col=(50, 30, 25), outfit="dress", scale=0.88, voice="kid_f"),
     "plain": dict(hair="none", outfit="none", scale=1.0, voice="m"),
 }
+# Pakka cast (har video mein wahi parivaar — channel ki pehchaan): naam -> (base type, kapdon ka rang, extra)
+CAST = {
+    "pappu": ("boy", (70, 130, 230), {}), "pinky": ("girl", (240, 120, 180), {}),
+    "mummy": ("mummy", (250, 140, 50), {}), "papa": ("papa", (245, 245, 245), {}),
+    "dadi": ("dadi", (150, 90, 210), {}), "dadaji": ("dadaji", (245, 245, 245), {}),
+    "boss": ("office", (150, 150, 150), {"glasses": True}), "teacher": ("teacher", (70, 180, 100), {}),
+    "dost": ("student", (230, 70, 70), {"cap": True}),
+}
 VOICES = {"m": ("hi-IN-MadhurNeural", 0), "f": ("hi-IN-SwaraNeural", 0), "kid_m": ("hi-IN-MadhurNeural", 35),
           "kid_f": ("hi-IN-SwaraNeural", 30), "old_m": ("hi-IN-MadhurNeural", -15), "old_f": ("hi-IN-SwaraNeural", -10)}
 COLORS = {"red": (230, 70, 70), "blue": (70, 130, 230), "green": (70, 180, 100), "yellow": (250, 200, 60),
@@ -197,6 +205,11 @@ def parse_color(c, default):
 def make_style(spec, rnd):
     spec = spec if isinstance(spec, dict) else {}
     typ = str(spec.get("type", "plain")).lower()
+    if typ in CAST:                                   # cast ka look hamesha same
+        base, col, extra = CAST[typ]
+        st = dict(CHAR_TYPES[base], **extra)
+        st.update(type=typ, outfit_col=col, ink=INK, cap_col=(230, 60, 60))
+        return st
     st = dict(CHAR_TYPES.get(typ, CHAR_TYPES["plain"]))
     st["type"] = typ
     st["outfit_col"] = parse_color(spec.get("outfit_color"), rnd.choice(list(COLORS.values())[:8]))
@@ -1706,7 +1719,7 @@ class Director:
         if snd:
             SFX.append((at, snd, 0.55))
 
-    def build(self, max_len=38.0):
+    def build(self, max_len=27.0):
         beats = [b for b in self.story.get("beats", []) if isinstance(b, dict) and b.get("action") in self.ACTIONS
                  and not str(b.get("action")).startswith("_")]
         if not beats:
@@ -1714,6 +1727,10 @@ class Director:
         if beats[0].get("action") not in ("walk_in", "segment"):
             T.k["vis"] = [(0.0, 1.0, "io")]                      # pehle se scene mein khada hai
             T.k["x"] = [(0.0, float(HOME_A), "io")]
+            if self.has_b:                                       # hook: dono pehle frame se aamne-saamne
+                T.k["b_vis"] = [(0.0, 1.0, "io")]
+                T.k["b_x"] = [(0.0, float(HOME_B), "io")]
+                self.b_in = True
         if len(beats) == 1:
             beats.append({"action": "laugh"})
         hook = clean_caption(self.story.get("hook")) or "देखो क्या हुआ"
@@ -1813,7 +1830,8 @@ def setup(story):
     STYLE["is_fact"] = is_fact
     mirror_roll = rnd.random() < 0.45
     z, cy = STYLE["cam"]
-    T.k["cz"], T.k["cy"] = [(0.0, z, "io")], [(0.0, float(cy), "io")]
+    # pehla second: zoom-in se punch-out (scroll rokne wala motion)
+    T.k["cz"], T.k["cy"] = [(0.0, z * 1.35, "io"), (0.8, z, "out")], [(0.0, float(cy) - 120, "io"), (0.8, float(cy), "out")]
     STYLE["plate"] = d.edible and not is_fact
     if is_fact:
         T.k["s_vis"] = [(0.0, 0.0, "io")]
@@ -3008,7 +3026,7 @@ def tts_wav(text, who, emo=None):
     import edge_tts
     CACHE.mkdir(exist_ok=True)
     voice, pitch = VOICES.get(STYLE["chars"][who].get("voice", "m"), VOICES["m"])
-    r_, p_, v_ = EMO_VOICE.get(emo, (5, 0, 0))
+    r_, p_, v_ = EMO_VOICE.get(emo, (12, 0, 5))
     p = f"{pitch + 20 + p_:+d}Hz"
     rate, vol = f"{r_:+d}%", f"{v_:+d}%"
     mp3 = CACHE / f"{hashlib.md5((text + voice + p + rate + vol).encode()).hexdigest()[:12]}.mp3"

@@ -177,7 +177,7 @@ def system_prompt():
     props = ", ".join(PR.sample_names(160))
     return f"""Tum ek viral Hindi YouTube Shorts comedy writer ho. Stickman cartoon, Mr.-Bean jaisi SILENT comedy:
 koi dialogue NAHI — sirf chehre ke expressions, body action aur chhoti expression-awaazein (jaise "ओहो!", "अरे!",
-"हा हा हा", "उफ्फ", "आह्ह!", "हम्म्म...", "बचाओ!", "ऐ!"). Kahani 25-40 second, relatable desi situation,
+"हा हा हा", "उफ्फ", "आह्ह!", "हम्म्म...", "बचाओ!", "ऐ!"). Kahani SIRF 15-25 second (chhoti = zyada log poori dekhte hain), relatable desi situation,
 REAL LIFE se judi (jo har Indian ke saath hota hai — ghar, school, office, rishtedaar, phone, traffic),
 shuru mein hook, beech mein twist, end mein punchline. Har baar BILKUL NAYI kahani.
 
@@ -192,18 +192,24 @@ Sirf ye JSON do:
  "prop_edible": true/false,
  "prop_hot": true/false,
  "throw_item": "(optional) phenkne wali cheez English mein, jaise chappal, pillow, tomato",
- "characters": {{"a": {{"type": "...", "outfit_color": "red/blue/green/yellow/orange/pink/purple/sky", "glasses": false, "cap": false}},
+ "characters": {{"a": {{"type": "CAST mein se naam (pappu/pinky/mummy/papa/dadi/dadaji/boss/teacher/dost)"}},
                 "b": {{...}} ya null (b sirf tab jab kahani mein doosra character chahiye)}},
  "beats": [{{"action": "...", "who": "a" ya "b", "line": "boli hui baat (optional)", "emotion": "angry/funny/...", "voice": "chhoti expression awaaz (optional, max 3 shabd)", "text": "sirf caption ke liye"}}],
  "end_text": "end question Hindi max 22 akshar (comment karwane wala)",
  "end_sub": "max 14 akshar, jaise 'कमेंट करो!'"
 }}
 
-Character types: {types}
-Actions (sirf yahi use karo, 8-16 beats):
+CHANNEL KA PAKKA CAST (har video mein inhi mein se — log characters ko pehchaanne lagein, series jaisa lage):
+  pappu (शरारती बेटा, 12 saal), pinky (pappu ki chhoti behen, tez), mummy (gussa wali par pyaari, chappal expert),
+  papa (kanjoos, akhbaar wale), dadi (purane zamane ki, taane), dadaji (bhulakkad), boss (pappu ke papa ka boss),
+  teacher (pappu ki class teacher), dost (pappu ka jigri dost, chhotu).
+  Title mein character ka naam daalo (jaise "पप्पू की मम्मी ने पकड़ लिया 😱"), taaki series ban jaaye.
+Actions (sirf yahi use karo, 6-9 beats — tez kahani):
 {acts}
 
 Rules:
+- PEHLE 2 SECOND sabse zaroori (warna log swipe kar dete hain): pehla beat SEEDHA jhagde/shock/sawaal se shuru ho
+  aur usme ek "line" ho jo hook ho (jaise mummy: "पप्पू! ये क्या किया तूने?!"). walk_in se shuru MAT karo.
 - Har video ALAG dikhe: hamesha "walk_in" se shuru mat karo (character pehle se scene mein ho sakta hai, ya "segment"
   se shuru), aur ant hamesha "laugh" nahi — kabhi shock / facepalm / sad / angry pe khatam (twist ending).
 - REAL LIFE jaisa dikhe: activity apni sahi jagah aur sahi tareeke se ho — sona = bed pe let ke (yawn_sleep),
@@ -256,7 +262,7 @@ Sirf ye JSON do:
  "scene": "ek: {scenes}",
  "prop": "pehle fact ki main cheez, English noun",
  "prop_edible": false,
- "characters": {{"a": {{"type": "ek: {types}", "outfit_color": "red/blue/green/yellow/orange/pink/purple/sky", "glasses": true/false}}, "b": null}},
+ "characters": {{"a": {{"type": "pappu ya pinky ya teacher ya dadaji (channel ka cast)"}}, "b": null}},
  "beats": [
    {{"action": "walk_in"}},
    {{"action": "think"}},
@@ -322,7 +328,7 @@ def make_story(key, model, recent_titles=(), seed=None, mode="comedy", trends=()
 
 JUDGE_PROMPT = """Tum ek strict YouTube Shorts editor ho. Neeche Hindi stickman comedy ki {n} kahaniyan (JSON) hain.
 Har ek ko 1-10 number do in pe: funny, twist (ant mein unexpected), real life jaisi (desi relatable), Hindi lines ki
-quality, viral hone ka chance. Galat/vivaadit facts ya unsafe topic ho toh 1. Sirf JSON do:
+quality, PEHLE 2 SECOND ka hook (scroll rokega?), chhoti aur tez (15-25s), viral hone ka chance. Galat/vivaadit facts ya unsafe topic ho toh 1. Sirf JSON do:
 {{"scores": [kahani 0 ka total, kahani 1 ka total, ...], "best": index, "reason": "ek line"}}
 
 """
@@ -405,7 +411,7 @@ def fallback_fact_story(seed=None):
     first = facts[0][0].rstrip("!")[:40]
     return {"title": f"{first} 🤯 | Fun Facts #shorts", "hook": "क्या आप जानते हो?", "prop": facts[0][1]["a"],
             "prop_edible": False, "scene": rnd.choice(["room", "classroom", "park", "office"]),
-            "characters": {"a": {"type": rnd.choice(["teacher", "boy", "girl", "man", "woman"])}, "b": None},
+            "characters": {"a": {"type": rnd.choice(["pappu", "pinky", "teacher", "dadaji"])}, "b": None},
             "beats": beats, "end_text": "आपको पता था?", "end_sub": "कमेंट करो!",
             "description": "ऐसे ही मज़ेदार facts के लिए follow करो 🤯\n#shorts #facts #amazingfacts #hindi #stickman"}
 
@@ -423,7 +429,7 @@ def fallback_story(seed=None, mode="comedy"):
         ["walk_in", "exercise", "notice", "think", "idea", "grab", "eat", "facepalm", "cheer", "laugh"],
     ]
     beats = [{"action": a} for a in rnd.choice(templates)]
-    typ = rnd.choice(["boy", "girl", "man", "woman", "student"])
+    typ = rnd.choice(["pappu", "pinky", "papa", "dost"])
     hooks = {"samosa": "आखिरी समोसा", "laddoo": "मीठा लड्डू", "pizza": "आखिरी पिज़्ज़ा", "jalebi": "गरम जलेबी",
              "burger": "बर्गर की भूख", "ice cream": "आइसक्रीम चोर", "donut": "डोनट का लालच", "mango": "आम का मौसम"}
     return {"title": f"{hooks[food]} 😂 | Stickman Comedy #shorts", "hook": hooks[food], "prop": food,
