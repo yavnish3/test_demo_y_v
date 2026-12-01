@@ -1,7 +1,7 @@
 name: Simulation Loop
 
 # Satisfying physics Shorts: AI har baar research karke naya concept + code likhta hai, code bina secrets ke chalta hai,
-# video Drive pe (SIM0001...) aur phir YouTube pe. Gap: SIM_MINUTES (default 240). Channel: SIM_CHANNELS (default 2).
+# video Drive pe (SIM0001...) aur phir YouTube pe. Gap: SIM_MINUTES (default 120). Channel: SIM_CHANNELS (default 2).
 # Band karna: SIM_AUTO=false ya STOP file.
 on:
   workflow_dispatch:
@@ -101,7 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
-      INTERVAL: ${{ vars.SIM_MINUTES || '240' }}
+      INTERVAL: ${{ vars.SIM_MINUTES || '120' }}
     steps:
       - name: Wait
         run: |
