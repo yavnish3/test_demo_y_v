@@ -1,0 +1,223 @@
+{
+ "name": "Varanasi",
+ "shapes": [
+  {
+   "type": "polygon",
+   "points": [
+    [
+     0,
+     70
+    ],
+    [
+     100,
+     70
+    ],
+    [
+     100,
+     100
+    ],
+    [
+     0,
+     100
+    ]
+   ],
+   "fill": "#4A90E2",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     0,
+     60
+    ],
+    [
+     100,
+     60
+    ],
+    [
+     100,
+     70
+    ],
+    [
+     0,
+     70
+    ]
+   ],
+   "fill": "#A67C52",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 45,
+   "w": 100,
+   "h": 5,
+   "fill": "#D2B48C",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 40,
+   "w": 100,
+   "h": 5,
+   "fill": "#D2B48C",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 35,
+   "w": 100,
+   "h": 5,
+   "fill": "#D2B48C",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     70,
+     20
+    ],
+    [
+     80,
+     20
+    ],
+    [
+     85,
+     5
+    ],
+    [
+     75,
+     0
+    ],
+    [
+     65,
+     5
+    ],
+    [
+     70,
+     20
+    ]
+   ],
+   "fill": "#C0392B",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     55
+    ],
+    [
+     45,
+     55
+    ],
+    [
+     50,
+     60
+    ],
+    [
+     25,
+     60
+    ]
+   ],
+   "fill": "#7F8C8D",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 80,
+   "cy": 20,
+   "r": 10,
+   "fill": "#F1C40F",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 20,
+   "cy": 30,
+   "r": 5,
+   "fill": "#F39C12",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     20,
+     35
+    ],
+    [
+     20,
+     45
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     10,
+     10
+    ],
+    [
+     12,
+     14
+    ],
+    [
+     8,
+     14
+    ]
+   ],
+   "fill": "#FFFFFF",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     65
+    ],
+    [
+     20,
+     68
+    ],
+    [
+     40,
+     66
+    ],
+    [
+     60,
+     69
+    ],
+    [
+     80,
+     67
+    ],
+    [
+     100,
+     70
+    ]
+   ],
+   "color": "#FFFFFF",
+   "width": 1
+  }
+ ]
+}
