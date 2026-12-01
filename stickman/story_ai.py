@@ -17,6 +17,17 @@ import engine
 import props as PR
 
 XAI_API, GROQ_API, OR_API = "https://api.x.ai/v1", "https://api.groq.com/openai/v1", "https://openrouter.ai/api/v1"
+GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/openai"
+GH_API = "https://models.github.ai/inference"           # GitHub Models (Actions ke GITHUB_TOKEN se, free)
+CEREBRAS_API = "https://api.cerebras.ai/v1"
+PROVIDER_ENV = [("GEMINI_API_KEY", GEMINI_API), ("GH_MODELS_TOKEN", GH_API), ("OPENROUTER_API_KEY", OR_API),
+                ("GROQ_API_KEY", GROQ_API), ("CEREBRAS_API_KEY", CEREBRAS_API), ("XAI_API_KEY", XAI_API),
+                ("GROK_API_KEY", XAI_API)]
+MODEL_PATTERNS = {
+    GEMINI_API: [r"gemini-[\d.]+-pro$", r"gemini-[\d.]+-pro", r"gemini-[\d.]+-flash$", r"gemini-[\d.]+-flash"],
+    GH_API: [r"^openai/gpt-5$", r"^openai/gpt-4\.1$", r"^openai/gpt-4o$", r"^deepseek/deepseek-v3", r"^openai/gpt-4\.1-mini$"],
+    CEREBRAS_API: [r"gpt-oss-120b", r"qwen-3-235b", r"llama-3\.3-70b", r"llama"],
+}
 # OpenRouter: in patterns mein se jo pehla mile (naya version pehle) — Hindi comedy ke liye bade models
 # sirf FREE models (":free") — koi kharcha nahi. OPENROUTER_PAID=true ho tabhi paid models.
 OR_FREE_PATTERNS = [r"^nvidia/nemotron-3-ultra", r"^google/gemma-4-31b", r"^google/gemma", r"^deepseek/",
@@ -25,6 +36,7 @@ OR_PATTERNS = [r"^anthropic/claude-sonnet", r"^openai/gpt-5(\.\d)?$", r"^google/
 PREFERRED = {
     XAI_API: ["grok-4-fast-non-reasoning", "grok-4-fast", "grok-4", "grok-3-mini", "grok-3"],
     OR_API: [],
+    GEMINI_API: ["gemini-2.5-flash"], GH_API: ["openai/gpt-4.1"], CEREBRAS_API: ["gpt-oss-120b"],
     GROQ_API: ["moonshotai/kimi-k2-instruct-0905", "moonshotai/kimi-k2-instruct", "openai/gpt-oss-120b",
                "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"],
 }
@@ -32,13 +44,15 @@ API = GROQ_API
 
 
 def providers():
-    """Saare available (key, base) — pehle OpenRouter, phir Groq, phir xAI. Ek fail ho toh agla."""
+    """Saare available (key, base) — Gemini, GitHub Models, OpenRouter, Groq, Cerebras, xAI. Ek fail ho toh agla."""
     out = []
-    for name in ("OPENROUTER_API_KEY", "GROQ_API_KEY", "XAI_API_KEY", "GROK_API_KEY"):
+    for name, fixed in PROVIDER_ENV:
         k = os.environ.get(name, "").strip()
         if not k:
             continue
-        if k.startswith("sk-or-") or name == "OPENROUTER_API_KEY":
+        if name in ("GEMINI_API_KEY", "GH_MODELS_TOKEN", "CEREBRAS_API_KEY"):
+            base = fixed
+        elif k.startswith("sk-or-") or name == "OPENROUTER_API_KEY":
             base = OR_API
         elif k.startswith("xai-"):
             base = XAI_API
@@ -120,9 +134,21 @@ def pick_model(key):
     if env and (base == OR_API) == ("/" in env and not env.startswith("openai/gpt-oss")):
         return env
     try:
-        ids = [m["id"] for m in _req("/models", key=key).get("data", [])]
+        if base == GH_API:
+            req = urllib.request.Request("https://models.github.ai/catalog/models",
+                                         headers={"Authorization": f"Bearer {key}", "User-Agent": "stickman-shorts/1.0"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = json.loads(r.read().decode())
+            ids = [m["id"] for m in (data if isinstance(data, list) else data.get("data", []))]
+        else:
+            ids = [m["id"].removeprefix("models/") for m in _req("/models", key=key).get("data", [])]
     except Exception:  # noqa: BLE001
         return pref[0] if pref else "openai/gpt-4o-mini"
+    for pat in MODEL_PATTERNS.get(base, []):
+        hits = sorted((i for i in ids if re.search(pat, i) and not any(b in i for b in ("image", "tts", "audio", "embed",
+                                                                                    "live", "lite"))), reverse=True)
+        if hits:
+            return hits[0]
     if base == OR_API:
         paid = os.environ.get("OPENROUTER_PAID", "").strip().lower() == "true"
         for pat in (OR_PATTERNS if paid else []) + OR_FREE_PATTERNS:

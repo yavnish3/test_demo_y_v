@@ -214,7 +214,9 @@ def write_step(recent, viral=()):
     WORK.mkdir(exist_ok=True)
     ideas = random.sample(IDEAS, 3)
     for key, base in story_ai.providers():
-        name = "OpenRouter" if "openrouter" in base else ("Groq" if "groq" in base else "xAI")
+        name = {"openrouter": "OpenRouter", "groq": "Groq", "googleapis": "Gemini", "github": "GitHub Models",
+                "cerebras": "Cerebras"}.get(next((k for k in ("openrouter", "groq", "googleapis", "github", "cerebras")
+                                                  if k in base), ""), "xAI")
         try:
             model = story_ai.pick_model(key)
             print(f"🤖 {name} / {model}: naya simulation concept + code...")

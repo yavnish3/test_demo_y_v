@@ -66,7 +66,9 @@ def get_story(recent_titles, used_keys, seed):
         print("⚠️  Koi AI key nahi (OPENROUTER_API_KEY / GROQ_API_KEY) — backup kahani")
     cands = []                                  # har provider ke best (free) model se ek kahani
     for key, base in provs:
-        name = "OpenRouter" if "openrouter" in base else ("Groq" if "groq" in base else "xAI")
+        name = {"openrouter": "OpenRouter", "groq": "Groq", "googleapis": "Gemini", "github": "GitHub Models",
+                "cerebras": "Cerebras"}.get(next((k for k in ("openrouter", "groq", "googleapis", "github", "cerebras")
+                                                  if k in base), ""), "xAI")
         try:
             model = story_ai.pick_model(key)
             print(f"🤖 AI ({name} / {model}) se kahani...")
@@ -76,6 +78,8 @@ def get_story(recent_titles, used_keys, seed):
                     print(f"   ✍️  {s.get('title')}")
                     cands.append((s, f"{name}:{model}", key, model))
                     break
+            if len(cands) >= 3:                     # 3 kahaniyan kaafi (judge chunega)
+                break
                 print("   title repeat hua, dobara...")
         except Exception as e:  # noqa: BLE001
             print(f"⚠️  {name} fail: {e}")
