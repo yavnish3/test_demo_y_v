@@ -86,7 +86,7 @@ jobs:
           MADE_FOR_KIDS: ${{ vars.MADE_FOR_KIDS || 'false' }}
           SKIP_IDS: ${{ vars.SKIP_IDS }}
           STICKMAN_AUTO: "true"
-          UPLOAD_CHANNELS: ${{ vars.ST_CHANNELS || '2' }}    # stickman sirf Let's Viral pe (2)
+          UPLOAD_CHANNELS: ${{ vars.ST_CHANNELS || '1' }}    # stickman Live Fever pe (1) — Let's Viral verify hone tak
           DELETE_AFTER_UPLOAD: ${{ vars.DELETE_AFTER_UPLOAD || 'true' }}
         run: |
           if [ -f STOP ] || [ "${{ vars.STICKMAN_AUTO }}" = "false" ]; then
