@@ -20,13 +20,17 @@ XAI_API, GROQ_API, OR_API = "https://api.x.ai/v1", "https://api.groq.com/openai/
 GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/openai"
 GH_API = "https://models.github.ai/inference"           # GitHub Models (Actions ke GITHUB_TOKEN se, free)
 CEREBRAS_API = "https://api.cerebras.ai/v1"
-PROVIDER_ENV = [("GEMINI_API_KEY", GEMINI_API), ("GH_MODELS_TOKEN", GH_API), ("OPENROUTER_API_KEY", OR_API),
+NVIDIA_API = "https://integrate.api.nvidia.com/v1"      # NVIDIA NIM (build.nvidia.com, free credits)
+PROVIDER_ENV = [("GEMINI_API_KEY", GEMINI_API), ("GH_MODELS_TOKEN", GH_API), ("NVIDIA_API_KEY", NVIDIA_API),
+                ("OPENROUTER_API_KEY", OR_API),
                 ("GROQ_API_KEY", GROQ_API), ("CEREBRAS_API_KEY", CEREBRAS_API), ("XAI_API_KEY", XAI_API),
                 ("GROK_API_KEY", XAI_API)]
 MODEL_PATTERNS = {
     GEMINI_API: [r"gemini-[\d.]+-pro$", r"gemini-[\d.]+-pro", r"gemini-[\d.]+-flash$", r"gemini-[\d.]+-flash"],
     GH_API: [r"^openai/gpt-5$", r"^openai/gpt-4\.1$", r"^openai/gpt-4o$", r"^deepseek/deepseek-v3", r"^openai/gpt-4\.1-mini$"],
     CEREBRAS_API: [r"gpt-oss-120b", r"qwen-3-235b", r"llama-3\.3-70b", r"llama"],
+    NVIDIA_API: [r"^deepseek-ai/deepseek-v3", r"^qwen/qwen3-coder", r"^qwen/qwen3-235b", r"^openai/gpt-oss-120b",
+                 r"^meta/llama-3\.3-70b-instruct", r"^nvidia/llama-3\.1-nemotron-ultra"],
 }
 # OpenRouter: in patterns mein se jo pehla mile (naya version pehle) — Hindi comedy ke liye bade models
 # sirf FREE models (":free") — koi kharcha nahi. OPENROUTER_PAID=true ho tabhi paid models.
@@ -37,6 +41,7 @@ PREFERRED = {
     XAI_API: ["grok-4-fast-non-reasoning", "grok-4-fast", "grok-4", "grok-3-mini", "grok-3"],
     OR_API: [],
     GEMINI_API: ["gemini-2.5-flash"], GH_API: ["openai/gpt-4.1"], CEREBRAS_API: ["gpt-oss-120b"],
+    NVIDIA_API: ["meta/llama-3.3-70b-instruct"],
     GROQ_API: ["moonshotai/kimi-k2-instruct-0905", "moonshotai/kimi-k2-instruct", "openai/gpt-oss-120b",
                "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"],
 }
@@ -50,7 +55,7 @@ def providers():
         k = os.environ.get(name, "").strip()
         if not k:
             continue
-        if name in ("GEMINI_API_KEY", "GH_MODELS_TOKEN", "CEREBRAS_API_KEY"):
+        if name in ("GEMINI_API_KEY", "GH_MODELS_TOKEN", "CEREBRAS_API_KEY", "NVIDIA_API_KEY"):
             base = fixed
         elif k.startswith("sk-or-") or name == "OPENROUTER_API_KEY":
             base = OR_API

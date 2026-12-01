@@ -215,7 +215,7 @@ def write_step(recent, viral=()):
     ideas = random.sample(IDEAS, 3)
     for key, base in story_ai.providers():
         name = {"openrouter": "OpenRouter", "groq": "Groq", "googleapis": "Gemini", "github": "GitHub Models",
-                "cerebras": "Cerebras"}.get(next((k for k in ("openrouter", "groq", "googleapis", "github", "cerebras")
+                "cerebras": "Cerebras", "nvidia": "NVIDIA"}.get(next((k for k in ("openrouter", "groq", "googleapis", "github", "cerebras", "nvidia")
                                                   if k in base), ""), "xAI")
         try:
             model = story_ai.pick_model(key)
