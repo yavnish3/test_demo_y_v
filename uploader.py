@@ -75,8 +75,16 @@ def die(msg):
 ST_PREFIX = os.environ.get("STICKMAN_PREFIX", "ST").upper()
 
 
+GEN_PREFIXES = ("ST", "SIM")       # apne aap bane videos (stickman, simulation) — purani VID line mein kabhi nahi
+
+
 def is_stickman(vid_id):
+    """Is loop ki 'generated' line (ST ya SIM — STICKMAN_PREFIX env se)."""
     return bool(re.fullmatch(rf"{ST_PREFIX}\d+", vid_id))
+
+
+def is_generated(vid_id):
+    return any(re.fullmatch(rf"{p}\d+", vid_id) for p in GEN_PREFIXES)
 
 
 def norm_id(value):
@@ -298,7 +306,9 @@ class Library:
         queue: "main" (VID...) ya "st" (stickman ST... — alag line, beech-beech mein jaati hai)"""
         out = []
         for i in self.meta:                     # dict = CSV row order
-            if (queue == "st") != is_stickman(i):
+            if queue == "st" and not is_stickman(i):
+                continue
+            if queue == "main" and is_generated(i):
                 continue
             if i in done:
                 continue
@@ -561,7 +571,7 @@ def cmd_upload(args):
         yt = c["yt"]
         # sirf wahi line gino jo is loop mein upload hoti hai (VID loop / stickman loop alag)
         left = sum(1 for i in lib.meta if i not in c["done"]
-                   and ((is_stickman(i) and args.st_count > 0) or (not is_stickman(i) and args.count > 0)))
+                   and ((is_stickman(i) and args.st_count > 0) or (not is_generated(i) and args.count > 0)))
         todo = c["pending_st"][: args.st_count] + c["pending"][: args.count]
         print(f"\n📺 Channel {c['n']} ({yt.channel_name}): {len(c['done'])} uploaded, {left} baaki  →  is run mein {len(todo)}")
         if not todo:

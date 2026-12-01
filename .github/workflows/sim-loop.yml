@@ -1,0 +1,115 @@
+name: Simulation Loop
+
+# Satisfying physics Shorts: AI har baar research karke naya concept + code likhta hai, code bina secrets ke chalta hai,
+# video Drive pe (SIM0001...) aur phir YouTube pe. Gap: SIM_MINUTES (default 240). Channel: SIM_CHANNELS (default 2).
+# Band karna: SIM_AUTO=false ya STOP file.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: youtube-sim
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write          # agla run khud start karne ke liye
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      go: ${{ steps.up.outputs.remaining }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-dejavu-core libraqm0 > /dev/null
+          pip install -r requirements.txt -r stickman/requirements.txt
+
+      - name: Cache OpenMoji
+        uses: actions/cache@v4
+        with:
+          path: stickman/assets
+          key: openmoji-17.0.0
+
+      - name: Research + purane concepts (YouTube/Drive)
+        if: vars.SIM_AUTO != 'false' && hashFiles('STOP') == ''
+        continue-on-error: true
+        env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_TOKEN: ${{ secrets.GOOGLE_TOKEN }}
+          GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+        run: python stickman/sim_auto.py recent
+
+      - name: AI concept + code likhe (sirf AI key)
+        if: vars.SIM_AUTO != 'false' && hashFiles('STOP') == ''
+        timeout-minutes: 20
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          AI_MODEL: ${{ vars.SIM_AI_MODEL }}
+        run: python stickman/sim_auto.py write
+
+      - name: Render (bina kisi secret ke)
+        if: vars.SIM_AUTO != 'false' && hashFiles('STOP') == ''
+        timeout-minutes: 30
+        run: python stickman/sim_auto.py render
+
+      - name: Drive pe daalo
+        if: vars.SIM_AUTO != 'false' && hashFiles('STOP') == ''
+        env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
+          GOOGLE_TOKEN: ${{ secrets.GOOGLE_TOKEN }}
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+        run: python stickman/sim_auto.py publish
+
+      - name: YouTube upload
+        id: up
+        if: always()
+        env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_TOKEN: ${{ secrets.GOOGLE_TOKEN }}
+          GOOGLE_TOKEN_2: ${{ secrets.GOOGLE_TOKEN_2 }}
+          GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          VIDEO_PRIVACY: ${{ vars.VIDEO_PRIVACY || 'public' }}
+          PLAYLIST_TITLE: ${{ vars.SIM_PLAYLIST || 'Satisfying Simulations' }}
+          MADE_FOR_KIDS: ${{ vars.MADE_FOR_KIDS || 'false' }}
+          DELETE_AFTER_UPLOAD: ${{ vars.DELETE_AFTER_UPLOAD || 'true' }}
+          STICKMAN_PREFIX: SIM
+          STICKMAN_AUTO: "true"
+          UPLOAD_CHANNELS: ${{ vars.SIM_CHANNELS || '2' }}
+        run: |
+          if [ -f STOP ] || [ "${{ vars.SIM_AUTO }}" = "false" ]; then
+            echo "remaining=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          python uploader.py upload --count 0 --st-count 1
+
+  next:
+    needs: make
+    if: always() && needs.make.outputs.go != '' && needs.make.outputs.go != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      INTERVAL: ${{ vars.SIM_MINUTES || '240' }}
+    steps:
+      - name: Wait
+        run: |
+          [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=240
+          m=$(( INTERVAL > 350 ? 350 : INTERVAL )); m=$(( m < 1 ? 1 : m ))
+          echo "⏳ $m minute baad agla simulation..."
+          sleep $(( m * 60 ))
+      - name: Start next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run sim-loop.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"

@@ -24,3 +24,5 @@ stickman/cache/
 stickman/assets/
 !stickman/props_ai/*.json
 !stickman/stories/*.json
+
+stickman/work/

@@ -1,0 +1,344 @@
+"""AI-likhit satisfying simulation Shorts — har video ka concept, logic, animation, design AI khud sochta
+aur Python code likhta hai. Teen alag step (GitHub Actions mein alag-alag, taaki AI code ke paas secrets na hon):
+
+    python stickman/sim_auto.py recent    # Drive se purane SIM titles -> work/recent.json      (Drive token)
+    python stickman/sim_auto.py write     # AI: concept + code + title/tags  -> work/sim.py, work/meta.json  (sirf AI key)
+    python stickman/sim_auto.py render    # code chalao (bina kisi secret)   -> work/final.mp4
+    python stickman/sim_auto.py publish   # Drive pe upload + CSV row (SIM0001...)  (Drive token)
+    python stickman/sim_auto.py local     # teeno ek saath, Drive ke bina (test)
+"""
+import ast
+import json
+import os
+import random
+import re
+import subprocess
+import sys
+import time
+import wave
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+WORK = HERE / "work"
+EXAMPLE = HERE / "sim_examples" / "sword_split.py"
+PREFIX = "SIM"
+SR = 44100
+
+IDEAS = [
+    "rotating blade/sword inside a ring splitting balls", "black hole that swallows balls and grows",
+    "laser beams bouncing off mirrors", "balls escaping through a rotating gap in nested rings",
+    "magnet pulling iron balls into a pattern", "gravity flips every few seconds", "chain reaction dominoes",
+    "colour-mixing paint balls", "pixels falling to build an image", "spinning spiral that launches balls",
+    "maze with a ball that leaves a trail", "ball that grows each bounce until it fills the box",
+    "duplicate on every hit with a speed-up", "fireworks from colliding particles", "pendulum wave",
+    "orbiting planets that collide and merge", "sand/particles pouring and forming a heart",
+    "bouncing ball draws a polygon with its path", "two teams of balls battle, colours convert on contact",
+    "hexagon arena shrinking over time", "balls racing through pegs (plinko) into buckets",
+    "string art from a ball connecting wall hits", "water-like particle fluid filling a shape",
+    "rainbow snake chasing food", "shockwave pushes balls outward then they return",
+]
+
+BANNED_MODULES = {"os", "sys", "subprocess", "socket", "shutil", "pathlib", "io", "builtins", "importlib", "urllib",
+                  "requests", "http", "ctypes", "pickle", "marshal", "threading", "multiprocessing", "glob", "inspect",
+                  "signal", "asyncio", "tempfile", "zipfile", "code", "pty"}
+ALLOWED_MODULES = {"math", "random", "numpy", "PIL", "colorsys", "itertools", "functools", "collections", "cmath",
+                   "dataclasses", "typing", "time"}
+BANNED_NAMES = {"open", "exec", "eval", "compile", "__import__", "globals", "locals", "vars", "getattr", "setattr",
+                "delattr", "input", "breakpoint", "help", "exit", "quit", "memoryview"}
+BANNED_ATTRS = {"load", "loadtxt", "genfromtxt", "fromfile", "memmap", "save", "savez", "savetxt", "tofile", "system",
+                "popen", "remove", "unlink", "rmdir", "truetype", "load_path", "fromregex", "__dict__", "__class__",
+                "__globals__", "__subclasses__", "__bases__", "__builtins__", "__code__", "environ"}
+
+
+def check_code(code):
+    """Seedha security check (AST). Return: error text ya ''."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        return f"SyntaxError: {e}"
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+            for n in names:
+                root = n.split(".")[0]
+                if root in BANNED_MODULES or root not in ALLOWED_MODULES:
+                    return f"import '{n}' allowed nahi (sirf {sorted(ALLOWED_MODULES)})"
+        if isinstance(node, ast.Name) and node.id in BANNED_NAMES:
+            return f"'{node.id}' allowed nahi"
+        if isinstance(node, ast.Attribute) and node.attr in BANNED_ATTRS:
+            return f"'.{node.attr}' allowed nahi (file/system access mana hai)"
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and ("/proc" in node.value or "/etc" in node.value):
+            return "system paths allowed nahi"
+    for fn in ("setup", "step", "draw", "done"):
+        if not re.search(rf"^def {fn}\(", code, re.M):
+            return f"'def {fn}(...)' missing"
+    return ""
+
+
+def sim_prompt(recent, ideas, viral=()):
+    example = EXAMPLE.read_text()
+    rec = "\n".join(f"- {t}" for t in recent[-30:]) or "- (none yet)"
+    vir = "\n".join(f"- {v}" for v in list(viral)[:15]) or "- (no data today)"
+    return f"""You are a top creator of viral "oddly satisfying" physics/simulation YouTube Shorts (like
+"A sword spins around the circle. Every ball it crushes against the wall splits in two... until there's no room left.").
+Invent ONE brand-new simulation concept and write its complete Python code.
+
+Every video must feel DIFFERENT: new mechanic/rule, new visual style (colours, background, shapes, glow, trails),
+new arena (circle, hexagon, square, spiral, star, nested rings...), and a satisfying FINALE/REVEAL
+(e.g. arena full -> explosion, image revealed, everything syncs, colour wave, collapse). It must build tension
+(something grows/fills/speeds up) so people watch till the end. Total length 25-45 seconds.
+
+Already made (do NOT repeat these concepts):
+{rec}
+
+RESEARCH — the most-viewed simulation Shorts of the last 30 days (study WHY they work: the one-line rule in the
+title, the escalation, the finale/reveal, the "watch till the end" tension). Make something in this winning style
+but with YOUR OWN new mechanic — never copy one of them:
+{vir}
+
+Optional inspiration (twist or combine, don't copy literally): {", ".join(ideas)}
+
+CODE CONTRACT (strict):
+- Allowed imports ONLY: math, random, numpy as np, colorsys, PIL (Image, ImageDraw, ImageFilter). No file/network/os access,
+  no open(), no fonts, no getattr/eval/exec.
+- Canvas 1080x1920 (portrait). Keep the arena between y=520 and y=1500 (top/bottom have overlay text).
+- TITLE = "short English hook shown on screen (max 45 chars)"
+- def setup(rng): rng is numpy Generator. Return a dict state. Pre-render static background here (fast).
+- def step(state, dt, t): advance physics by dt seconds (called 4x per frame at 30fps). Return a list of events,
+  each {{"pitch": 0..1, "vol": 0..1, "kind": "hit"|"split"|"pop"|"finale"}} — one per collision/spawn (sounds are made
+  from these). Emit exactly one {{"kind": "finale"}} at the big reveal.
+- def draw(state, img, d, t): draw the WHOLE frame onto img (PIL RGB 1080x1920) using d (ImageDraw). Paste the
+  pre-rendered background first. Make it beautiful: glow, vivid colours, outlines.
+- def done(state, t): return True about 3 seconds after the finale. MUST become True before t=48.
+- def progress(state): 0..1 (optional, for a progress bar you draw yourself).
+- PERFORMANCE: vectorise with numpy, at most ~700 moving objects, each frame must render in < 0.15 s.
+
+Here is a WORKING example that follows the contract (study the structure, but invent a different concept):
+```python
+{example}
+```
+
+Answer with EXACTLY two blocks:
+1) ```json {{"concept": "one sentence", "title": "YouTube title, English, 1-2 emoji, max 70 chars, ends with #shorts",
+   "description": "2 short lines that tease the ending + 'Comment what I should simulate next 👇'",
+   "tags": ["15-20 tags: satisfying, oddly satisfying, physics simulation, asmr, ... plus concept tags"]}} ```
+2) ```python <full code> ```
+"""
+
+
+def ask(messages, key, model):
+    import story_ai
+    res = story_ai._req("/chat/completions", {"model": model, "messages": messages, "temperature": 0.9}, key=key,
+                        timeout=240)
+    return res["choices"][0]["message"]["content"]
+
+
+def parse_answer(text):
+    j = re.search(r"```json\s*(\{.*?\})\s*```", text, re.S)
+    c = re.search(r"```python\s*(.*?)```", text, re.S)
+    if not c:
+        raise ValueError("python code block nahi mila")
+    meta = {}
+    if j:
+        try:
+            meta = json.loads(j.group(1))
+        except json.JSONDecodeError:
+            meta = {}
+    return meta, c.group(1).strip() + "\n"
+
+
+def run_code(code_path, out_mp4, ev_json, test=False, timeout=1700):
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(WORK), "PYTHONDONTWRITEBYTECODE": "1"}
+    cmd = [sys.executable, str(HERE / "sim_runner.py"), str(code_path), str(out_mp4), str(ev_json)]
+    if test:
+        cmd.append("--test")
+    r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout, cwd=str(WORK))
+    if r.returncode != 0:
+        return (r.stderr or r.stdout)[-2500:]
+    return ""
+
+
+def write_step(recent, viral=()):
+    """AI se concept+code (fix loop ke saath). Return True agar work/sim.py taiyaar."""
+    import story_ai
+    WORK.mkdir(exist_ok=True)
+    ideas = random.sample(IDEAS, 3)
+    for key, base in story_ai.providers():
+        name = "OpenRouter" if "openrouter" in base else ("Groq" if "groq" in base else "xAI")
+        try:
+            model = story_ai.pick_model(key)
+            print(f"🤖 {name} / {model}: naya simulation concept + code...")
+            msgs = [{"role": "user", "content": sim_prompt(recent, ideas, viral)}]
+            for attempt in range(3):
+                text = ask(msgs, key, model)
+                meta, code = parse_answer(text)
+                err = check_code(code)
+                if not err:
+                    (WORK / "sim.py").write_text(code)
+                    err = run_code(WORK / "sim.py", WORK / "test.mp4", WORK / "test.json", test=True, timeout=300)
+                    if not err:
+                        st = json.loads((WORK / "test.json").read_text())
+                        if st["frames"] < 60 or (st["visual_std"] and max(st["visual_std"]) < 4):
+                            err = "frames khaali/kaali aa rahe hain (kuch draw nahi hua)"
+                if not err:
+                    meta.setdefault("title", "Satisfying simulation 🤯 #shorts")
+                    (WORK / "meta.json").write_text(json.dumps({**meta, "source": f"{name}:{model}"}, ensure_ascii=False))
+                    print(f"   ✅ concept: {meta.get('concept', '')}")
+                    return True
+                print(f"   🔧 fix #{attempt + 1}: {err.splitlines()[-1][:160] if err else ''}")
+                msgs += [{"role": "assistant", "content": text},
+                         {"role": "user", "content": f"Your code failed:\n{err}\nFix it. Reply again with the same two blocks."}]
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠️  {name} fail: {e}")
+    print("⚠️  AI code nahi chala — example concept (backup) use kar rahe hain")
+    (WORK / "sim.py").write_text(EXAMPLE.read_text())
+    (WORK / "meta.json").write_text(json.dumps({
+        "concept": "sword splits balls", "title": "The sword splits every ball it crushes 💥 #shorts",
+        "description": "A sword spins around the circle... every crushed ball splits in two until there's no room left! 💥\nComment what I should simulate next 👇",
+        "tags": ["satisfying", "oddly satisfying", "physics simulation", "asmr", "simulation", "satisfying video"],
+        "source": "fallback"}))
+    return True
+
+
+def build_audio(events, dur, path, seed):
+    import numpy as np
+    import engine as E
+    rnd = random.Random(seed)
+    base = rnd.choice([220.0, 246.9, 261.6, 293.7, 329.6])
+    scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
+    n = int(dur * SR) + SR
+    mix = np.zeros(n)
+    per = {}
+    for e in events:
+        fr = int(e["t"] * 30)
+        per[fr] = per.get(fr, 0) + 1
+        i0 = int(e["t"] * SR)
+        if e["kind"] == "finale":
+            for name, g in (("vineboom", 0.9), ("sparkle", 0.7)):
+                s = E.sfx(name)
+                mix[i0:i0 + len(s)] += s[: n - i0] * g
+            for k, semi in enumerate((0, 4, 7, 12, 16)):
+                s = E.tone(base * 2 ** (semi / 12), 2.8, harm=(1, 0.4, 0.15), decay=1.2) * 0.22
+                j = i0 + int(0.06 * k * SR)
+                mix[j:j + len(s)] += s[: n - j]
+            continue
+        if per[fr] > 3:
+            continue
+        semi = scale[min(len(scale) - 1, max(0, int(e["pitch"] * (len(scale) - 1))))]
+        s = E.tone(base * 2 ** (semi / 12), 0.32, harm=(1, 0.35, 0.1), decay=10) * (0.12 + 0.3 * min(1, e["vol"]))
+        mix[i0:i0 + len(s)] += s[: n - i0]
+    mix = mix[: int(dur * SR)]
+    mix = mix / max(1e-6, np.abs(mix).max()) * 0.9
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((mix * 32767).astype(np.int16).tobytes())
+
+
+def render_step():
+    WORK.mkdir(exist_ok=True)
+    err = run_code(WORK / "sim.py", WORK / "video.mp4", WORK / "events.json")
+    if err:
+        print(f"⚠️  render fail: {err[-400:]} — example se")
+        (WORK / "sim.py").write_text(EXAMPLE.read_text())
+        err = run_code(WORK / "sim.py", WORK / "video.mp4", WORK / "events.json")
+        if err:
+            raise RuntimeError(err)
+    st = json.loads((WORK / "events.json").read_text())
+    dur = st["frames"] / 30
+    build_audio(st["events"], dur, WORK / "audio.wav", int(time.time()))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(WORK / "video.mp4"), "-i", str(WORK / "audio.wav"),
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
+                    str(WORK / "final.mp4")], check=True)
+    meta = json.loads((WORK / "meta.json").read_text())
+    meta["duration"] = dur
+    (WORK / "meta.json").write_text(json.dumps(meta, ensure_ascii=False))
+    print(f"✅ {WORK / 'final.mp4'}  ({dur:.1f}s, {len(st['events'])} events)")
+
+
+RESEARCH_QUERIES = ["satisfying physics simulation", "bouncing balls simulation satisfying", "ball escape circle simulation",
+                    "satisfying simulation shorts", "marble physics satisfying", "balls multiply every bounce",
+                    "oddly satisfying animation loop", "particle simulation satisfying"]
+
+
+def research(n_queries=2):
+    """YouTube pe pichhle 30 din ke sabse zyada dekhe gaye simulation Shorts (title + views + description ki line)."""
+    import datetime as dt
+    import uploader as U
+    from googleapiclient.discovery import build
+    api = build("youtube", "v3", credentials=U.credentials("youtube"), cache_discovery=False)
+    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ids = []
+    for q in random.sample(RESEARCH_QUERIES, n_queries):
+        r = api.search().list(part="id", q=q, type="video", videoDuration="short", order="viewCount",
+                              publishedAfter=since, maxResults=25, safeSearch="strict").execute()
+        ids += [it["id"]["videoId"] for it in r.get("items", [])]
+    out = []
+    for k in range(0, len(ids), 50):
+        r = api.videos().list(part="snippet,statistics", id=",".join(ids[k:k + 50])).execute()
+        for v in r.get("items", []):
+            desc = (v["snippet"].get("description") or "").strip().split("\n")[0][:160]
+            out.append((int(v["statistics"].get("viewCount", 0)), v["snippet"]["title"][:90], desc))
+    out.sort(reverse=True)
+    seen, top = set(), []
+    for views, title, desc in out:
+        if title not in seen:
+            seen.add(title)
+            top.append(f"{views:,} views — {title} — {desc}")
+    return top[:15]
+
+
+def recent_titles(lib):
+    return [r.get("Title", "") for i, r in lib.meta.items() if i.startswith(PREFIX)] if lib else []
+
+
+def publish_step():
+    import auto
+    import uploader as U
+    lib = U.Library(U.Drive(U.credentials("drive")))
+    meta = json.loads((WORK / "meta.json").read_text())
+    used = {auto.title_key(lib.title_of(i)) for i in lib.meta}
+    nums = [int(m.group(1)) for i in lib.meta if (m := re.fullmatch(rf"{PREFIX}(\d+)", i))]
+    vid_id = f"{PREFIX}{(max(nums) + 1 if nums else 1):04d}"
+    title = auto.unique_title(meta.get("title"), used, vid_id)
+    tags = [str(t) for t in (meta.get("tags") or [])][:25]
+    hashes = " ".join("#" + re.sub(r"\W+", "", t) for t in tags[:12] if re.sub(r"\W+", "", t))
+    desc = f"{meta.get('description') or title}\n\n{hashes} #shorts #satisfying #physics #simulation"[:4800]
+    final = WORK / f"{vid_id}_sim.mp4"
+    (WORK / "final.mp4").rename(final)
+    auto.upload_to_drive(lib, final, vid_id, title, desc, float(meta.get("duration", 30)), tags)
+    print(f"✅ {vid_id}: {title}  [{meta.get('source')}]")
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "local"
+    if cmd == "recent":                       # Drive token wala step: purane concepts ki list
+        import uploader as U
+        WORK.mkdir(exist_ok=True)
+        lib = U.Library(U.Drive(U.credentials("drive")))
+        (WORK / "recent.json").write_text(json.dumps(recent_titles(lib), ensure_ascii=False))
+        try:
+            top = research()
+            print(f"🔎 Research: {len(top)} viral simulation Shorts mile")
+            for x in top[:5]:
+                print("   ", x[:120])
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠️  research fail: {e}")
+            top = []
+        (WORK / "research.json").write_text(json.dumps(top, ensure_ascii=False))
+    elif cmd == "write":                      # sirf AI key wala step
+        rp, rs = WORK / "recent.json", WORK / "research.json"
+        write_step(json.loads(rp.read_text()) if rp.exists() else [],
+                   json.loads(rs.read_text()) if rs.exists() else [])
+    elif cmd == "render":
+        render_step()
+    elif cmd == "publish":
+        publish_step()
+    else:
+        write_step([])
+        render_step()
+
+
+if __name__ == "__main__":
+    main()
