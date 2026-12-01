@@ -5,13 +5,13 @@ import math
 import numpy as np
 from PIL import Image, ImageFilter
 
-TITLE = "The sword splits every ball it crushes"
+TITLE = "Every ball the sword crushes splits... until it BLASTS"
 W, H = 1080, 1920
 CX, CY, R = 540.0, 1000.0, 430.0
 
 
 def setup(rng):
-    s = {"rng": rng, "ang": 0.0, "sp": 1.6, "r": np.array([46.0]), "p": np.array([[CX, CY - 200.0]]),
+    s = {"rng": rng, "blast": False, "shards": None, "ang": 0.0, "sp": 1.6, "r": np.array([46.0]), "p": np.array([[CX, CY - 200.0]]),
          "v": np.array([[260.0, 0.0]]), "hue": np.array([rng.random()]), "full_t": None, "flash": 0.0}
     bg = Image.new("RGB", (W, H))
     a = np.zeros((H, W, 3), np.uint8)
@@ -20,6 +20,7 @@ def setup(rng):
     a[..., 1] = (8 + 6 * yy).astype(np.uint8)
     a[..., 2] = (26 + 34 * yy).astype(np.uint8)
     bg = Image.fromarray(a)
+    s["bg_plain"] = bg.copy()
     glow = Image.new("RGB", (W, H))
     from PIL import ImageDraw
     ImageDraw.Draw(glow).ellipse([CX - R - 12, CY - R - 12, CX + R + 12, CY + R + 12], outline=(255, 90, 160), width=24)
@@ -41,6 +42,15 @@ def step(s, dt, t):
     s["ang"] += s["sp"] * dt
     s["sp"] = min(4.0, 1.6 + t * 0.06)
     p, v, r = s["p"], s["v"], s["r"]
+    if s["blast"]:                                # BLAST: deewar tooti, sab bahar udte hain
+        v[:, 1] += 900 * dt
+        p += v * dt
+        sh = s["shards"]
+        sh["dist"] += sh["spd"] * dt
+        sh["spd"] *= 0.985
+        sh["rot"] += sh["spin"] * dt
+        s["flash"] = max(0.0, s["flash"] - dt * 1.2)
+        return ev
     v[:, 1] += 300 * dt
     p += v * dt
     d = p - [CX, CY]
@@ -103,6 +113,14 @@ def step(s, dt, t):
     if s["full_t"] is None and progress(s) >= 1.0:
         s["full_t"] = t
         s["flash"] = 1.0
+        s["blast"] = True
+        rng = s["rng"]
+        rel = p - [CX, CY]
+        dist = np.linalg.norm(rel, axis=1) + 1e-9
+        v[:] = rel / dist[:, None] * rng.uniform(700, 1600, (len(r), 1)) + [0, -300]
+        n = 28
+        s["shards"] = {"a0": np.arange(n) * 2 * np.pi / n, "dist": np.zeros(n),
+                       "spd": rng.uniform(500, 1100, n), "rot": np.zeros(n), "spin": rng.uniform(-6, 6, n)}
         ev.append({"pitch": 0.0, "vol": 1.0, "kind": "finale"})
     s["flash"] = max(0.0, s["flash"] - dt * 1.5)
     return ev
@@ -113,8 +131,21 @@ def progress(s):
 
 
 def draw(s, img, d, t):
-    img.paste(s["bg"])
-    d.ellipse([CX - R, CY - R, CX + R, CY + R], outline=(255, 200, 230), width=6)
+    img.paste(s["bg_plain"] if s["blast"] else s["bg"])
+    if s["blast"]:                                # tukde udte hue
+        sh = s["shards"]
+        n = len(sh["a0"])
+        for a0, dist, rot in zip(sh["a0"], sh["dist"], sh["rot"]):
+            am = a0 + np.pi / n
+            ox, oy = math.cos(am) * dist, math.sin(am) * dist
+            pts = []
+            for a in np.linspace(a0, a0 + 2 * np.pi / n, 5):
+                for rr_ in (R - 10, R + 10):
+                    pts.append((CX + ox + math.cos(a + rot * 0.05) * rr_, CY + oy + math.sin(a + rot * 0.05) * rr_))
+            pts = pts[0::2] + pts[1::2][::-1]
+            d.polygon(pts, fill=(255, 200, 230), outline=(255, 90, 160))
+    else:
+        d.ellipse([CX - R, CY - R, CX + R, CY + R], outline=(255, 200, 230), width=6)
     for (x, y), rr, h in zip(s["p"], s["r"], s["hue"]):
         c = hsv(h)
         d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c, outline=tuple(int(k * 0.6) for k in c), width=3)
@@ -129,6 +160,8 @@ def draw(s, img, d, t):
     pr = progress(s)
     d.rounded_rectangle([190, 380, 890, 420], 20, outline=(255, 200, 230), width=4)
     d.rounded_rectangle([196, 386, 196 + 688 * pr, 414], 16, fill=(255, 90, 160))
+    if s["flash"] > 0.85:                         # safed flash
+        d.rectangle([0, 0, W, H], fill=(255, 245, 230))
     if s["flash"] > 0:
         a = int(200 * s["flash"])
         d.ellipse([CX - R * (2 - s["flash"]), CY - R * (2 - s["flash"]), CX + R * (2 - s["flash"]), CY + R * (2 - s["flash"])],

@@ -87,7 +87,8 @@ Invent ONE brand-new simulation concept and write its complete Python code.
 
 Every video must feel DIFFERENT: new mechanic/rule, new visual style (colours, background, shapes, glow, trails),
 new arena (circle, hexagon, square, spiral, star, nested rings...), and a satisfying FINALE/REVEAL
-(e.g. arena full -> explosion, image revealed, everything syncs, colour wave, collapse). It must build tension
+— the FINALE IS MANDATORY: when the arena is full it must BLAST: the arena/box breaks into flying shards,
+every object bursts outward with gravity, a white flash and shockwave rings, and emit {{"kind": "finale"}} at that moment. It must build tension
 (something grows/fills/speeds up) so people watch till the end. Total length 25-45 seconds.
 
 Already made (do NOT repeat these concepts):
