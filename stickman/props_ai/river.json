@@ -1,0 +1,136 @@
+{
+ "name": "river",
+ "shapes": [
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 100,
+   "h": 100,
+   "fill": "#a0d8f0",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     20,
+     0
+    ],
+    [
+     80,
+     0
+    ],
+    [
+     70,
+     30
+    ],
+    [
+     80,
+     60
+    ],
+    [
+     20,
+     60
+    ],
+    [
+     30,
+     30
+    ]
+   ],
+   "fill": "#4da6ff",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "ellipse",
+   "cx": 30,
+   "cy": 40,
+   "rx": 8,
+   "ry": 5,
+   "fill": "#c2b280",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "ellipse",
+   "cx": 60,
+   "cy": 45,
+   "rx": 6,
+   "ry": 4,
+   "fill": "#c2b280",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "ellipse",
+   "cx": 45,
+   "cy": 20,
+   "rx": 5,
+   "ry": 3,
+   "fill": "#c2b280",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 35,
+   "cy": 35,
+   "r": 3,
+   "fill": "#808080",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 55,
+   "cy": 50,
+   "r": 4,
+   "fill": "#808080",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 70,
+   "cy": 20,
+   "r": 2,
+   "fill": "#808080",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     25,
+     10
+    ],
+    [
+     75,
+     10
+    ]
+   ],
+   "color": "#0000ff",
+   "width": 2,
+   "stroke": "#000000"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     55
+    ],
+    [
+     70,
+     55
+    ]
+   ],
+   "color": "#0000ff",
+   "width": 2,
+   "stroke": "#000000"
+  }
+ ]
+}
