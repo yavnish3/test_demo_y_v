@@ -26,14 +26,15 @@ EXAMPLE = HERE / "sim_examples" / "sword_split.py"
 TEMPLATE = HERE / "sim_examples" / "template.py"
 TAGS = ["satisfying", "oddly satisfying", "physics simulation", "asmr", "simulation", "satisfying video",
         "satisfying shorts", "relaxing", "mesmerizing", "physics"]
-FALLBACKS = [   # AI fail ho toh in mein se random (har baar talwar nahi)
-    ("sword_split.py", "Every ball the sword crushes splits... until it BLASTS 💥 #shorts",
-     "A blade spins inside the arena — every ball it crushes splits in two. Watch what happens when it's full! 💥"),
-    ("grow_ball.py", "This ball grows every time it hits the wall 😳 #shorts",
-     "One ball. Every bounce makes it bigger... until there's no room left 💥"),
-    ("black_hole.py", "The black hole grows with every ball it eats 🕳️ #shorts",
-     "Each ball it swallows makes it bigger. What happens when it fills everything? 🤯"),
+FALLBACK_DESC = [
+    "Watch what happens when it's full... 💥", "Wait for the ending 🤯", "It gets crazy at the end 😳",
+    "The ending is so satisfying 💥", "How long until it explodes? 👀",
 ]
+
+
+def fallback_files():
+    """sim_examples/ ke saare backup concepts (template ke alawa) — 20 alag mechanics."""
+    return sorted(f for f in (HERE / "sim_examples").glob("*.py") if f.name != "template.py")
 MECHANICS = [
     "a black hole / vortex that pulls and absorbs objects and grows", "lasers or light beams reflecting off mirrors",
     "magnets attracting/repelling objects into patterns", "an object that grows on every bounce",
@@ -247,9 +248,14 @@ def write_step(recent, viral=()):
 
 
 def use_fallback():
-    fname, title, desc = random.choice(FALLBACKS)
+    f = random.choice(fallback_files())
+    fname = f.name
+    m = re.search(r'^TITLE = "(.*)"', f.read_text(), re.M)
+    hook = m.group(1) if m else "Satisfying simulation"
+    title = f"{hook} 🤯 #shorts"[:95]
+    desc = f"{hook}. {random.choice(FALLBACK_DESC)}"
     print(f"⚠️  AI code nahi chala — backup concept: {fname}")
-    (WORK / "sim.py").write_text((HERE / "sim_examples" / fname).read_text())
+    (WORK / "sim.py").write_text(f.read_text())
     (WORK / "meta.json").write_text(json.dumps({
         "concept": fname, "title": title, "description": desc + "\nComment what I should simulate next 👇",
         "tags": TAGS, "source": f"fallback:{fname}"}, ensure_ascii=False))
