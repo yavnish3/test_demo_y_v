@@ -1,7 +1,7 @@
 name: Simulation Loop
 
 # Satisfying physics Shorts: AI har baar research karke naya concept + code likhta hai, code bina secrets ke chalta hai,
-# video Drive pe (SIM0001...) aur phir YouTube pe. Gap: SIM_MINUTES (default 120). Channel: SIM_CHANNELS (default 2).
+# video Drive pe (SIM0001...) aur phir YouTube pe. Gap: SIM_MINUTES (default 120). Channel: SIM_CHANNELS (default 1,2 = dono).
 # Band karna: SIM_AUTO=false ya STOP file.
 on:
   workflow_dispatch:
@@ -93,7 +93,7 @@ jobs:
           DELETE_AFTER_UPLOAD: ${{ vars.DELETE_AFTER_UPLOAD || 'true' }}
           STICKMAN_PREFIX: SIM
           STICKMAN_AUTO: "true"
-          UPLOAD_CHANNELS: ${{ vars.SIM_CHANNELS || '2' }}
+          UPLOAD_CHANNELS: ${{ vars.SIM_CHANNELS || '1,2' }}   # dono channels (Live Fever + Let's Viral)
         run: |
           if [ -f STOP ] || [ "${{ vars.SIM_AUTO }}" = "false" ]; then
             echo "remaining=0" >> "$GITHUB_OUTPUT"; exit 0
