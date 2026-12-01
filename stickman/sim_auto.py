@@ -23,6 +23,30 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 WORK = HERE / "work"
 EXAMPLE = HERE / "sim_examples" / "sword_split.py"
+TEMPLATE = HERE / "sim_examples" / "template.py"
+TAGS = ["satisfying", "oddly satisfying", "physics simulation", "asmr", "simulation", "satisfying video",
+        "satisfying shorts", "relaxing", "mesmerizing", "physics"]
+FALLBACKS = [   # AI fail ho toh in mein se random (har baar talwar nahi)
+    ("sword_split.py", "Every ball the sword crushes splits... until it BLASTS 💥 #shorts",
+     "A blade spins inside the arena — every ball it crushes splits in two. Watch what happens when it's full! 💥"),
+    ("grow_ball.py", "This ball grows every time it hits the wall 😳 #shorts",
+     "One ball. Every bounce makes it bigger... until there's no room left 💥"),
+    ("black_hole.py", "The black hole grows with every ball it eats 🕳️ #shorts",
+     "Each ball it swallows makes it bigger. What happens when it fills everything? 🤯"),
+]
+MECHANICS = [
+    "a black hole / vortex that pulls and absorbs objects and grows", "lasers or light beams reflecting off mirrors",
+    "magnets attracting/repelling objects into patterns", "an object that grows on every bounce",
+    "gravity direction flips or rotates every few seconds", "plinko pegs sorting balls into buckets",
+    "chain reaction where one hit triggers others", "fireworks: colliding particles burst into sparks",
+    "two colour teams; touching converts the other team's colour", "planets/orbits that collide and merge",
+    "a rotating gap: objects escape the arena and each escape spawns two more",
+    "a ball leaves a paint trail and slowly paints the whole arena", "string art: lines connect every wall hit",
+    "pendulum wave / synced oscillators", "falling sand/pixels building a picture",
+    "a snake/chain of balls that grows by eating dots", "a spinning spiral that launches objects outward",
+    "objects stack/pile up until the arena overflows", "a shockwave that pushes everything outward each beat",
+    "bubbles that merge into bigger bubbles", "dominoes/blocks toppling in sequence",
+]
 PREFIX = "SIM"
 SR = 44100
 
@@ -87,7 +111,7 @@ def check_code(code):
 
 
 def sim_prompt(recent, ideas, viral=(), pick=None):
-    example = EXAMPLE.read_text()
+    example = TEMPLATE.read_text()
     rec = "\n".join(f"- {t}" for t in recent[-30:]) or "- (none yet)"
     vir = "\n".join(f"- {v}" for v in list(viral)[:15]) or "- (no data today)"
     return f"""You are a top creator of viral "oddly satisfying" physics/simulation YouTube Shorts (like
@@ -101,6 +125,7 @@ every object bursts outward with gravity, a white flash and shockwave rings, and
 (something grows/fills/speeds up) so people watch till the end. Total length 25-45 seconds.
 
 THIS VIDEO MUST USE (so every video looks different):
+- Core mechanic: {pick["mechanic"]}
 - Arena: {pick["arena"]}
 - Objects: {pick["objects"]}
 - Colour palette: {pick["palette"]}
@@ -136,7 +161,8 @@ CODE CONTRACT (strict):
 - def progress(state): 0..1 (optional, for a progress bar you draw yourself).
 - PERFORMANCE: vectorise with numpy, at most ~700 moving objects, each frame must render in < 0.15 s.
 
-Here is a WORKING example that follows the contract (study the structure, but invent a different concept):
+NOT allowed: swords/blades, "splitting in two", or anything similar to the template — invent your own idea around
+the core mechanic above. Here is the code TEMPLATE (structure only, it has no concept — fill it with yours):
 ```python
 {example}
 ```
@@ -191,8 +217,9 @@ def write_step(recent, viral=()):
         try:
             model = story_ai.pick_model(key)
             print(f"🤖 {name} / {model}: naya simulation concept + code...")
-            pick = {"arena": random.choice(ARENAS), "objects": random.choice(OBJECTS), "palette": random.choice(PALETTES)}
-            print(f"   🎲 arena={pick['arena']} | objects={pick['objects']} | palette={pick['palette']}")
+            pick = {"mechanic": random.choice(MECHANICS), "arena": random.choice(ARENAS),
+                    "objects": random.choice(OBJECTS), "palette": random.choice(PALETTES)}
+            print(f"   🎲 mechanic={pick['mechanic']} | arena={pick['arena']} | objects={pick['objects']} | {pick['palette']}")
             msgs = [{"role": "user", "content": sim_prompt(recent, ideas, viral, pick)}]
             for attempt in range(3):
                 text = ask(msgs, key, model)
@@ -215,14 +242,17 @@ def write_step(recent, viral=()):
                          {"role": "user", "content": f"Your code failed:\n{err}\nFix it. Reply again with the same two blocks."}]
         except Exception as e:  # noqa: BLE001
             print(f"⚠️  {name} fail: {e}")
-    print("⚠️  AI code nahi chala — example concept (backup) use kar rahe hain")
-    (WORK / "sim.py").write_text(EXAMPLE.read_text())
-    (WORK / "meta.json").write_text(json.dumps({
-        "concept": "sword splits balls", "title": "The sword splits every ball it crushes 💥 #shorts",
-        "description": "A sword spins around the circle... every crushed ball splits in two until there's no room left! 💥\nComment what I should simulate next 👇",
-        "tags": ["satisfying", "oddly satisfying", "physics simulation", "asmr", "simulation", "satisfying video"],
-        "source": "fallback"}))
+    use_fallback()
     return True
+
+
+def use_fallback():
+    fname, title, desc = random.choice(FALLBACKS)
+    print(f"⚠️  AI code nahi chala — backup concept: {fname}")
+    (WORK / "sim.py").write_text((HERE / "sim_examples" / fname).read_text())
+    (WORK / "meta.json").write_text(json.dumps({
+        "concept": fname, "title": title, "description": desc + "\nComment what I should simulate next 👇",
+        "tags": TAGS, "source": f"fallback:{fname}"}, ensure_ascii=False))
 
 
 def build_audio(events, dur, path, seed):
@@ -263,8 +293,8 @@ def render_step():
     WORK.mkdir(exist_ok=True)
     err = run_code(WORK / "sim.py", WORK / "video.mp4", WORK / "events.json")
     if err:
-        print(f"⚠️  render fail: {err[-400:]} — example se")
-        (WORK / "sim.py").write_text(EXAMPLE.read_text())
+        print(f"⚠️  render fail: {err[-400:]} — backup se")
+        use_fallback()
         err = run_code(WORK / "sim.py", WORK / "video.mp4", WORK / "events.json")
         if err:
             raise RuntimeError(err)
