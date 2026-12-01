@@ -59,7 +59,7 @@ DESC_COLUMN = os.environ.get("DESC_COLUMN", "Description")
 CSV_NAME = os.environ.get("CSV_NAME", "").strip()      # khaali = all_shorts_data.csv ya akeli CSV
 DEFAULT_CSV = "all_shorts_data.csv"
 SKIP_IDS = os.environ.get("SKIP_IDS", "").strip()
-# saare channels pe upload ho chuka video Drive se Trash mein (30 din tak wapas la sakte ho)
+# upload ho chuka video Drive se hata do (DELETE_PERMANENT=true -> hamesha ke liye, false -> Trash)
 DELETE_AFTER_UPLOAD = os.environ.get("DELETE_AFTER_UPLOAD", "true").strip().lower() == "true"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".webm", ".mkv"}
 
@@ -216,7 +216,11 @@ class Drive:
         return buf.getvalue()
 
     def trash(self, file_id):
-        self.api.files().update(fileId=file_id, body={"trashed": True}, supportsAllDrives=True).execute()
+        """Upload ho chuka video hatao. DELETE_PERMANENT=true (default): hamesha ke liye; false: sirf Trash."""
+        if os.environ.get("DELETE_PERMANENT", "true").strip().lower() == "true":
+            self.api.files().delete(fileId=file_id, supportsAllDrives=True).execute()
+        else:
+            self.api.files().update(fileId=file_id, body={"trashed": True}, supportsAllDrives=True).execute()
 
     def download(self, file_id, dest):
         req = self.api.files().get_media(fileId=file_id, supportsAllDrives=True)
@@ -498,7 +502,7 @@ def trash_done(lib, channels):
             print(f"   ⚠️  {i} delete nahi hua: {e}")
             continue
         del lib.videos[i]
-        print(f"   🗑️  {i} Drive se Trash mein ({f['name']})")
+        print(f"   🗑️  {i} Drive se delete ({f['name']})")
 
 
 def cmd_cleanup(_args):
