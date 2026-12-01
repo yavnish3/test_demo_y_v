@@ -40,6 +40,15 @@ IDEAS = [
     "rainbow snake chasing food", "shockwave pushes balls outward then they return",
 ]
 
+ARENAS = ["square box", "hexagon", "triangle", "heart shape", "star shape", "glass jar / bottle", "spiral track",
+          "two nested rotating rings", "maze grid", "funnel / hourglass", "cup", "diamond", "octagon", "rectangle tank",
+          "rotating square", "pentagon", "circle (only sometimes)"]
+OBJECTS = ["balls", "cubes / squares", "triangles", "stars", "glowing dots (particles)", "marbles with shine",
+           "jelly blobs", "coins", "emoji-like faces (drawn with shapes)", "pixels / tiny squares", "bubbles"]
+PALETTES = ["neon cyan + magenta on near-black", "pastel candy on soft cream", "fire orange/red/yellow on dark",
+            "ocean blues + white", "rainbow gradient on deep purple", "gold + black luxury", "lime + electric blue",
+            "monochrome white glow on black", "sunset pink/orange/violet", "matrix green on black"]
+
 BANNED_MODULES = {"os", "sys", "subprocess", "socket", "shutil", "pathlib", "io", "builtins", "importlib", "urllib",
                   "requests", "http", "ctypes", "pickle", "marshal", "threading", "multiprocessing", "glob", "inspect",
                   "signal", "asyncio", "tempfile", "zipfile", "code", "pty"}
@@ -77,7 +86,7 @@ def check_code(code):
     return ""
 
 
-def sim_prompt(recent, ideas, viral=()):
+def sim_prompt(recent, ideas, viral=(), pick=None):
     example = EXAMPLE.read_text()
     rec = "\n".join(f"- {t}" for t in recent[-30:]) or "- (none yet)"
     vir = "\n".join(f"- {v}" for v in list(viral)[:15]) or "- (no data today)"
@@ -90,6 +99,17 @@ new arena (circle, hexagon, square, spiral, star, nested rings...), and a satisf
 — the FINALE IS MANDATORY: when the arena is full it must BLAST: the arena/box breaks into flying shards,
 every object bursts outward with gravity, a white flash and shockwave rings, and emit {{"kind": "finale"}} at that moment. It must build tension
 (something grows/fills/speeds up) so people watch till the end. Total length 25-45 seconds.
+
+THIS VIDEO MUST USE (so every video looks different):
+- Arena: {pick["arena"]}
+- Objects: {pick["objects"]}
+- Colour palette: {pick["palette"]}
+
+READABLE PACING (very important — viewers must SEE what happens):
+- Start slow and simple, escalate gradually over ~25 s (more objects / faster), then the BLAST.
+- Rotating things: at most 1 full turn per 2.5 s at the start, max 1 turn per second at the end.
+- Objects at least 12 px radius, max speed ~700 px/s, clear outlines and strong contrast with the background.
+- One clear rule the viewer understands in 2 seconds (put it in TITLE).
 
 Already made (do NOT repeat these concepts):
 {rec}
@@ -171,7 +191,9 @@ def write_step(recent, viral=()):
         try:
             model = story_ai.pick_model(key)
             print(f"🤖 {name} / {model}: naya simulation concept + code...")
-            msgs = [{"role": "user", "content": sim_prompt(recent, ideas, viral)}]
+            pick = {"arena": random.choice(ARENAS), "objects": random.choice(OBJECTS), "palette": random.choice(PALETTES)}
+            print(f"   🎲 arena={pick['arena']} | objects={pick['objects']} | palette={pick['palette']}")
+            msgs = [{"role": "user", "content": sim_prompt(recent, ideas, viral, pick)}]
             for attempt in range(3):
                 text = ask(msgs, key, model)
                 meta, code = parse_answer(text)
