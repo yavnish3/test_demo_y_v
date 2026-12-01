@@ -262,33 +262,65 @@ def use_fallback():
 
 
 def build_audio(events, dur, path, seed):
+    """Har takkar ek musical note (har video ka alag instrument), peeche halka music, finale se pehle tension
+    riser, aur BLAST pe boom + whoosh + chord."""
     import numpy as np
     import engine as E
     rnd = random.Random(seed)
     base = rnd.choice([220.0, 246.9, 261.6, 293.7, 329.6])
     scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
+    inst = rnd.choice(["pluck", "bell", "marimba", "glass"])
+    rng = np.random.default_rng(seed % 1000)
+    cache = {}
+
+    def note(semi):
+        if semi not in cache:
+            f = base * 2 ** (semi / 12)
+            if inst == "pluck":
+                cache[semi] = E.pluck(f, 0.45, 0.994, rng) * 0.9
+            elif inst == "bell":
+                cache[semi] = E.tone(f, 0.7, harm=(1, 0.5, 0.25, 0.12), decay=5)
+            elif inst == "marimba":
+                cache[semi] = E.tone(f, 0.35, harm=(1, 0.15, 0.05), decay=13)
+            else:
+                cache[semi] = E.tone(f * 2, 0.6, harm=(1, 0.08), decay=4) * 0.8
+        return cache[semi]
+
     n = int(dur * SR) + SR
     mix = np.zeros(n)
+    fin = next((e["t"] for e in events if e["kind"] == "finale"), None)
+    music = E.music(dur, seed) * 0.07                                   # halka background music
+    mix[: len(music)] += music
     per = {}
     for e in events:
         fr = int(e["t"] * 30)
         per[fr] = per.get(fr, 0) + 1
         i0 = int(e["t"] * SR)
         if e["kind"] == "finale":
-            for name, g in (("vineboom", 0.9), ("sparkle", 0.7)):
-                s = E.sfx(name)
-                mix[i0:i0 + len(s)] += s[: n - i0] * g
-            for k, semi in enumerate((0, 4, 7, 12, 16)):
-                s = E.tone(base * 2 ** (semi / 12), 2.8, harm=(1, 0.4, 0.15), decay=1.2) * 0.22
-                j = i0 + int(0.06 * k * SR)
-                mix[j:j + len(s)] += s[: n - j]
+            for name, g in (("vineboom", 1.0), ("whoosh", 0.7), ("sparkle", 0.7)):
+                sg = E.sfx(name)
+                mix[i0:i0 + len(sg)] += sg[: n - i0] * g
+            for k, semi in enumerate((0, 4, 7, 12, 16, 19)):
+                sg = E.tone(base * 2 ** (semi / 12), 3.0, harm=(1, 0.4, 0.15), decay=1.1) * 0.2
+                j = i0 + int(0.07 * k * SR)
+                mix[j:j + len(sg)] += sg[: n - j]
             continue
         if per[fr] > 3:
             continue
         semi = scale[min(len(scale) - 1, max(0, int(e["pitch"] * (len(scale) - 1))))]
-        s = E.tone(base * 2 ** (semi / 12), 0.32, harm=(1, 0.35, 0.1), decay=10) * (0.12 + 0.3 * min(1, e["vol"]))
-        mix[i0:i0 + len(s)] += s[: n - i0]
+        sg = note(semi) * (0.18 + 0.32 * min(1.0, e["vol"]))
+        mix[i0:i0 + len(sg)] += sg[: n - i0]
+    if fin and fin > 3:                                                 # tension riser (blast se 3s pehle)
+        L_ = int(3.0 * SR)
+        tt = np.arange(L_) / SR
+        fq = 180 * 2 ** (tt * 1.6)
+        riser = np.sin(2 * np.pi * np.cumsum(fq) / SR) * (tt / 3.0) ** 2 * 0.25
+        riser += rng.uniform(-1, 1, L_) * (tt / 3.0) ** 3 * 0.08
+        j = int((fin - 3.0) * SR)
+        mix[j:j + L_] += riser[: n - j]
     mix = mix[: int(dur * SR)]
+    fade = int(0.6 * SR)
+    mix[-fade:] *= np.linspace(1, 0, fade)
     mix = mix / max(1e-6, np.abs(mix).max()) * 0.9
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
