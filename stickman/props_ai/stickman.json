@@ -1,0 +1,146 @@
+{
+ "name": "stickman",
+ "shapes": [
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 85,
+   "rx": 22,
+   "ry": 4,
+   "fill": "#333333"
+  },
+  {
+   "type": "rect",
+   "x": 35,
+   "y": 55,
+   "w": 30,
+   "h": 35,
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "rect",
+   "x": 35,
+   "y": 55,
+   "w": 30,
+   "h": 35,
+   "fill": "none",
+   "stroke": "#222222",
+   "strokeWidth": 3
+  },
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 30,
+   "r": 16,
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 30,
+   "r": 16,
+   "fill": "none",
+   "stroke": "#222222",
+   "strokeWidth": 3
+  },
+  {
+   "type": "circle",
+   "cx": 44,
+   "cy": 26,
+   "r": 2.5,
+   "fill": "#222222"
+  },
+  {
+   "type": "circle",
+   "cx": 56,
+   "cy": 26,
+   "r": 2.5,
+   "fill": "#222222"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 36,
+   "rx": 5,
+   "ry": 3,
+   "fill": "none",
+   "stroke": "#222222",
+   "strokeWidth": 2.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     90
+    ],
+    [
+     50,
+     100
+    ]
+   ],
+   "color": "#222222",
+   "width": 4
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     90
+    ],
+    [
+     35,
+     100
+    ]
+   ],
+   "color": "#222222",
+   "width": 4
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     90
+    ],
+    [
+     65,
+     100
+    ]
+   ],
+   "color": "#222222",
+   "width": 4
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     35,
+     65
+    ],
+    [
+     20,
+     55
+    ]
+   ],
+   "color": "#222222",
+   "width": 4
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     65,
+     65
+    ],
+    [
+     80,
+     55
+    ]
+   ],
+   "color": "#222222",
+   "width": 4
+  }
+ ]
+}
