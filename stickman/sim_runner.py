@@ -71,7 +71,44 @@ def overlay(img, title, t, fin):
                stroke_width=5, stroke_fill=(0, 0, 0))
 
 
+def check(code, ev_path):
+    """Pura simulation (48s tak) bina video ke: finale kab aaya, cheezein hil rahi hain, draw kitna tez hai."""
+    mod = load(code)
+    state = mod.setup(np.random.default_rng(int(time.time()) % 100000))
+    events, finished, finale_t, std, diffs, slow = [], None, None, [], [], 0.0
+    prev = None
+    t0 = time.time()
+    for f in range(int(48 * FPS)):
+        t = f / FPS
+        for sub in range(4):
+            for e in (mod.step(state, 1 / FPS / 4, t + sub / FPS / 4) or [])[:20]:
+                if isinstance(e, dict):
+                    events.append(str(e.get("kind", "hit")))
+                    if e.get("kind") == "finale" and finale_t is None:
+                        finale_t = t
+        if f % 45 == 0 or (finale_t is not None and f % 10 == 0):
+            img = Image.new("RGB", (W, H))
+            d0 = time.time()
+            mod.draw(state, img, ImageDraw.Draw(img), t)
+            slow = max(slow, time.time() - d0)
+            a = np.asarray(img.convert("RGB").resize((54, 96)), dtype=np.float32)
+            std.append(float(a.std()))
+            if prev is not None:
+                diffs.append(float(np.abs(a - prev).mean()))
+            prev = a
+        if finished is None and mod.done(state, t):
+            finished = t
+            break
+        if time.time() - t0 > 240:
+            break
+    json.dump({"finished": finished, "finale_t": finale_t, "n_events": len(events), "visual_std": std,
+               "motion": float(np.mean(diffs)) if diffs else 0.0, "max_draw": slow, "secs": time.time() - t0},
+              open(ev_path, "w"))
+
+
 def main():
+    if "--check" in sys.argv:
+        return check(sys.argv[1], sys.argv[3])
     code, out, ev_path = sys.argv[1:4]
     seconds = 48.0
     test = "--test" in sys.argv

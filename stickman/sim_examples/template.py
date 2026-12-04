@@ -1,43 +1,55 @@
-"""TEMPLATE — sirf code ka DHAANCHA dikhane ke liye (koi concept nahi). AI ko apna concept khud banana hai."""
+"""TEMPLATE (simlib ke saath) — sirf DHAANCHA. Concept tumhara apna hoga."""
 import math
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+import simlib as L
 
 TITLE = "One clear rule the viewer gets in 2 seconds"
-W, H = 1080, 1920
-CX, CY = 540.0, 1010.0
 
 
 def setup(rng):
-    s = {"rng": rng, "p": np.array([[CX, CY]]), "v": np.array([[300.0, -200.0]]), "full_t": None, "flash": 0.0}
-    # static background ek baar banao (fast): gradient + glow
-    a = np.zeros((H, W, 3), np.uint8)
-    yy = np.linspace(0, 1, H)[:, None]
-    a[..., 2] = (30 + 40 * yy).astype(np.uint8)
-    s["bg"] = Image.fromarray(a)
-    return s
+    A = L.Arena(6, 450.0)                       # 0 = gola, 3..8 = polygon
+    acc, light = (0, 255, 170), (200, 255, 240)
+    bg, plain = L.backgrounds(rng, A, acc)       # glow wala background + saada (blast ke baad)
+    return {"rng": rng, "A": A, "acc": acc, "light": light, "bg": bg, "plain": plain,
+            "p": np.array([[L.CX, L.CY]]), "v": np.array([[300.0, 200.0]]), "r": np.array([20.0]),
+            "full_t": None, "blast": None}
 
 
 def step(s, dt, t):
-    events = []
-    s["p"] += s["v"] * dt
-    # ... apni physics: collisions, growth, spawning, forces ...
-    # har takkar pe: events.append({"pitch": 0..1, "vol": 0..1, "kind": "hit"})
-    # arena bhar jaaye -> BLAST: s["full_t"] = t; events.append({"pitch": 0, "vol": 1, "kind": "finale"})
-    return events
+    ev = []
+    if s["blast"]:                               # finale ke baad sirf blast animate
+        L.step_blast(s, dt)
+        return ev
+    p, v, r = s["p"], s["v"], s["r"]
+    p += v * dt
+    hit, spd = s["A"].collide(p, v, r)           # deewar
+    L.collide_balls(p, v, r)                     # aapas mein
+    for i in np.nonzero(hit)[0][:3]:
+        ev.append({"pitch": 0.5, "vol": 0.5, "kind": "hit"})
+    # ... TUMHARA RULE: spawn / grow / convert / pull / ... ...
+    if s["full_t"] is None and (progress(s) >= 1 or t > 38):     # 38s tak na bhare toh bhi finale
+        L.finale(s, t, ev)
+        cols = [L.hsv(i * 0.01) for i in range(len(r))]
+        L.start_blast(s, p.copy(), cols, r, s["rng"])
+    return ev
 
 
 def progress(s):
-    return 0.0          # 0..1
+    return 0.0                                   # 0..1
 
 
 def draw(s, img, d, t):
-    img.paste(s["bg"])
-    for x, y in s["p"]:
-        d.ellipse([x - 20, y - 20, x + 20, y + 20], fill=(255, 255, 255))
-    # progress bar, arena, effects, blast shards, flash...
+    img.paste(s["plain"] if s["blast"] else s["bg"])
+    if s["blast"]:
+        L.draw_blast(d, s)
+    else:
+        s["A"].draw(d, s["light"])
+        for (x, y), r in zip(s["p"], s["r"]):
+            c = L.hsv(0.5)
+            d.ellipse([x - r, y - r, x + r, y + r], fill=c, outline=L.dark(c), width=3)
+    L.hud(d, progress(s), s["acc"], s["light"])
 
 
 def done(s, t):
-    return s["full_t"] is not None and t > s["full_t"] + 3.0
+    return L.is_done(s, t)

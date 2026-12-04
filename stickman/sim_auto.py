@@ -77,7 +77,7 @@ PALETTES = ["neon cyan + magenta on near-black", "pastel candy on soft cream", "
 BANNED_MODULES = {"os", "sys", "subprocess", "socket", "shutil", "pathlib", "io", "builtins", "importlib", "urllib",
                   "requests", "http", "ctypes", "pickle", "marshal", "threading", "multiprocessing", "glob", "inspect",
                   "signal", "asyncio", "tempfile", "zipfile", "code", "pty"}
-ALLOWED_MODULES = {"math", "random", "numpy", "PIL", "colorsys", "itertools", "functools", "collections", "cmath",
+ALLOWED_MODULES = {"simlib", "math", "random", "numpy", "PIL", "colorsys", "itertools", "functools", "collections", "cmath",
                    "dataclasses", "typing", "time"}
 BANNED_NAMES = {"open", "exec", "eval", "compile", "__import__", "globals", "locals", "vars", "getattr", "setattr",
                 "delattr", "input", "breakpoint", "help", "exit", "quit", "memoryview"}
@@ -109,6 +109,21 @@ def check_code(code):
         if not re.search(rf"^def {fn}\(", code, re.M):
             return f"'def {fn}(...)' missing"
     return ""
+
+
+SIMLIB_DOC = """simlib (import simlib as L) — TESTED helpers, USE THEM (fewer bugs):
+- L.W, L.H, L.CX, L.CY (=540, 1010); L.hsv(h, sat=0.78, val=1.0) -> (r,g,b); L.dark(col, k=0.6)
+- A = L.Arena(n, R)  n=0 circle, 3..8 regular polygon. A.collide(p, v, r, e=0.95) -> (hit_mask, normal_speed)
+  (p,v: float arrays (N,2), r: (N,), modified in place); A.draw(d, col, width); A.area; A.inner; A.wall_dist(theta);
+  A.random_point(rng, margin)
+- L.collide_balls(p, v, r, e=0.9, push=0.7) ball-ball collisions (vectorised); L.speed_cap(v, 700)
+- bg, plain = L.backgrounds(rng, arena_or_None, accent, stars=False)  pre-rendered glowing background
+- L.pick_theme(rng) -> (accent, light); L.pick_arena(rng, allow=(0,3,4,5,6,8))
+- FINALE: L.finale(s, t, events) (sets s["full_t"], adds the finale event) then
+  L.start_blast(s, positions, colours, sizes, rng, center=(CX,CY)) ; in step(): if s["blast"]: L.step_blast(s, dt); return []
+  in draw(): L.draw_blast(d, s)  (flash + shockwave + flying pieces). Keep s["blast"]=None until then.
+- L.hud(d, progress, accent, light, label=None) progress bar; L.is_done(s, t) -> True 3.2s after finale
+"""
 
 
 def sim_prompt(recent, ideas, viral=(), pick=None):
@@ -148,8 +163,12 @@ but with YOUR OWN new mechanic — never copy one of them:
 Optional inspiration (twist or combine, don't copy literally): {", ".join(ideas)}
 
 CODE CONTRACT (strict):
-- Allowed imports ONLY: math, random, numpy as np, colorsys, PIL (Image, ImageDraw, ImageFilter). No file/network/os access,
-  no open(), no fonts, no getattr/eval/exec.
+- Allowed imports ONLY: simlib, math, random, numpy as np, colorsys, PIL (Image, ImageDraw, ImageFilter).
+  No file/network/os access, no open(), no fonts, no getattr/eval/exec.
+- STRONGLY prefer simlib for arena, collisions, background, HUD and the blast (see below) — focus your code on the NEW RULE.
+- SAFETY: if t > 38 and the finale has not happened, trigger it anyway. The finale should normally happen at 18-35 s.
+
+{SIMLIB_DOC}
 - Canvas 1080x1920 (portrait). Keep the arena between y=520 and y=1500 (top/bottom have overlay text).
 - TITLE = "short English hook shown on screen (max 45 chars)"
 - def setup(rng): rng is numpy Generator. Return a dict state. Pre-render static background here (fast).
@@ -197,15 +216,46 @@ def parse_answer(text):
     return meta, c.group(1).strip() + "\n"
 
 
-def run_code(code_path, out_mp4, ev_json, test=False, timeout=1700):
+def run_code(code_path, out_mp4, ev_json, test=False, timeout=1700, extra=()):
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(WORK), "PYTHONDONTWRITEBYTECODE": "1"}
     cmd = [sys.executable, str(HERE / "sim_runner.py"), str(code_path), str(out_mp4), str(ev_json)]
     if test:
         cmd.append("--test")
+    cmd += list(extra)
     r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout, cwd=str(WORK))
     if r.returncode != 0:
         return (r.stderr or r.stdout)[-2500:]
     return ""
+
+
+def deep_check():
+    """Pura 48s simulation bina video ke — finale, motion, events, speed. Return: '' (pass) ya AI ke liye saaf error."""
+    err = run_code(WORK / "sim.py", WORK / "chk.mp4", WORK / "chk.json", timeout=300, extra=["--check"])
+    if err:
+        return "Python error while running:\n" + err
+    st = json.loads((WORK / "chk.json").read_text())
+    probs = []
+    if st["finale_t"] is None:
+        probs.append("No {'kind': 'finale'} event was ever emitted. Emit it exactly once at the big reveal "
+                     "(use L.finale(s, t, events)).")
+    if st["finished"] is None:
+        probs.append("done(state, t) never returned True within 48 s, so the video never ends. The finale must happen "
+                     "around 18-35 s (make progress faster) and done() must return True ~3 s after it "
+                     "(use L.is_done). Also add: if t > 38 and no finale yet, trigger the finale.")
+    elif st["finished"] < 9:
+        probs.append(f"The video ends too early ({st['finished']:.1f} s). Slow the build-up so the finale is at 18-35 s.")
+    if st["n_events"] < 8:
+        probs.append(f"Only {st['n_events']} sound events. Emit an event for every collision/spawn/pop.")
+    if st["visual_std"] and max(st["visual_std"]) < 4:
+        probs.append("Frames are almost blank — draw() must paste the background and draw the objects.")
+    if st["motion"] < 0.6:
+        probs.append("Almost nothing moves between frames. Objects must visibly move every frame.")
+    if st["max_draw"] > 0.3:
+        probs.append(f"draw() is too slow ({st['max_draw']:.2f} s per frame, max 0.15). Pre-render static parts in setup, "
+                     "draw fewer/simpler shapes.")
+    print(f"   🔬 check: finale={st['finale_t']} done={st['finished']} events={st['n_events']} "
+          f"motion={st['motion']:.1f} draw={st['max_draw']:.2f}s")
+    return "\n".join(f"- {x}" for x in probs)
 
 
 def write_step(recent, viral=()):
@@ -218,23 +268,19 @@ def write_step(recent, viral=()):
                 "cerebras": "Cerebras", "nvidia": "NVIDIA"}.get(next((k for k in ("openrouter", "groq", "googleapis", "github", "cerebras", "nvidia")
                                                   if k in base), ""), "xAI")
         try:
-            model = story_ai.pick_model(key)
+            model = story_ai.pick_model(key, task="code")
             print(f"🤖 {name} / {model}: naya simulation concept + code...")
             pick = {"mechanic": random.choice(MECHANICS), "arena": random.choice(ARENAS),
                     "objects": random.choice(OBJECTS), "palette": random.choice(PALETTES)}
             print(f"   🎲 mechanic={pick['mechanic']} | arena={pick['arena']} | objects={pick['objects']} | {pick['palette']}")
             msgs = [{"role": "user", "content": sim_prompt(recent, ideas, viral, pick)}]
-            for attempt in range(3):
+            for attempt in range(4):
                 text = ask(msgs, key, model)
                 meta, code = parse_answer(text)
                 err = check_code(code)
                 if not err:
                     (WORK / "sim.py").write_text(code)
-                    err = run_code(WORK / "sim.py", WORK / "test.mp4", WORK / "test.json", test=True, timeout=300)
-                    if not err:
-                        st = json.loads((WORK / "test.json").read_text())
-                        if st["frames"] < 60 or (st["visual_std"] and max(st["visual_std"]) < 4):
-                            err = "frames khaali/kaali aa rahe hain (kuch draw nahi hua)"
+                    err = deep_check()
                 if not err:
                     meta.setdefault("title", "Satisfying simulation 🤯 #shorts")
                     (WORK / "meta.json").write_text(json.dumps({**meta, "source": f"{name}:{model}"}, ensure_ascii=False))
@@ -242,7 +288,8 @@ def write_step(recent, viral=()):
                     return True
                 print(f"   🔧 fix #{attempt + 1}: {err.splitlines()[-1][:160] if err else ''}")
                 msgs += [{"role": "assistant", "content": text},
-                         {"role": "user", "content": f"Your code failed:\n{err}\nFix it. Reply again with the same two blocks."}]
+                         {"role": "user", "content": f"Your code failed the automatic test:\n{err}\n\nFix it and reply again with "
+                                                     "the same two blocks, with the FULL corrected code (not a diff)."}]
         except Exception as e:  # noqa: BLE001
             print(f"⚠️  {name} fail: {e}")
     use_fallback()

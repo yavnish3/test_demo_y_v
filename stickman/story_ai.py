@@ -132,8 +132,33 @@ def _req(path, body=None, key=None, timeout=90):
         return json.loads(r.read().decode())
 
 
-def pick_model(key):
+CODE_PATTERNS = {
+    GH_API: [r"^openai/gpt-5$", r"^openai/o4-mini$", r"^openai/o3-mini$", r"^openai/gpt-4\.1$", r"^deepseek/deepseek-v3",
+             r"^openai/gpt-4o$"],
+    OR_API: [r"^qwen/qwen3-coder.*:free$", r"^deepseek/.*:free$", r"^nvidia/nemotron-3-ultra.*:free$",
+             r"^google/gemma-4-31b.*:free$"],
+    GROQ_API: [r"^moonshotai/kimi-k2-instruct-0905$", r"^openai/gpt-oss-120b$", r"^moonshotai/kimi-k2"],
+}
+
+
+def pick_model(key, task="story"):
     base = base_for(key)
+    if task == "code" and base in CODE_PATTERNS:
+        try:
+            if base == GH_API:
+                req = urllib.request.Request("https://models.github.ai/catalog/models",
+                                             headers={"Authorization": f"Bearer {key}", "User-Agent": "stickman-shorts/1.0"})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    data = json.loads(r.read().decode())
+                ids = [m["id"] for m in (data if isinstance(data, list) else data.get("data", []))]
+            else:
+                ids = [m["id"] for m in _req("/models", key=key).get("data", [])]
+            for pat in CODE_PATTERNS[base]:
+                hits = sorted((i for i in ids if re.search(pat, i)), reverse=True)
+                if hits:
+                    return hits[0]
+        except Exception:  # noqa: BLE001
+            pass
     env = (os.environ.get("AI_MODEL") or os.environ.get("GROK_MODEL") or "").strip()
     pref = PREFERRED[base]
     if env and (base == OR_API) == ("/" in env and not env.startswith("openai/gpt-oss")):
