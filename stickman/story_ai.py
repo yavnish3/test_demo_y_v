@@ -278,8 +278,8 @@ Rules:
   ka mazaak nahi (YouTube aisi video ko age-restrict karke feed se hata deta hai).
 - GHUMA KE GAALI (masaledaar par safe): gusse mein halke desi taane use karo — "गधे", "उल्लू", "नालायक", "निकम्मा",
   "कामचोर", "बुद्धू", "चप्पल खाएगा?", "तेरा कुछ नहीं हो सकता", "शक्ल देखी है अपनी?". Aur jab koi asli gaali dene
-  wala ho toh uski jagah {beep} likho — engine beep bajata hai aur subtitle mein #@%! dikhata hai
-  (jaise papa: "ये {beep} बिल फिर आ गया!"). Har video mein 1-2 beep tak. Asli gaali kabhi mat likho.
+  wala ho toh uski jagah {{beep}} likho — engine beep bajata hai aur subtitle mein #@%! dikhata hai
+  (jaise papa: "ये {{beep}} बिल फिर आ गया!"). Har video mein 1-2 beep tak. Asli gaali kabhi mat likho.
 - PEHLE 2 SECOND sabse zaroori (warna log swipe kar dete hain): pehla beat SEEDHA jhagde/shock/sawaal se shuru ho
   aur usme ek "line" ho jo hook ho (jaise mummy: "पप्पू! ये क्या किया तूने?!"). walk_in se shuru MAT karo.
 - Har video ALAG dikhe: hamesha "walk_in" se shuru mat karo (character pehle se scene mein ho sakta hai, ya "segment"

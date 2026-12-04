@@ -12,6 +12,7 @@ AI code ka contract (sim_ai.py prompt mein bhi likha hai):
 """
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import time
@@ -74,7 +75,7 @@ def overlay(img, title, t, fin):
 def check(code, ev_path):
     """Pura simulation (48s tak) bina video ke: finale kab aaya, cheezein hil rahi hain, draw kitna tez hai."""
     mod = load(code)
-    state = mod.setup(np.random.default_rng(int(time.time()) % 100000))
+    state = mod.setup(np.random.default_rng(int(os.environ.get("SIM_SEED", time.time())) % 100000))
     events, finished, finale_t, std, diffs, slow = [], None, None, [], [], 0.0
     prev = None
     t0 = time.time()
@@ -115,7 +116,7 @@ def main():
     if "--seconds" in sys.argv:
         seconds = float(sys.argv[sys.argv.index("--seconds") + 1])
     mod = load(code)
-    rng = np.random.default_rng(int(time.time()) % 100000)
+    rng = np.random.default_rng(int(os.environ.get("SIM_SEED", time.time())) % 100000)
     state = mod.setup(rng)
     events, n_frames, t0 = [], 0, time.time()
     ff = None

@@ -49,6 +49,7 @@ MECHANICS = [
     "bubbles that merge into bigger bubbles", "dominoes/blocks toppling in sequence",
 ]
 PREFIX = "SIM"
+SEED = int(os.environ.get("SIM_SEED") or (int(time.time()) % 100000))
 SR = 44100
 
 IDEAS = [
@@ -217,7 +218,8 @@ def parse_answer(text):
 
 
 def run_code(code_path, out_mp4, ev_json, test=False, timeout=1700, extra=()):
-    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(WORK), "PYTHONDONTWRITEBYTECODE": "1"}
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(WORK), "PYTHONDONTWRITEBYTECODE": "1",
+           "SIM_SEED": str(SEED)}         # check aur render dono same seed -> same result
     cmd = [sys.executable, str(HERE / "sim_runner.py"), str(code_path), str(out_mp4), str(ev_json)]
     if test:
         cmd.append("--test")
@@ -386,6 +388,13 @@ def render_step():
         if err:
             raise RuntimeError(err)
     st = json.loads((WORK / "events.json").read_text())
+    if st["finished"] is None or st["frames"] < 9 * 30:          # render mein finale nahi / bahut chhota -> backup
+        print(f"⚠️  render theek nahi (finished={st['finished']}, {st['frames'] / 30:.1f}s) — backup concept")
+        use_fallback()
+        err = run_code(WORK / "sim.py", WORK / "video.mp4", WORK / "events.json")
+        if err:
+            raise RuntimeError(err)
+        st = json.loads((WORK / "events.json").read_text())
     dur = st["frames"] / 30
     build_audio(st["events"], dur, WORK / "audio.wav", int(time.time()))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(WORK / "video.mp4"), "-i", str(WORK / "audio.wav"),
