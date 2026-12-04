@@ -1,0 +1,203 @@
+{
+ "name": "face",
+ "shapes": [
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 55,
+   "rx": 38,
+   "ry": 42,
+   "fill": "#FFDBAC"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 55,
+   "rx": 38,
+   "ry": 42,
+   "fill": "none",
+   "color": "#222222",
+   "width": 3
+  },
+  {
+   "type": "ellipse",
+   "cx": 35,
+   "cy": 45,
+   "rx": 8,
+   "ry": 10,
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "ellipse",
+   "cx": 35,
+   "cy": 45,
+   "rx": 8,
+   "ry": 10,
+   "fill": "none",
+   "color": "#222222",
+   "width": 2
+  },
+  {
+   "type": "circle",
+   "cx": 35,
+   "cy": 45,
+   "r": 4,
+   "fill": "#222222"
+  },
+  {
+   "type": "ellipse",
+   "cx": 65,
+   "cy": 45,
+   "rx": 8,
+   "ry": 10,
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "ellipse",
+   "cx": 65,
+   "cy": 45,
+   "rx": 8,
+   "ry": 10,
+   "fill": "none",
+   "color": "#222222",
+   "width": 2
+  },
+  {
+   "type": "circle",
+   "cx": 65,
+   "cy": 45,
+   "r": 4,
+   "fill": "#222222"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 65,
+   "rx": 6,
+   "ry": 3,
+   "fill": "#222222"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 80,
+   "rx": 15,
+   "ry": 8,
+   "fill": "none",
+   "color": "#222222",
+   "width": 3
+  },
+  {
+   "type": "ellipse",
+   "cx": 20,
+   "cy": 55,
+   "rx": 5,
+   "ry": 8,
+   "fill": "#FFDBAC"
+  },
+  {
+   "type": "ellipse",
+   "cx": 20,
+   "cy": 55,
+   "rx": 5,
+   "ry": 8,
+   "fill": "none",
+   "color": "#222222",
+   "width": 2
+  },
+  {
+   "type": "ellipse",
+   "cx": 80,
+   "cy": 55,
+   "rx": 5,
+   "ry": 8,
+   "fill": "#FFDBAC"
+  },
+  {
+   "type": "ellipse",
+   "cx": 80,
+   "cy": 55,
+   "rx": 5,
+   "ry": 8,
+   "fill": "none",
+   "color": "#222222",
+   "width": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     25
+    ],
+    [
+     38,
+     35
+    ],
+    [
+     22,
+     35
+    ]
+   ],
+   "fill": "#8B4513"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     25
+    ],
+    [
+     38,
+     35
+    ],
+    [
+     22,
+     35
+    ]
+   ],
+   "fill": "none",
+   "color": "#222222",
+   "width": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     70,
+     25
+    ],
+    [
+     62,
+     35
+    ],
+    [
+     78,
+     35
+    ]
+   ],
+   "fill": "#8B4513"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     70,
+     25
+    ],
+    [
+     62,
+     35
+    ],
+    [
+     78,
+     35
+    ]
+   ],
+   "fill": "none",
+   "color": "#222222",
+   "width": 2
+  }
+ ]
+}
