@@ -1,0 +1,90 @@
+{
+ "name": "minute",
+ "shapes": [
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 50,
+   "r": 40,
+   "fill": "#ffcc99",
+   "stroke": "#000000",
+   "strokeWidth": 3
+  },
+  {
+   "type": "ellipse",
+   "cx": 30,
+   "cy": 55,
+   "rx": 8,
+   "ry": 4,
+   "fill": "#ff9999",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "ellipse",
+   "cx": 70,
+   "cy": 55,
+   "rx": 8,
+   "ry": 4,
+   "fill": "#ff9999",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 35,
+   "cy": 40,
+   "r": 5,
+   "fill": "#ffffff",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 65,
+   "cy": 40,
+   "r": 5,
+   "fill": "#ffffff",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  },
+  {
+   "type": "circle",
+   "cx": 35,
+   "cy": 40,
+   "r": 2,
+   "fill": "#000000"
+  },
+  {
+   "type": "circle",
+   "cx": 65,
+   "cy": 40,
+   "r": 2,
+   "fill": "#000000"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     40,
+     65
+    ],
+    [
+     45,
+     70
+    ],
+    [
+     55,
+     70
+    ],
+    [
+     60,
+     65
+    ]
+   ],
+   "fill": "#ff6666",
+   "stroke": "#000000",
+   "strokeWidth": 2
+  }
+ ]
+}
