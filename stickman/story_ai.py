@@ -21,10 +21,10 @@ GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/openai"
 GH_API = "https://models.github.ai/inference"           # GitHub Models (Actions ke GITHUB_TOKEN se, free)
 CEREBRAS_API = "https://api.cerebras.ai/v1"
 NVIDIA_API = "https://integrate.api.nvidia.com/v1"      # NVIDIA NIM (build.nvidia.com, free credits)
-# Gemini sabse AAKHIR mein (uski key doosre project mein bhi lagi hai — sirf tab jab baaki sab fail ho)
+# Gemini use NAHI hota (uski key doosre project ki hai)
 PROVIDER_ENV = [("GH_MODELS_TOKEN", GH_API), ("OPENROUTER_API_KEY", OR_API), ("GROQ_API_KEY", GROQ_API),
                 ("NVIDIA_API_KEY", NVIDIA_API), ("CEREBRAS_API_KEY", CEREBRAS_API), ("XAI_API_KEY", XAI_API),
-                ("GROK_API_KEY", XAI_API), ("GEMINI_API_KEY", GEMINI_API)]
+                ("GROK_API_KEY", XAI_API)]
 MODEL_PATTERNS = {
     GEMINI_API: [r"gemini-[\d.]+-pro$", r"gemini-[\d.]+-pro", r"gemini-[\d.]+-flash$", r"gemini-[\d.]+-flash"],
     GH_API: [r"^openai/gpt-5$", r"^openai/gpt-4\.1$", r"^openai/gpt-4o$", r"^deepseek/deepseek-v3", r"^openai/gpt-4\.1-mini$"],
