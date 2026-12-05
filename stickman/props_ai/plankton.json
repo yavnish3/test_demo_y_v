@@ -1,0 +1,179 @@
+{
+ "name": "plankton",
+ "shapes": [
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 55,
+   "rx": 28,
+   "ry": 22,
+   "fill": "#5cb85c"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 53,
+   "rx": 24,
+   "ry": 18,
+   "fill": "#8fd14f"
+  },
+  {
+   "type": "ellipse",
+   "cx": 42,
+   "cy": 45,
+   "rx": 12,
+   "ry": 14,
+   "fill": "#ffffff"
+  },
+  {
+   "type": "ellipse",
+   "cx": 58,
+   "cy": 45,
+   "rx": 12,
+   "ry": 14,
+   "fill": "#ffffff"
+  },
+  {
+   "type": "circle",
+   "cx": 42,
+   "cy": 45,
+   "r": 6,
+   "fill": "#222222"
+  },
+  {
+   "type": "circle",
+   "cx": 58,
+   "cy": 45,
+   "r": 6,
+   "fill": "#222222"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 68,
+   "rx": 14,
+   "ry": 6,
+   "fill": "#d9534f"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     36,
+     70
+    ],
+    [
+     64,
+     70
+    ]
+   ],
+   "color": "#222222",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     36,
+     38
+    ],
+    [
+     28,
+     30
+    ]
+   ],
+   "color": "#222222",
+   "width": 3
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     64,
+     38
+    ],
+    [
+     72,
+     30
+    ]
+   ],
+   "color": "#222222",
+   "width": 3
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     28,
+     60
+    ],
+    [
+     20,
+     65
+    ]
+   ],
+   "color": "#222222",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     72,
+     60
+    ],
+    [
+     80,
+     65
+    ]
+   ],
+   "color": "#222222",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     36,
+     55
+    ],
+    [
+     30,
+     58
+    ]
+   ],
+   "color": "#222222",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     64,
+     55
+    ],
+    [
+     70,
+     58
+    ]
+   ],
+   "color": "#222222",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     30
+    ],
+    [
+     50,
+     38
+    ]
+   ],
+   "color": "#222222",
+   "width": 2
+  }
+ ]
+}
