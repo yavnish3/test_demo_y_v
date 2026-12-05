@@ -1,0 +1,136 @@
+{
+ "name": "bee",
+ "shapes": [
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 60,
+   "rx": 20,
+   "ry": 12,
+   "fill": "#FFEB3B"
+  },
+  {
+   "type": "rect",
+   "x": 30,
+   "y": 55,
+   "w": 40,
+   "h": 4,
+   "fill": "#000000"
+  },
+  {
+   "type": "rect",
+   "x": 30,
+   "y": 65,
+   "w": 40,
+   "h": 4,
+   "fill": "#000000"
+  },
+  {
+   "type": "ellipse",
+   "cx": 35,
+   "cy": 45,
+   "rx": 12,
+   "ry": 6,
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "ellipse",
+   "cx": 65,
+   "cy": 45,
+   "rx": 12,
+   "ry": 6,
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "circle",
+   "cx": 42,
+   "cy": 58,
+   "r": 4,
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "circle",
+   "cx": 58,
+   "cy": 58,
+   "r": 4,
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "circle",
+   "cx": 42,
+   "cy": 58,
+   "r": 1.5,
+   "fill": "#000000"
+  },
+  {
+   "type": "circle",
+   "cx": 58,
+   "cy": 58,
+   "r": 1.5,
+   "fill": "#000000"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     45,
+     70
+    ],
+    [
+     40,
+     80
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     55,
+     70
+    ],
+    [
+     60,
+     80
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     45,
+     52
+    ],
+    [
+     55,
+     52
+    ]
+   ],
+   "color": "#000000",
+   "width": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     72
+    ],
+    [
+     48,
+     68
+    ],
+    [
+     52,
+     68
+    ]
+   ],
+   "fill": "#000000"
+  }
+ ]
+}
