@@ -1,0 +1,210 @@
+{
+ "name": "ac remote",
+ "shapes": [
+  {
+   "type": "rect",
+   "x": 10,
+   "y": 5,
+   "w": 80,
+   "h": 90,
+   "fill": "#ffffff"
+  },
+  {
+   "type": "rect",
+   "x": 10,
+   "y": 5,
+   "w": 80,
+   "h": 90,
+   "fill": "none",
+   "stroke": "#222222",
+   "strokeWidth": 3
+  },
+  {
+   "type": "rect",
+   "x": 18,
+   "y": 12,
+   "w": 64,
+   "h": 18,
+   "fill": "#1a1a2e",
+   "stroke": "#222222",
+   "strokeWidth": 2
+  },
+  {
+   "type": "rect",
+   "x": 22,
+   "y": 15,
+   "w": 18,
+   "h": 12,
+   "fill": "#00ff88"
+  },
+  {
+   "type": "rect",
+   "x": 42,
+   "y": 15,
+   "w": 18,
+   "h": 12,
+   "fill": "#00ff88"
+  },
+  {
+   "type": "rect",
+   "x": 62,
+   "y": 15,
+   "w": 18,
+   "h": 12,
+   "fill": "#00ff88"
+  },
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 42,
+   "r": 14,
+   "fill": "#e0e0e0",
+   "stroke": "#222222",
+   "strokeWidth": 2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     30
+    ],
+    [
+     44,
+     40
+    ],
+    [
+     56,
+     40
+    ]
+   ],
+   "fill": "#222222"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     54
+    ],
+    [
+     44,
+     44
+    ],
+    [
+     56,
+     44
+    ]
+   ],
+   "fill": "#222222"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     36,
+     42
+    ],
+    [
+     46,
+     36
+    ],
+    [
+     46,
+     48
+    ]
+   ],
+   "fill": "#222222"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     64,
+     42
+    ],
+    [
+     54,
+     36
+    ],
+    [
+     54,
+     48
+    ]
+   ],
+   "fill": "#222222"
+  },
+  {
+   "type": "rect",
+   "x": 18,
+   "y": 62,
+   "w": 28,
+   "h": 14,
+   "fill": "#f0f0f0",
+   "stroke": "#222222",
+   "strokeWidth": 2
+  },
+  {
+   "type": "rect",
+   "x": 54,
+   "y": 62,
+   "w": 28,
+   "h": 14,
+   "fill": "#f0f0f0",
+   "stroke": "#222222",
+   "strokeWidth": 2
+  },
+  {
+   "type": "rect",
+   "x": 18,
+   "y": 79,
+   "w": 28,
+   "h": 14,
+   "fill": "#f0f0f0",
+   "stroke": "#222222",
+   "strokeWidth": 2
+  },
+  {
+   "type": "rect",
+   "x": 54,
+   "y": 79,
+   "w": 28,
+   "h": 14,
+   "fill": "#f0f0f0",
+   "stroke": "#222222",
+   "strokeWidth": 2
+  },
+  {
+   "type": "text",
+   "x": 22,
+   "y": 72,
+   "text": "MODE",
+   "font": "bold 8px sans-serif",
+   "fill": "#222222"
+  },
+  {
+   "type": "text",
+   "x": 58,
+   "y": 72,
+   "text": "FAN",
+   "font": "bold 8px sans-serif",
+   "fill": "#222222"
+  },
+  {
+   "type": "text",
+   "x": 20,
+   "y": 89,
+   "text": "TIMER",
+   "font": "bold 7px sans-serif",
+   "fill": "#222222"
+  },
+  {
+   "type": "text",
+   "x": 58,
+   "y": 89,
+   "text": "ON/OFF",
+   "font": "bold 7px sans-serif",
+   "fill": "#e74c3c"
+  }
+ ]
+}
