@@ -1,0 +1,123 @@
+{
+ "name": "day",
+ "shapes": [
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 100,
+   "h": 100,
+   "fill": "#ffffff"
+  },
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 50,
+   "r": 30,
+   "fill": "#ffcc99"
+  },
+  {
+   "type": "circle",
+   "cx": 38,
+   "cy": 42,
+   "r": 6,
+   "fill": "#ffffff"
+  },
+  {
+   "type": "circle",
+   "cx": 38,
+   "cy": 42,
+   "r": 3,
+   "fill": "#000000"
+  },
+  {
+   "type": "circle",
+   "cx": 62,
+   "cy": 42,
+   "r": 6,
+   "fill": "#ffffff"
+  },
+  {
+   "type": "circle",
+   "cx": 62,
+   "cy": 42,
+   "r": 3,
+   "fill": "#000000"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 62,
+   "rx": 12,
+   "ry": 6,
+   "fill": "#ff6666"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     48
+    ],
+    [
+     46,
+     56
+    ],
+    [
+     54,
+     56
+    ]
+   ],
+   "fill": "#ff9966"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     32,
+     34
+    ],
+    [
+     44,
+     30
+    ]
+   ],
+   "color": "#000000",
+   "width": 3
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     56,
+     30
+    ],
+    [
+     68,
+     34
+    ]
+   ],
+   "color": "#000000",
+   "width": 3
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     38,
+     62
+    ],
+    [
+     50,
+     68
+    ],
+    [
+     62,
+     62
+    ]
+   ],
+   "color": "#000000",
+   "width": 3
+  }
+ ]
+}
