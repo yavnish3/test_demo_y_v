@@ -20,7 +20,9 @@ import time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-W, H, FPS = 1080, 1920, 30
+W, H = 1080, 1920
+FPS = int(os.environ.get("SIM_FPS") or 30)        # render 60fps (smooth); physics hamesha 1/120s
+SUB = max(1, 120 // FPS)
 
 
 def load(path):
@@ -115,10 +117,10 @@ def check(code, ev_path):
     out_frac = []
     prev = None
     t0 = time.time()
-    for f in range(int(48 * FPS)):
-        t = f / FPS
+    for f in range(int(48 * 30)):
+        t = f / 30
         for sub in range(4):
-            for e in (mod.step(state, 1 / FPS / 4, t + sub / FPS / 4) or [])[:20]:
+            for e in (mod.step(state, 1 / 120, t + sub / 120) or [])[:20]:
                 if isinstance(e, dict):
                     events.append(str(e.get("kind", "hit")))
                     if e.get("kind") == "finale" and finale_t is None:
@@ -172,12 +174,13 @@ def main():
     finished_at = None
     stats = []
     song = os.environ.get("SIM_SONG") or None
-    trails = float(getattr(mod, "TRAILS", 0.55))
+    trails = float(getattr(mod, "TRAILS", 0.55)) ** (30 / FPS)       # 60fps pe bhi utni hi lambi lakeer
+    first = None
     prev, finale_t = None, None
     for f in range(max_frames):
         t = f / FPS
-        for sub in range(4):
-            evs = mod.step(state, 1 / FPS / 4, t + sub / FPS / 4) or []
+        for sub in range(SUB):
+            evs = mod.step(state, 1 / FPS / SUB, t + sub / FPS / SUB) or []
             for e in evs[:20]:
                 if isinstance(e, dict):
                     events.append({"t": t, "pitch": float(e.get("pitch", 0.5)), "vol": float(e.get("vol", 0.5)),
@@ -191,6 +194,8 @@ def main():
         shake = max(0.0, 1 - (t - finale_t) / 0.6) if finale_t is not None and t >= finale_t else 0.0
         img, prev = polish(img, prev, shake, 0.0 if finale_t is not None and t > finale_t else trails)
         overlay(img, str(getattr(mod, "TITLE", ""))[:60], t, finished_at, song, finale_t)
+        if first is None:
+            first = img.copy()
         n_frames += 1
         if f % 15 == 0:
             a = np.asarray(img.resize((54, 96)))
@@ -200,6 +205,11 @@ def main():
         if finished_at is None and mod.done(state, t):
             finished_at = t
         if finished_at is not None and t >= finished_at:
+            if ff and first is not None and os.environ.get("SIM_LOOP", "1") == "1":   # loop: aakhir pehle frame mein ghul jaye
+                k = int(0.4 * FPS)
+                for j in range(1, k + 1):
+                    ff.stdin.write(Image.blend(img, first, j / k).tobytes())
+                n_frames += k
             break
         if test and t > 6.0:
             break
@@ -214,7 +224,7 @@ def main():
             prog = float(mod.progress(state))
         except Exception:  # noqa: BLE001
             prog = None
-    json.dump({"events": events, "frames": n_frames, "finished": finished_at, "title": str(getattr(mod, "TITLE", ""))[:60],
+    json.dump({"events": events, "frames": n_frames, "fps": FPS, "finished": finished_at, "title": str(getattr(mod, "TITLE", ""))[:60],
                "visual_std": stats, "progress": prog, "secs": time.time() - t0}, open(ev_path, "w"))
 
 

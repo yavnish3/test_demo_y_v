@@ -71,7 +71,10 @@ SONGS = {
     "Mary Had a Little Lamb": _mel("E D C D E E E D D D E G G E D C D E E E E D D E D C"),
     "Brahms Lullaby": _mel("E E G E E G E G C' B A A G D E F D D E F D F B A G B C'"),
 }
-SONG = random.Random(SEED).choice(list(SONGS)) if random.Random(SEED + 1).random() < 0.6 else None
+SONG_RATIO = float(os.environ.get("SIM_SONG_RATIO", "1.0") or 1.0)     # 1.0 = har video "Guess the song"
+SONG = random.Random(SEED).choice(list(SONGS)) if random.Random(SEED + 1).random() < SONG_RATIO else None
+FPS = int(os.environ.get("SIM_FPS", "60") or 60)
+RECIPES_FILE = "sim_recipes.json"           # Drive pe: har SIM video ka recipe (kaunsa rule chala, kaunsa nahi)
 SR = 44100
 
 IDEAS = [
@@ -243,7 +246,7 @@ def parse_answer(text):
 
 def run_code(code_path, out_mp4, ev_json, test=False, timeout=1700, extra=()):
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(WORK), "PYTHONDONTWRITEBYTECODE": "1",
-           "SIM_SEED": str(SEED), "SIM_SONG": SONG or ""}   # check aur render dono same seed -> same result
+           "SIM_SEED": str(SEED), "SIM_SONG": SONG or "", "SIM_FPS": str(FPS)}   # check aur render dono same seed -> same result
     cmd = [sys.executable, str(HERE / "sim_runner.py"), str(code_path), str(out_mp4), str(ev_json)]
     if test:
         cmd.append("--test")
@@ -293,9 +296,16 @@ def deep_check():
 
 
 def write_step(recent, viral=()):
+    """Default: simkit recipe (AI chunta hai, engine tested). SIM_CODE_RATIO > 0 ho toh kabhi-kabhi AI poora code likhe."""
+    WORK.mkdir(exist_ok=True)
+    if random.Random(SEED + 3).random() >= float(os.environ.get("SIM_CODE_RATIO", "0") or 0):
+        return kit_step(recent, viral)
+    return code_step(recent, viral)
+
+
+def code_step(recent, viral=()):
     """AI se concept+code (fix loop ke saath). Return True agar work/sim.py taiyaar."""
     import story_ai
-    WORK.mkdir(exist_ok=True)
     ratio = float(os.environ.get("SIM_AI_RATIO", "0.35") or 0.35)    # kitni video AI ke naye concept se
     if random.Random(SEED + 7).random() > ratio:
         print(f"🎲 Is baar tested concept (AI ratio {ratio:.0%})")
@@ -335,6 +345,137 @@ def write_step(recent, viral=()):
         except Exception as e:  # noqa: BLE001
             print(f"⚠️  {name} fail: {e}")
     use_fallback()
+    return True
+
+
+def _provs():
+    import story_ai
+    order = {"github": 0, "groq": 1, "openrouter": 9}
+    out = []
+    for key, base in sorted(story_ai.providers(), key=lambda kb: next((v for k, v in order.items() if k in kb[1]), 5)):
+        name = next((n for k, n in (("openrouter", "OpenRouter"), ("groq", "Groq"), ("github", "GitHub Models"),
+                                    ("cerebras", "Cerebras"), ("nvidia", "NVIDIA")) if k in base), "AI")
+        out.append((key, name))
+    return out
+
+
+def mode_weights(perf):
+    """Jo rule pehle zyada chala (views), use zyada mauka. Data kam ho toh sab barabar."""
+    import simkit as K
+    w = {m: 1.0 for m in K.MODES}
+    stats = (perf or {}).get("modes", {})
+    avg_all = [v["avg"] for v in stats.values() if v.get("n", 0) >= 2]
+    if avg_all:
+        base = max(1.0, sum(avg_all) / len(avg_all))
+        for m, v in stats.items():
+            if m in w and v.get("n", 0) >= 2:
+                w[m] = max(0.35, min(3.0, (v["avg"] + 5) / (base + 5)))
+    for m in (perf or {}).get("last_modes", [])[:2]:       # pichhli 2 video ka rule dobara nahi
+        if m in w:
+            w[m] *= 0.15
+    return w
+
+
+def kit_prompt(recent, viral, perf, forced):
+    import simkit as K
+    stats = (perf or {}).get("modes", {})
+    st_txt = "\n".join(f"- {m}: {v['n']} videos, avg {v['avg']:.0f} views" for m, v in stats.items()) or "- no data yet"
+    last = (perf or {}).get("last", [])[:6]
+    return f"""You design viral "oddly satisfying physics simulation" YouTube Shorts. A tested engine renders them;
+you only choose the RECIPE and write the packaging. Make it different from the recent videos.
+
+RULE for this video (fixed): "{forced}" — {K.MODES[forced]}
+
+Options:
+- arena: {list(K.SHAPES)}   ("escape" always uses circle)
+- objects: {K.OBJECTS}
+- palette: {list(K.PALETTES)}
+- background: {K.BACKGROUNDS}
+- spin: arena rotation, -1.2..1.2 rad/s (0 = still)
+- gravity: true/false
+- teams (race only): 2-4;  team_ids: indexes into {[n for n, _ in K.TEAMS]}
+- target (race only): 15-40 hits to win
+- lines: true/false (race/grow: draw a line between wall hits = string art)
+
+Recent recipes (avoid repeating the same combo):
+{json.dumps(last, ensure_ascii=False)}
+Recent titles: {json.dumps(recent[-12:], ensure_ascii=False)}
+How our past rules performed:
+{st_txt}
+Viral simulation Shorts right now (learn their hooks/titles):
+{chr(10).join(viral[:10]) or "-"}
+
+The hook and title MUST describe what really happens in this rule (exactly: {K.MODES[forced]}) — never promise
+something that does not happen (e.g. in "escape" the ring FILLS UP, it never empties).
+The "hook" is shown big at the top for the whole video: max 45 characters, English, a QUESTION or a challenge that
+makes viewers predict and comment (e.g. "Which color wins? Pick one now!", "Will it overflow?").
+For race/convert you can use {{a}} and {{b}} for the first two team names and {{n}} for the target.
+
+Reply with ONE json block only:
+```json
+{{"mode": "{forced}", "arena": "...", "objects": "...", "palette": "...", "background": "...", "spin": 0.4,
+ "gravity": false, "teams": 2, "team_ids": [0, 1], "target": 24, "lines": true,
+ "hook": "...", "title": "YouTube title, max 70 chars, 1-2 emoji, ends with #shorts",
+ "description": "2 lines: tease the ending + ask viewers to comment their guess",
+ "tags": ["15-20 search tags"]}}
+```"""
+
+
+def kit_step(recent, viral=()):
+    """AI recipe chunta hai -> simkit chalata hai -> deep_check. AI fail ho toh random recipe (engine tested hai)."""
+    import numpy as np
+    import simkit as K
+    pp = WORK / "perf.json"
+    perf = json.loads(pp.read_text()) if pp.exists() else {}
+    rnd = random.Random(SEED + 11)
+    w = mode_weights(perf)
+    modes = list(w)
+    forced = rnd.choices(modes, weights=[w[m] for m in modes])[0]
+    print(f"🎲 Rule: {forced}  (weights: " + ", ".join(f"{m}={w[m]:.2f}" for m in modes) + ")")
+    meta, raw = {}, {}
+    for key, name in _provs():
+        try:
+            import story_ai
+            model = story_ai.pick_model(key, task="story")
+            print(f"🤖 {name} / {model}: recipe + title...")
+            text = ask([{"role": "user", "content": kit_prompt(recent, viral, perf, forced)}], key, model)
+            j = re.search(r"\{.*\}", text, re.S)
+            raw = json.loads(j.group(0))
+            meta = {"source": f"kit+{name}:{model}"}
+            break
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠️  {name} fail: {str(e)[:160]}")
+    raw = {**raw, "mode": forced}
+    for attempt in range(4):
+        rc = K.normalize(raw if attempt == 0 else {"mode": forced}, np.random.default_rng(SEED + attempt))
+        (WORK / "sim.py").write_text(K.code_for(rc))
+        err = deep_check()
+        if not err:
+            break
+        print(f"   🔧 recipe #{attempt + 1} test fail: {err.splitlines()[0][:160]}")
+    else:
+        use_fallback()
+        return True
+    hook = rc["hook"]
+    title = str(raw.get("title") or "").strip() if attempt == 0 else ""
+    if not title or len(title) > 95:
+        title = f"{hook} {rnd.choice(['🤯', '😱', '💥', '👀', '🔥'])} #shorts"
+    if "#shorts" not in title.lower():
+        title = f"{title} #shorts"
+    desc = str(raw.get("description") or "").strip() if attempt == 0 else ""
+    if not desc:
+        desc = f"{hook} {rnd.choice(FALLBACK_DESC)}\nComment your guess before the end 👇"
+    tags = [str(t)[:40] for t in (raw.get("tags") or []) if str(t).strip()] if attempt == 0 else []
+    extra = {"race": ["which color wins", "color race", "ball race"], "convert": ["color battle", "team battle"],
+             "escape": ["ball escape", "escape the circle"], "duplicate": ["balls multiply", "every bounce"],
+             "grow": ["growing ball", "every bounce grows"], "fill": ["will it overflow", "marble fill"],
+             "shrink": ["shrinking box"], "merge": ["bubbles merge", "merge simulation"]}[forced]
+    tags = list(dict.fromkeys(tags + extra + TAGS + (["guess the song"] if SONG else [])))[:25]
+    meta.update({"concept": f"kit:{forced}", "title": title, "description": desc, "tags": tags, "recipe": rc,
+                 "song": SONG})
+    meta.setdefault("source", "kit:random")
+    (WORK / "meta.json").write_text(json.dumps(meta, ensure_ascii=False))
+    print(f"   ✅ {forced} | {rc['arena']} | {rc['objects']} | {rc['palette']} | {rc['background']} | hook: {hook}")
     return True
 
 
@@ -447,14 +588,16 @@ def render_step():
         if err:
             raise RuntimeError(err)
     st = json.loads((WORK / "events.json").read_text())
-    if st["finished"] is None or st["frames"] < 9 * 30:          # render mein finale nahi / bahut chhota -> backup
-        print(f"⚠️  render theek nahi (finished={st['finished']}, {st['frames'] / 30:.1f}s) — backup concept")
+    fps = int(st.get("fps") or 30)
+    if st["finished"] is None or st["frames"] < 9 * fps:          # render mein finale nahi / bahut chhota -> backup
+        print(f"⚠️  render theek nahi (finished={st['finished']}, {st['frames'] / fps:.1f}s) — backup concept")
         use_fallback()
         err = run_code(WORK / "sim.py", WORK / "video.mp4", WORK / "events.json")
         if err:
             raise RuntimeError(err)
         st = json.loads((WORK / "events.json").read_text())
-    dur = st["frames"] / 30
+        fps = int(st.get("fps") or 30)
+    dur = st["frames"] / fps
     build_audio(st["events"], dur, WORK / "audio.wav", int(time.time()), song=SONG)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(WORK / "video.mp4"), "-i", str(WORK / "audio.wav"),
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
@@ -497,6 +640,77 @@ def research(n_queries=2):
     return top[:15]
 
 
+def load_recipes(lib):
+    f = None
+    if True:
+        folder = os.environ["DRIVE_FOLDER_ID"].strip()
+        r = lib.drive.api.files().list(q=f"name = '{RECIPES_FILE}' and '{folder}' in parents and trashed = false",
+                                       fields="files(id,name)", supportsAllDrives=True,
+                                       includeItemsFromAllDrives=True).execute()["files"]
+        f = r[0] if r else None
+    if not f:
+        return None, {}
+    try:
+        return f["id"], json.loads(lib.drive.read_bytes(f["id"]).decode("utf-8"))
+    except Exception:  # noqa: BLE001
+        return f["id"], {}
+
+
+def save_recipe(lib, vid_id, meta):
+    from googleapiclient.http import MediaIoBaseUpload
+    import io
+    fid, data = load_recipes(lib)
+    rc = meta.get("recipe") or {"mode": str(meta.get("concept", "classic"))}
+    data[vid_id] = {"mode": rc.get("mode"), "arena": rc.get("arena"), "objects": rc.get("objects"),
+                    "palette": rc.get("palette"), "hook": rc.get("hook"), "song": meta.get("song"),
+                    "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    body = MediaIoBaseUpload(io.BytesIO(json.dumps(data, ensure_ascii=False, indent=1).encode()), mimetype="application/json")
+    if fid:
+        lib.drive.api.files().update(fileId=fid, media_body=body, supportsAllDrives=True).execute()
+    else:
+        lib.drive.api.files().create(body={"name": RECIPES_FILE, "parents": [os.environ["DRIVE_FOLDER_ID"].strip()]},
+                                     media_body=body, fields="id", supportsAllDrives=True).execute()
+
+
+def performance(lib):
+    """Har rule ke videos ke views (dono channel jod ke, sirf 48 ghante se purane). Return: perf dict."""
+    import datetime as dt
+    import uploader as U
+    _, recipes = load_recipes(lib)
+    views = {}
+    for kind in ("youtube", "youtube2"):
+        try:
+            api = U.YouTube(U.credentials(kind)).api
+        except BaseException as e:  # noqa: BLE001  (token na ho toh die() SystemExit deta hai)
+            print(f"   (stats {kind}: {e})")
+            continue
+        ch = api.channels().list(part="contentDetails", mine=True).execute()["items"][0]
+        pl = ch["contentDetails"]["relatedPlaylists"]["uploads"]
+        ids, tok = [], None
+        for _ in range(4):
+            r = api.playlistItems().list(part="contentDetails", playlistId=pl, maxResults=50, pageToken=tok).execute()
+            ids += [i["contentDetails"]["videoId"] for i in r["items"]]
+            tok = r.get("nextPageToken")
+            if not tok:
+                break
+        now = dt.datetime.now(dt.timezone.utc)
+        for k in range(0, len(ids), 50):
+            for v in api.videos().list(part="snippet,statistics", id=",".join(ids[k:k + 50])).execute()["items"]:
+                tags = [t.upper() for t in v["snippet"].get("tags", [])]
+                sid = next((t for t in tags if t.startswith(PREFIX) and t[len(PREFIX):].isdigit()), None)
+                pub = dt.datetime.fromisoformat(v["snippet"]["publishedAt"].replace("Z", "+00:00"))
+                if sid and sid in recipes and (now - pub).total_seconds() > 48 * 3600:
+                    views[sid] = views.get(sid, 0) + int(v["statistics"].get("viewCount", 0))
+    modes = {}
+    for sid, n in views.items():
+        m = recipes[sid].get("mode") or "classic"
+        modes.setdefault(m, []).append(n)
+    order = sorted(recipes, key=lambda i: recipes[i].get("at", ""), reverse=True)
+    return {"modes": {m: {"n": len(v), "avg": sum(v) / len(v)} for m, v in modes.items()},
+            "last_modes": [recipes[i].get("mode") for i in order[:3]],
+            "last": [{k: recipes[i].get(k) for k in ("mode", "arena", "objects", "palette", "hook")} for i in order[:6]]}
+
+
 def recent_titles(lib):
     return [r.get("Title", "") for i, r in lib.meta.items() if i.startswith(PREFIX)] if lib else []
 
@@ -516,6 +730,10 @@ def publish_step():
     final = WORK / f"{vid_id}_sim.mp4"
     (WORK / "final.mp4").rename(final)
     auto.upload_to_drive(lib, final, vid_id, title, desc, float(meta.get("duration", 30)), tags)
+    try:
+        save_recipe(lib, vid_id, meta)
+    except Exception as e:  # noqa: BLE001
+        print(f"⚠️  recipe save nahi hua: {e}")
     print(f"✅ {vid_id}: {title}  [{meta.get('source')}]")
 
 
@@ -526,6 +744,13 @@ def main():
         WORK.mkdir(exist_ok=True)
         lib = U.Library(U.Drive(U.credentials("drive")))
         (WORK / "recent.json").write_text(json.dumps(recent_titles(lib), ensure_ascii=False))
+        try:
+            perf = performance(lib)
+            print("📊 Rule performance:", json.dumps(perf["modes"]), "| last:", perf["last_modes"])
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠️  performance fail: {e}")
+            perf = {}
+        (WORK / "perf.json").write_text(json.dumps(perf, ensure_ascii=False))
         try:
             top = research()
             print(f"🔎 Research: {len(top)} viral simulation Shorts mile")
