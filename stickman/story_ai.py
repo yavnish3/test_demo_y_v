@@ -290,7 +290,8 @@ Rules:
   yawn_sleep -> wake_up -> brush_teeth -> wait_bus -> type_computer) — engine khud flash cut se sahi jagah le jaata hai.
 - "notice -> sneaky_look -> tiptoe -> grab" wala pattern bahut use ho chuka — ise kam se kam use karo, naye actions chuno.
 - Kisi bhi beat mein optional "line": chhoti BOLI hui baat (max 8 shabd, jaise "बस 5 मिनट और...", "ये किसने खाया?!") —
-  poori video mein 5-7 lines (dialogue se kahani aage badhe), baaki expressions. Lines desi, witty aur punchy hon — aakhri line PUNCHLINE ho
+  poori video mein 8-12 lines — kahani DIALOGUE se chale (zyadatar beats mein "line" ho), har line asli
+  baat-cheet jaisi. Lines desi, witty aur punchy hon — aakhri line PUNCHLINE ho
   jo twist khole (jaise mummy: "वो मिर्ची वाला था" / boss: "आज तो Sunday है").
 - DIALOGUE sabse zaroori — aise likho jaise asli ghar/office mein log bolte hain (bolchaal ki Hindi + thodi English,
   jaise "यार", "भाई", "अरे बाप रे", "सीरियसली?", "ओ हैलो!"). Kitabi Hindi NAHI. Har line mein ek bhaav ho aur beat mein
@@ -425,19 +426,22 @@ def judge(stories, key, model):
         return 0
 
 
-PROP_PROMPT = """Ek simple cartoon icon banao JSON shapes se, 100x100 canvas (0..100 coords), kaali outline wala flat
-cartoon style, saaf pehchaan mein aaye. Sirf JSON:
+PROP_PROMPT = """Ek ASLI dikhne wali cheez ki detailed flat-vector drawing banao (emoji jaisi nahi) — JSON shapes se,
+100x100 canvas (0..100 coords). Sahi anupaat (proportions), 2-3 rang ke shade (ek taraf halka, ek taraf gehra),
+chamak (highlight), patli gehri outline, chhoti details (button, label, texture lines). Cheez canvas ke beech mein,
+~80% jagah le. Sirf JSON:
 {"shapes":[{"type":"polygon","points":[[x,y],...],"fill":"#rrggbb"},
            {"type":"circle","cx":50,"cy":50,"r":20,"fill":"#rrggbb"},
            {"type":"ellipse","cx":50,"cy":50,"rx":30,"ry":10,"fill":"#rrggbb"},
            {"type":"rect","x":10,"y":10,"w":30,"h":20,"fill":"#rrggbb"},
            {"type":"line","points":[[x,y],[x,y]],"color":"#222222","width":4}]}
-8-30 shapes, peeche wali shapes pehle. Cheez: """
+20-45 shapes, peeche wali shapes pehle. Cheez: """
 
 
 def ensure_prop(name, key, model):
     """Library mein na mile toh Grok se drawing banwao aur props_ai/ mein save. Return: True agar ab mil gaya."""
-    if not name or PR.find(name):
+    found = PR.find(name) if name else None
+    if not name or (found and found[0] in ("builtin", "ai")):      # emoji (OpenMoji) nahi — apni drawing banao
         return True
     try:
         spec = chat([{"role": "user", "content": PROP_PROMPT + name}], key, model, temperature=0.4)

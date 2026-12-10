@@ -498,7 +498,7 @@ class Director:
     def line(self, at, text, who=None, sub=True, emo=None):
         """Boli hui line + subtitle, emotion ke hisaab se awaaz. Video mein max 7."""
         text = strip_emoji(text)[:56]
-        if not text or self.lines >= 7:
+        if not text or self.lines >= 14:
             return 0.0
         # "ghuma ke gaali": {beep} — bola nahi jaata, beep bajta hai, subtitle mein #@%!
         beeps = []
@@ -521,7 +521,10 @@ class Director:
         elif emo == "sad" and not text.endswith("..."):
             text = text.rstrip("!.") + "..."
         VOICE.append((at, text, who or self.who, emo))
-        dur = 0.9 + len(text) * 0.075
+        try:                                                    # asli awaaz kitni lambi hai (timing sahi rahe)
+            dur = len(tts_wav(text, who or self.who, emo)) / SR + 0.2
+        except Exception:  # noqa: BLE001
+            dur = 0.9 + len(text) * 0.075
         for r in beeps:
             SFX.append((at + 0.15 + r * (dur - 0.6), "beep", 0.55))
         if sub:
@@ -1434,6 +1437,8 @@ class Director:
         def info(name, default):
             return PR.find(name) if name and PR.find(name) else (PR.find(default) if default else None)
         a_info = info(vis.get("a") or b.get("icon"), "red question mark") or ("builtin", "samosa")
+        if a_info[0] == "openmoji":
+            STYLE["om"] = True
         defaults = {"count": "red heart", "grow": "sun", "shrink": "snowflake", "travel": "globe showing asia-australia",
                     "sleep": "alarm clock", "old": "hourglass done", "many": "spoon", "compare": "red question mark",
                     "become": "sparkles"}
@@ -1496,6 +1501,7 @@ class Director:
         BANNERS[:] = [(x0, min(x1, a), tx) for x0, x1, tx in BANNERS]
         if txt:
             BANNERS.append((a, 999, txt))
+            self.banner_say = txt
         FLASHES.append(a)
         if b.get("scene") in SCENES:
             SCENE_TL.append((a, b["scene"]))
@@ -1518,13 +1524,19 @@ class Director:
         self.state, self.holder, self.glass_full = "table", None, True
         self.lying = False
         self.t = a + 0.35
+        if getattr(self, "banner_say", None):
+            self.t += self.line(self.t, self.banner_say, who="a", sub=False, emo="excited")
+            self.banner_say = None
 
     def caption(self, b):
         txt = clean_caption(b.get("text"))
         if txt:
-            TEXTS.append((self.t, self.t + 2.3, txt, 1700, 104, (255, 255, 255)))
+            d_ = self.line(self.t + 0.1, txt, sub=False, emo=b.get("emotion") or "excited")
+            TEXTS.append((self.t, self.t + max(2.3, d_ + 0.4), txt, 1700, 104, (255, 255, 255)))
             SFX.append((self.t, "ding", 0.6))
-        self.t += 0.3
+            self.t += max(0.3, d_)
+        else:
+            self.t += 0.3
 
     # ───────── do characters ─────────
     def need_b(self):
@@ -1753,8 +1765,7 @@ class Director:
         dur = max(0.6, self.t - a0)
         at = a0 + min(0.9, dur * 0.4)
         who = self.who
-        if emo and PR.find(emo):
-            STICKERS.append((at, at + 1.3, emo, who))
+        # emoji stickers band (asli design) — sirf comic word + awaaz
         if word:
             hx = self.get("x", at, who)
             IMPACTS.append((at + 0.2, at + 1.1, word, hx + 40, 1180))
@@ -1778,6 +1789,8 @@ class Director:
         hook = clean_caption(self.story.get("hook")) or "देखो क्या हुआ"
         TEXTS.append((0.25, 999, hook, 230, 118 if len(hook) < 14 else 96, STYLE["accent"]))
         SFX.append((0.25, "pop", 0.6))
+        if beats[0].get("action") not in ("walk_in", "segment"):   # hook bhi bolo (character pehle se scene mein)
+            self.t = max(self.t, 0.3 + self.line(0.3, hook, who="a", sub=False, emo="excited"))
         for b in beats[:-1]:
             if self.t > max_len - 5:
                 break
@@ -1790,6 +1803,8 @@ class Director:
                 self.who = "b"
             self.prep(act)
             a0 = self.t
+            if b.get("line"):                       # dialogue ho toh chhoti expression-awaaz nahi (takraav na ho)
+                b = dict(b, voice="")
             getattr(self, act)(b)
             if b.get("line"):
                 d_ = self.line(a0 + 0.25, b["line"], emo=b.get("emotion") or EMO_GUESS.get(act))
@@ -1800,6 +1815,8 @@ class Director:
         self.who = "b" if (last.get("who") == "b" and self.b_in) else "a"
         self.prep(last["action"])
         a0 = self.t
+        if last.get("line"):
+            last = dict(last, voice="")
         getattr(self, last["action"])(last)
         self.react_fx(last["action"], a0)
         if last.get("line"):
@@ -1812,10 +1829,15 @@ class Director:
         e0 = self.t - 1.6                      # neeche wale caption end text se na takrayein
         TEXTS[:] = [(a_, min(b_, e0) if (y_ > 1500 and b_ > e0) else b_, tx, y_, sz, fl)
                     for a_, b_, tx, y_, sz, fl in TEXTS if not (y_ > 1500 and a_ >= e0)]
-        TEXTS.append((self.t - 1.6, 999, end1, 1620, 92 if len(end1) <= 20 else 74, (255, 255, 255)))
-        TEXTS.append((self.t - 0.9, 999, end2, 1760, 80, STYLE["accent"]))
-        SFX.extend([(self.t - 1.6, "pop", 0.5), (self.t - 0.9, "pop", 0.4)])
-        return self.t + 1.0
+        self.lines = min(self.lines, 12)                          # aakhri sawaal hamesha bola jaaye
+        e_at = self.t - 1.0
+        d1 = self.line(e_at, end1, who="a", sub=False, emo="funny")
+        d2 = self.line(e_at + d1, end2, who="a", sub=False, emo="excited")
+        TEXTS.append((e_at, 999, end1, 1620, 92 if len(end1) <= 20 else 74, (255, 255, 255)))
+        TEXTS.append((e_at + d1, 999, end2, 1760, 80, STYLE["accent"]))
+        SFX.extend([(e_at, "pop", 0.5), (e_at + d1, "pop", 0.4)])
+        self.t = max(self.t, e_at + d1 + d2)
+        return self.t + 0.8
 
 
 PALETTES = [
@@ -1867,6 +1889,7 @@ def setup(story):
     STYLE["prop_name"] = pname.lower()
     STYLE["prop_info"] = PR.find(pname) or ("builtin", "samosa")
     STYLE["throw_info"] = PR.find(story.get("throw_item") or "chappal") or PR.find("chappal")
+    STYLE["om"] = any(i and i[0] == "openmoji" for i in (STYLE["prop_info"], STYLE["throw_info"]))
     d = Director(story)
     is_fact = any(isinstance(b, dict) and b.get("action") == "fact" for b in story.get("beats", []))
     STYLE["is_fact"] = is_fact
@@ -2948,7 +2971,7 @@ def draw_frame(bg, p, t):
             out = Image.blend(out, Image.new("RGB", out.size, (255, 255, 255)), 0.85 * (1 - (t - f) / 0.28))
     out = Image.composite(out, _black(), _vignette())
     d = ImageDraw.Draw(out)
-    if t > DUR - 2.2:                             # OpenMoji license credit (CC BY-SA 4.0) — video ke andar
+    if t > DUR - 2.2 and STYLE.get("om"):         # OpenMoji license credit — sirf tab jab OpenMoji drawing use hui
         d.text((W - 24, H - 22), "Icons: OpenMoji (CC BY-SA 4.0)", font=font(24), fill=(235, 235, 235),
                anchor="rs", stroke_width=2, stroke_fill=(40, 40, 40))
     for t0, t1, txt in SUBS:                      # CapCut-style: shabd ek-ek pop, bolta shabd peela
@@ -3149,9 +3172,28 @@ EMO_GUESS = {
 }
 
 
+_PARLER_OFF = {}
+
+
 def tts_wav(text, who, emo=None):
-    import edge_tts
+    """Pehle AI4Bharat Indic Parler (emotion ke saath), fail ho toh Microsoft edge-tts."""
     CACHE.mkdir(exist_ok=True)
+    vkey = STYLE["chars"][who].get("voice", "m")
+    try:
+        import parler_voice as PV
+        if PV.available() and not _PARLER_OFF:
+            f = CACHE / f"p_{hashlib.md5((text + vkey + str(emo)).encode()).hexdigest()[:14]}.npy"
+            if not f.exists():
+                np.save(f, PV.synth(text, vkey, emo, SR))
+            return np.load(f)
+    except Exception as e:  # noqa: BLE001
+        print(f"   ⚠️  Parler awaaz fail ({e.__class__.__name__}: {str(e)[:120]}) — Microsoft awaaz use kar rahe hain")
+        _PARLER_OFF["x"] = True
+    return _edge_wav(text, who, emo)
+
+
+def _edge_wav(text, who, emo=None):
+    import edge_tts
     voice, pitch = VOICES.get(STYLE["chars"][who].get("voice", "m"), VOICES["m"])
     r_, p_, v_ = EMO_VOICE.get(emo, (12, 0, 5))
     p = f"{pitch + 20 + p_:+d}Hz"
