@@ -1,4 +1,3 @@
 # AI4Bharat Indic Parler-TTS (emotion wali Hindi awaaz). torch CPU alag se install hota hai (workflow dekho).
 git+https://github.com/huggingface/parler-tts.git
 sentencepiece
-protobuf>=5.29

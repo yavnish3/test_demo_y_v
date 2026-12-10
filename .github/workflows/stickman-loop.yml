@@ -53,6 +53,8 @@ jobs:
         run: |
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q -r stickman/requirements-tts.txt
+          pip install -q -U "protobuf>=5.29"          # sentencepiece ko naya protobuf chahiye (alag se, takraav na ho)
+          python -c "import parler_tts, sentencepiece; from google.protobuf import runtime_version; print('parler ready')"
 
       - name: Cache OpenMoji
         if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
