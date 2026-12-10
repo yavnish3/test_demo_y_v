@@ -317,6 +317,8 @@ class Library:
             if i in done:
                 continue
             if i not in self.videos:
+                if queue == "st":                     # apne aap bani video hata di gayi (jaise kharab thi) -> aage badho
+                    continue
                 print(f"⏸️  {i} ka video Drive pe abhi nahi hai — order ke liye yahin ruk rahe hain")
                 break
             out.append(i)
