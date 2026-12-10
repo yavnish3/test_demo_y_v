@@ -3,6 +3,7 @@ har nigalne pe bada hota hai... jab arena tak pahunche -> BLAST (sab gendein wap
 import math
 
 import numpy as np
+import simlib as L
 from PIL import Image, ImageDraw, ImageFilter
 
 TITLE = "The black hole grows with every ball it eats"
@@ -109,7 +110,7 @@ def draw(s, img, d, t):
         for (x, y), h in zip(s["p"], s["h"]):
             c = hsv(h)
             d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=c, outline=tuple(int(k * 0.6) for k in c), width=3)
-        d.text((CX, CY), str(s["eaten"]), fill=(255, 255, 255), anchor="mm")
+        d.text((CX, CY), str(s["eaten"]), fill=(255, 255, 255), anchor="mm", font=L.font(36), stroke_width=4, stroke_fill=(0, 0, 0))
     else:
         P = s["parts"]
         for (x, y), c, z in zip(P["p"], P["c"], P["z"]):

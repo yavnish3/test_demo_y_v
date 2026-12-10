@@ -24,8 +24,11 @@ def step(s, dt, t):
     to = s["food"] - s["head"]
     want = math.atan2(to[1], to[0])
     diff = (want - s["ang"] + math.pi) % (2 * math.pi) - math.pi
-    s["ang"] += max(-7.5 * dt, min(7.5 * dt, diff)) + math.sin(t * 3) * 0.4 * dt
-    sp = 430 + s["eaten"] * 5
+    if np.linalg.norm(to) < 160:                      # paas aa gaya: seedha mud (chakkar na kaate)
+        s["ang"] = want
+    else:
+        s["ang"] += max(-7.5 * dt, min(7.5 * dt, diff)) + math.sin(t * 3) * 0.4 * dt
+    sp = 470 + s["eaten"] * 6
     s["head"] = s["head"] + np.array([math.cos(s["ang"]), math.sin(s["ang"])]) * sp * dt
     hp, hv = s["head"][None].copy(), np.array([[math.cos(s["ang"]), math.sin(s["ang"])]]) * sp
     hit, _ = s["A"].collide(hp, hv, np.array([16.0]), e=1.0)
@@ -49,7 +52,7 @@ def step(s, dt, t):
 
 
 def progress(s):
-    return min(1.0, s["eaten"] / 22)
+    return min(1.0, s["eaten"] / 18)
 
 
 def draw(s, img, d, t):

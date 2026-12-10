@@ -79,7 +79,7 @@ def draw(s, img, d, t):
         h = min(140, s["cnt"][b] * 5)
         d.rectangle([x0 + 6, 1480 - h, x0 + w - 6, 1480], fill=c)
         d.line([(x0, 1340), (x0, 1480)], fill=s["light"], width=4)
-        d.text((x0 + w / 2, 1505), str(s["cnt"][b]), fill=s["light"], anchor="mm")
+        d.text((x0 + w / 2, 1505), str(s["cnt"][b]), fill=s["light"], anchor="mm", font=L.font(36), stroke_width=4, stroke_fill=(0, 0, 0))
     d.line([(120 + 840, 1340), (120 + 840, 1480)], fill=s["light"], width=4)
     if s["blast"]:
         L.draw_blast(d, s)

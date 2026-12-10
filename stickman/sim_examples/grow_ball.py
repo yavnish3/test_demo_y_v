@@ -2,6 +2,7 @@
 import math
 
 import numpy as np
+import simlib as L
 from PIL import Image, ImageDraw, ImageFilter
 
 TITLE = "This ball grows every time it hits the wall"
@@ -126,7 +127,7 @@ def draw(s, img, d, t):
         r = s["r"]
         d.ellipse([x - r, y - r, x + r, y + r], fill=col, outline=(255, 255, 255), width=5)
         d.ellipse([x - r * 0.55, y - r * 0.6, x - r * 0.15, y - r * 0.25], fill=mix(col, (255, 255, 255), 0.6))
-        d.text((x, y), str(s["hits"]), fill=(20, 20, 30), anchor="mm")
+        d.text((x, y), str(s["hits"]), fill=(20, 20, 30), anchor="mm", font=L.font(36), stroke_width=4, stroke_fill=(0, 0, 0))
     else:
         P = s["parts"]
         for (x, y), c, z in zip(P["p"], P["c"], P["sz"]):

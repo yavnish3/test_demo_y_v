@@ -29,7 +29,7 @@ def step(s, dt, t):
     free = ~st
     rel = s["mag"] - p[free]
     dist = np.linalg.norm(rel, axis=1) + 1e-6
-    v[free] += rel / dist[:, None] * (1.6e6 / np.maximum(dist, 80) ** 2)[:, None] * dt
+    v[free] += rel / dist[:, None] * (1.0e6 / np.maximum(dist, 80) ** 2)[:, None] * dt
     v[free] *= 0.995
     p[free] += v[free] * dt
     r = np.full(len(p), 15.0)
@@ -43,7 +43,9 @@ def step(s, dt, t):
         grab = np.nonzero(free)[0][d < 30]
     else:
         grab = np.nonzero(free)[0][np.linalg.norm(p[free] - s["mag"], axis=1) < 36]
-    for i in grab[:1]:
+    s["cd"] = s.get("cd", 0.0) - dt
+    for i in (grab[:1] if s["cd"] <= 0 else []):
+        s["cd"] = 0.11
         st[i] = True
         s["off"][i] = p[i] - s["mag"]
         ev.append({"pitch": min(1.0, st.sum() / 170), "vol": 0.5, "kind": "pop"})

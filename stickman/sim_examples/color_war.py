@@ -74,7 +74,7 @@ def draw(s, img, d, t):
     a = (s["team"] == 0).mean()
     d.rounded_rectangle([190, 380, 890, 420], 20, fill=s["cb"])
     d.rounded_rectangle([190, 380, 190 + 700 * a, 420], 20, fill=s["ca"])
-    d.text((L.CX, 470), f"{(s['team'] == 0).sum()}  vs  {(s['team'] == 1).sum()}", fill=s["light"], anchor="mm")
+    d.text((L.CX, 470), f"{(s['team'] == 0).sum()}  vs  {(s['team'] == 1).sum()}", fill=s["light"], anchor="mm", font=L.font(36), stroke_width=4, stroke_fill=(0, 0, 0))
 
 
 def done(s, t):

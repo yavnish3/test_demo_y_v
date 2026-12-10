@@ -20,7 +20,7 @@ def setup(rng):
     else:
         inside = np.all((pts - [A.cx, A.cy]) @ A.nrm.T < A.apo - cs * 0.5, axis=1)
     return {"rng": rng, "A": A, "acc": acc, "light": light, "bg": bg, "plain": plain, "cells": pts, "inside": inside,
-            "paint": np.full(len(pts), -1.0), "cs": cs, "p": np.array([[A.cx, A.cy]]), "v": np.array([[620.0, 400.0]]),
+            "paint": np.full(len(pts), -1.0), "cs": cs, "p": np.array([[A.cx, A.cy]]), "v": np.array([[430.0, 280.0]]),
             "hue": rng.random(), "full_t": None, "blast": None, "lastpct": 0}
 
 
@@ -35,18 +35,21 @@ def step(s, dt, t):
     hit, _ = s["A"].collide(p, v, r, e=1.0)
     L.collide_balls(p, v, r, e=1.0)
     for i in np.nonzero(hit)[0]:
+        a_ = s["rng"].uniform(-0.35, 0.35)                 # thoda tircha — har baar same raasta nahi
+        c_, s_ = np.cos(a_), np.sin(a_)
+        v[i] = [v[i, 0] * c_ - v[i, 1] * s_, v[i, 0] * s_ + v[i, 1] * c_]
         ev.append({"pitch": (len(ev) + i) % 10 / 9, "vol": 0.45, "kind": "hit"})
     for i, (x, y) in enumerate(p):
         dd = np.abs(s["cells"] - [x, y]).max(1)
-        m = (dd < 24 + s["cs"] * 0.6) & (s["paint"] < 0) & s["inside"]
+        m = (dd < 12 + s["cs"] * 0.5) & (s["paint"] < 0) & s["inside"]
         s["paint"][m] = (s["hue"] + i * 0.15 + t * 0.01) % 1
     pct = progress(s)
-    if int(pct * 8) > s["lastpct"] and len(p) < 7:
-        s["lastpct"] = int(pct * 8)
+    if int(pct * 5) > s["lastpct"] and len(p) < 5:
+        s["lastpct"] = int(pct * 5)
         s["p"] = np.vstack([p, p[0]])
         s["v"] = np.vstack([v, [-v[0, 1], v[0, 0]]])
         ev.append({"pitch": 0.9, "vol": 0.7, "kind": "pop"})
-    if s["full_t"] is None and (pct >= 0.985 or t > 38):
+    if s["full_t"] is None and (pct >= 1.0 or t > 38):
         L.finale(s, t, ev)
         m = s["paint"] >= 0
         L.start_blast(s, s["cells"][m], [L.hsv(h) for h in s["paint"][m]], np.full(int(m.sum()), s["cs"] * 0.45),
@@ -55,7 +58,7 @@ def step(s, dt, t):
 
 
 def progress(s):
-    return float((s["paint"][s["inside"]] >= 0).mean())
+    return min(1.0, float((s["paint"][s["inside"]] >= 0).mean()) / 0.85)
 
 
 def draw(s, img, d, t):

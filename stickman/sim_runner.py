@@ -18,7 +18,7 @@ import sys
 import time
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 W, H, FPS = 1080, 1920, 30
 
@@ -46,9 +46,31 @@ def _font(size):
 
 
 _F = {}
+_POST = {}
 
 
-def overlay(img, title, t, fin):
+def polish(img, prev, shake, trails):
+    """Viral-sim look: neon bloom, chalti cheezon ke trails, vignette, blast pe shake. Return: (img, arr)."""
+    arr = np.asarray(img, dtype=np.float32)
+    if prev is not None and trails > 0:
+        arr = np.maximum(arr, prev * trails)                          # roshni ki lakeer (static bg pe asar nahi)
+    small = Image.fromarray(arr.astype(np.uint8)).resize((W // 4, H // 4), Image.BILINEAR)
+    b = np.clip(np.asarray(small, dtype=np.float32) - 120.0, 0, None) * 1.5
+    bl = Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(7))
+    bl = np.asarray(bl.resize((W, H), Image.BILINEAR), dtype=np.float32)
+    if "vig" not in _POST:
+        yy, xx = np.mgrid[0:H, 0:W]
+        r = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 * 0.8 + ((yy - H / 2) / (H / 2)) ** 2 * 0.55)
+        _POST["vig"] = np.clip(1.08 - np.clip(r - 0.5, 0, 1) * 0.6, 0.6, 1.0)[..., None].astype(np.float32)
+    out = (arr + bl * 0.65) * _POST["vig"]
+    if shake > 0:
+        dx, dy = (np.random.randint(-1, 2, 2) * int(18 * shake))
+        out = np.roll(out, (int(dy), int(dx)), axis=(0, 1))
+    trail_src = arr
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)), trail_src
+
+
+def overlay(img, title, t, fin, song=None, finale_t=None):
     """Hook title (upar), 'Watch till the end' (shuru), CTA (ant) — har video mein."""
     d = ImageDraw.Draw(img)
     if "t" not in _F:
@@ -64,11 +86,17 @@ def overlay(img, title, t, fin):
         for i, ln in enumerate(lines[:2]):
             d.text((W / 2, 170 + i * 70), ln, font=_F["t"], fill=(255, 255, 255), anchor="mm", stroke_width=6,
                    stroke_fill=(0, 0, 0))
+    if song and (finale_t is None or t < finale_t + 0.3):
+        d.text((W / 2, 1585), "Guess the song!", font=_F["s"], fill=(140, 230, 255), anchor="mm", stroke_width=5,
+               stroke_fill=(0, 0, 0))
+    if song and finale_t is not None and t >= finale_t + 0.3:
+        d.text((W / 2, 1585), f"Song: {song}", font=_F["t"], fill=(140, 230, 255), anchor="mm", stroke_width=6,
+               stroke_fill=(0, 0, 0))
     if t < 3.0:
-        d.text((W / 2, 1640), "Watch till the end!", font=_F["s"], fill=(255, 230, 80), anchor="mm", stroke_width=5,
+        d.text((W / 2, 1660), "Watch till the end!", font=_F["s"], fill=(255, 230, 80), anchor="mm", stroke_width=5,
                stroke_fill=(0, 0, 0))
     if fin is not None and t > fin + 0.8:
-        d.text((W / 2, 1640), "What should I simulate next?", font=_F["s"], fill=(255, 230, 80), anchor="mm",
+        d.text((W / 2, 1670), "What should I simulate next?", font=_F["s"], fill=(255, 230, 80), anchor="mm",
                stroke_width=5, stroke_fill=(0, 0, 0))
 
 
@@ -127,6 +155,9 @@ def main():
     max_frames = int(seconds * FPS)
     finished_at = None
     stats = []
+    song = os.environ.get("SIM_SONG") or None
+    trails = float(getattr(mod, "TRAILS", 0.55))
+    prev, finale_t = None, None
     for f in range(max_frames):
         t = f / FPS
         for sub in range(4):
@@ -135,11 +166,15 @@ def main():
                 if isinstance(e, dict):
                     events.append({"t": t, "pitch": float(e.get("pitch", 0.5)), "vol": float(e.get("vol", 0.5)),
                                    "kind": str(e.get("kind", "hit"))[:12]})
+                    if e.get("kind") == "finale" and finale_t is None:
+                        finale_t = t
         img = Image.new("RGB", (W, H), (0, 0, 0))
         mod.draw(state, img, ImageDraw.Draw(img), t)
         if img.size != (W, H) or img.mode != "RGB":
             img = img.convert("RGB").resize((W, H))
-        overlay(img, str(getattr(mod, "TITLE", ""))[:60], t, finished_at)
+        shake = max(0.0, 1 - (t - finale_t) / 0.6) if finale_t is not None and t >= finale_t else 0.0
+        img, prev = polish(img, prev, shake, 0.0 if finale_t is not None and t > finale_t else trails)
+        overlay(img, str(getattr(mod, "TITLE", ""))[:60], t, finished_at, song, finale_t)
         n_frames += 1
         if f % 15 == 0:
             a = np.asarray(img.resize((54, 96)))

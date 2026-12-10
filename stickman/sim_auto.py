@@ -50,6 +50,28 @@ MECHANICS = [
 ]
 PREFIX = "SIM"
 SEED = int(os.environ.get("SIM_SEED") or (int(time.time()) % 100000))
+# "Guess the song": har takkar pe in public-domain dhuno ka agla note (semitone, C=0)
+_N = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
+
+
+def _mel(s):
+    out = []
+    for tok in s.split():
+        o = tok.count("'") * 12 - tok.count(",") * 12
+        out.append(_N[tok.strip("',")] + o)
+    return out
+
+
+SONGS = {
+    "Twinkle Twinkle Little Star": _mel("C C G G A A G F F E E D D C G G F F E E D G G F F E E D C C G G A A G F F E E D D C"),
+    "Ode to Joy": _mel("E E F G G F E D C C D E E D D E E F G G F E D C C D E D C C D D E C D E F E C D E F E D C D G,"),
+    "Fur Elise": _mel("E' D#' E' D#' E' B D' C' A C E A B E G# B C' E E' D#' E' D#' E' B D' C' A C E A B E C' B A"),
+    "Jingle Bells": _mel("E E E E E E E G C D E F F F F F E E E E D D E D G E E E E E E E G C D E F F F F F E E E G G F D C"),
+    "Happy Birthday": _mel("G, G, A, G, C B, G, G, A, G, D C G, G, G E C B, A, F F E C D C"),
+    "Mary Had a Little Lamb": _mel("E D C D E E E D D D E G G E D C D E E E E D D E D C"),
+    "Brahms Lullaby": _mel("E E G E E G E G C' B A A G D E F D D E F D F B A G B C'"),
+}
+SONG = random.Random(SEED).choice(list(SONGS)) if random.Random(SEED + 1).random() < 0.6 else None
 SR = 44100
 
 IDEAS = [
@@ -167,6 +189,8 @@ CODE CONTRACT (strict):
 - Allowed imports ONLY: simlib, math, random, numpy as np, colorsys, PIL (Image, ImageDraw, ImageFilter).
   No file/network/os access, no open(), no fonts, no getattr/eval/exec.
 - STRONGLY prefer simlib for arena, collisions, background, HUD and the blast (see below) — focus your code on the NEW RULE.
+- The runner automatically adds neon bloom glow, motion trails, vignette and a finale screen-shake: use a DARK background
+  and BRIGHT saturated objects so it looks stunning. Make objects big and readable.
 - SAFETY: if t > 38 and the finale has not happened, trigger it anyway. The finale should normally happen at 18-35 s.
 
 {SIMLIB_DOC}
@@ -219,7 +243,7 @@ def parse_answer(text):
 
 def run_code(code_path, out_mp4, ev_json, test=False, timeout=1700, extra=()):
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(WORK), "PYTHONDONTWRITEBYTECODE": "1",
-           "SIM_SEED": str(SEED)}         # check aur render dono same seed -> same result
+           "SIM_SEED": str(SEED), "SIM_SONG": SONG or ""}   # check aur render dono same seed -> same result
     cmd = [sys.executable, str(HERE / "sim_runner.py"), str(code_path), str(out_mp4), str(ev_json)]
     if test:
         cmd.append("--test")
@@ -246,8 +270,12 @@ def deep_check():
                      "(use L.is_done). Also add: if t > 38 and no finale yet, trigger the finale.")
     elif st["finished"] < 9:
         probs.append(f"The video ends too early ({st['finished']:.1f} s). Slow the build-up so the finale is at 18-35 s.")
-    if st["n_events"] < 8:
-        probs.append(f"Only {st['n_events']} sound events. Emit an event for every collision/spawn/pop.")
+    if st["finale_t"] is not None and not (10 <= st["finale_t"] <= 36):
+        probs.append(f"The finale happened at {st['finale_t']:.1f} s; it must happen NATURALLY between 15 and 35 s "
+                     "(tune spawn/growth speed) — the 38 s safety is only a backup.")
+    if st["n_events"] < 25:
+        probs.append(f"Only {st['n_events']} sound events. Emit an event for every collision/spawn/pop (aim 60+), "
+                     "each one plays the next note of a song.")
     if st["visual_std"] and max(st["visual_std"]) < 4:
         probs.append("Frames are almost blank — draw() must paste the background and draw the objects.")
     if st["motion"] < 0.6:
@@ -312,7 +340,7 @@ def use_fallback():
         "tags": TAGS, "source": f"fallback:{fname}"}, ensure_ascii=False))
 
 
-def build_audio(events, dur, path, seed):
+def build_audio(events, dur, path, seed, song=None):
     """Har takkar ek musical note (har video ka alag instrument), peeche halka music, finale se pehle tension
     riser, aur BLAST pe boom + whoosh + chord."""
     import numpy as np
@@ -340,8 +368,27 @@ def build_audio(events, dur, path, seed):
     n = int(dur * SR) + SR
     mix = np.zeros(n)
     fin = next((e["t"] for e in events if e["kind"] == "finale"), None)
-    music = E.music(dur, seed) * 0.07                                   # halka background music
-    mix[: len(music)] += music
+    melody = SONGS.get(song) if song else None
+    if not melody:
+        music = E.music(dur, seed) * 0.07                               # halka background music
+        mix[: len(music)] += music
+    else:                                                               # song mode: har takkar = agla note
+        base = 261.6
+        last, k = -1.0, 0
+        for e in events:
+            if e["kind"] == "finale" or e["t"] - last < 0.12:
+                continue
+            last = e["t"]
+            semi = melody[k % len(melody)]
+            k += 1
+            f = base * 2 ** (semi / 12)
+            key = ("mel", semi)
+            if key not in cache:
+                cache[key] = (E.pluck(f, 0.6, 0.995, rng) * 0.7 + E.tone(f, 0.6, harm=(1, 0.3), decay=5) * 0.5)
+            i0 = int(e["t"] * SR)
+            sg = cache[key]
+            mix[i0:i0 + len(sg)] += sg[: n - i0] * 0.8
+        events = [e for e in events if e["kind"] == "finale"]           # baaki random notes nahi
     per = {}
     for e in events:
         fr = int(e["t"] * 30)
@@ -396,7 +443,7 @@ def render_step():
             raise RuntimeError(err)
         st = json.loads((WORK / "events.json").read_text())
     dur = st["frames"] / 30
-    build_audio(st["events"], dur, WORK / "audio.wav", int(time.time()))
+    build_audio(st["events"], dur, WORK / "audio.wav", int(time.time()), song=SONG)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(WORK / "video.mp4"), "-i", str(WORK / "audio.wav"),
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
                     str(WORK / "final.mp4")], check=True)

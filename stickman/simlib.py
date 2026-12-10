@@ -86,10 +86,15 @@ class Arena:
             d.line(self.verts + [self.verts[0]], fill=col, width=w, joint="curve")
 
     def random_point(self, rng, margin=40):
-        while True:
-            x, y = rng.uniform(-1, 1, 2) * (self.inner - margin)
-            if (self.n == 0 and x * x + y * y < (self.R - margin) ** 2) or self.n:
+        """Arena ke ANDAR random point (polygon ke kone ke bahar nahi)."""
+        for _ in range(200):
+            x, y = rng.uniform(-1, 1, 2) * (self.R - margin)
+            if self.n == 0:
+                if x * x + y * y < (self.R - margin) ** 2:
+                    return np.array([self.cx + x, self.cy + y])
+            elif np.all(np.array([x, y]) @ self.nrm.T < self.apo - margin):
                 return np.array([self.cx + x, self.cy + y])
+        return np.array([self.cx, self.cy])
 
 
 def collide_balls(p, v, r, e=0.9, push=0.7):
@@ -191,11 +196,35 @@ def draw_blast(d, s, squares=False):
             d.ellipse([CX - rr, CY - rr, CX + rr, CY + rr], outline=(255, 255, 255), width=max(2, int(12 * f)))
 
 
+_FONTS = {}
+
+
+def font(size):
+    """Bold font (Linux: DejaVu, mac: Arial) — counters/labels bade aur saaf."""
+    if size not in _FONTS:
+        from PIL import ImageFont
+        import glob
+        import os
+        f = None
+        for pat in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/**/DejaVuSans-Bold.ttf",
+                    "/System/Library/Fonts/Supplemental/Arial Bold.ttf"):
+            hits = glob.glob(pat, recursive=True) if "*" in pat else ([pat] if os.path.exists(pat) else [])
+            if hits:
+                f = ImageFont.truetype(hits[0], size)
+                break
+        _FONTS[size] = f or ImageFont.load_default()
+    return _FONTS[size]
+
+
 def hud(d, pr, accent, light, label=None):
-    d.rounded_rectangle([190, 380, 890, 420], 20, outline=light, width=4)
-    d.rounded_rectangle([196, 386, 196 + 688 * max(0.0, min(1.0, pr)), 414], 16, fill=accent)
+    pr = max(0.0, min(1.0, pr))
+    d.rounded_rectangle([150, 372, 930, 428], 28, fill=(15, 15, 25), outline=light, width=4)
+    if pr > 0.01:
+        d.rounded_rectangle([158, 380, 158 + 764 * pr, 420], 22, fill=accent)
+    d.text((CX, 400), f"{int(pr * 100)}%", font=font(34), fill=(255, 255, 255), anchor="mm",
+           stroke_width=4, stroke_fill=(0, 0, 0))
     if label:
-        d.text((CX, 470), label, fill=light, anchor="mm")
+        d.text((CX, 478), label, font=font(50), fill=light, anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0))
 
 
 def finale(s, t, ev):

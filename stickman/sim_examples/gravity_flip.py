@@ -48,7 +48,7 @@ def step(s, dt, t):
 
 
 def progress(s):
-    return min(1.0, len(s["p"]) * np.pi * 15 ** 2 / (0.6 * s["A"].area))
+    return min(1.0, len(s["p"]) * np.pi * 15 ** 2 / (0.42 * s["A"].area))
 
 
 def draw(s, img, d, t):
