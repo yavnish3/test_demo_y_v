@@ -280,6 +280,10 @@ def deep_check():
         probs.append("Frames are almost blank — draw() must paste the background and draw the objects.")
     if st["motion"] < 0.6:
         probs.append("Almost nothing moves between frames. Objects must visibly move every frame.")
+    if st.get("outside", 0) > 0.25:
+        probs.append(f"Objects leave the arena: {st['outside'] * 100:.0f}% of the bright pixels are outside the play area "
+                     "(screen edges / top / bottom). Keep every object INSIDE the arena (collide with its walls) and "
+                     "keep sizes small enough to fit (radius <= 40 px).")
     if st["max_draw"] > 0.3:
         probs.append(f"draw() is too slow ({st['max_draw']:.2f} s per frame, max 0.15). Pre-render static parts in setup, "
                      "draw fewer/simpler shapes.")
@@ -293,7 +297,10 @@ def write_step(recent, viral=()):
     import story_ai
     WORK.mkdir(exist_ok=True)
     ideas = random.sample(IDEAS, 3)
-    for key, base in story_ai.providers():
+    # code ke liye tez models pehle: GitHub Models -> Groq -> baaki -> OpenRouter (free bade models dheeme hain)
+    order = {"github": 0, "groq": 1, "openrouter": 9}
+    provs = sorted(story_ai.providers(), key=lambda kb: next((v for k, v in order.items() if k in kb[1]), 5))
+    for key, base in provs:
         name = {"openrouter": "OpenRouter", "groq": "Groq", "googleapis": "Gemini", "github": "GitHub Models",
                 "cerebras": "Cerebras", "nvidia": "NVIDIA"}.get(next((k for k in ("openrouter", "groq", "googleapis", "github", "cerebras", "nvidia")
                                                   if k in base), ""), "xAI")

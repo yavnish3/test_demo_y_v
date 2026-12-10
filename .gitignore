@@ -26,3 +26,6 @@ stickman/assets/
 !stickman/stories/*.json
 
 stickman/work/
+
+# local keys (kabhi commit nahi)
+.env

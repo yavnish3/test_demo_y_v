@@ -70,9 +70,16 @@ def polish(img, prev, shake, trails):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)), trail_src
 
 
+def clean_title(title):
+    import re
+    title = re.sub(r"#\w+", "", title)
+    return " ".join("".join(ch for ch in title if ord(ch) < 0x2000).split())
+
+
 def overlay(img, title, t, fin, song=None, finale_t=None):
     """Hook title (upar), 'Watch till the end' (shuru), CTA (ant) — har video mein."""
     d = ImageDraw.Draw(img)
+    title = clean_title(title)
     if "t" not in _F:
         _F["t"], _F["s"] = _font(58), _font(46)
     if title:
@@ -105,6 +112,7 @@ def check(code, ev_path):
     mod = load(code)
     state = mod.setup(np.random.default_rng(int(os.environ.get("SIM_SEED", time.time())) % 100000))
     events, finished, finale_t, std, diffs, slow = [], None, None, [], [], 0.0
+    out_frac = []
     prev = None
     t0 = time.time()
     for f in range(int(48 * FPS)):
@@ -122,6 +130,12 @@ def check(code, ev_path):
             slow = max(slow, time.time() - d0)
             a = np.asarray(img.convert("RGB").resize((54, 96)), dtype=np.float32)
             std.append(float(a.std()))
+            if finale_t is None:                              # finale se pehle: kya cheezein arena se bahar hain?
+                big = np.asarray(img.convert("L").resize((108, 192)), dtype=np.float32)
+                bright = big > 140
+                tot = bright.sum() + 1
+                outside = bright[:34].sum() + bright[156:].sum() + bright[50:156, :4].sum() + bright[50:156, 104:].sum()
+                out_frac.append(float(outside / tot))
             if prev is not None:
                 diffs.append(float(np.abs(a - prev).mean()))
             prev = a
@@ -131,7 +145,8 @@ def check(code, ev_path):
         if time.time() - t0 > 240:
             break
     json.dump({"finished": finished, "finale_t": finale_t, "n_events": len(events), "visual_std": std,
-               "motion": float(np.mean(diffs)) if diffs else 0.0, "max_draw": slow, "secs": time.time() - t0},
+               "motion": float(np.mean(diffs)) if diffs else 0.0, "max_draw": slow, "secs": time.time() - t0,
+               "outside": float(np.mean(out_frac)) if out_frac else 0.0},
               open(ev_path, "w"))
 
 
