@@ -133,8 +133,9 @@ def check(code, ev_path):
             if finale_t is None:                              # finale se pehle: kya cheezein arena se bahar hain?
                 big = np.asarray(img.convert("L").resize((108, 192)), dtype=np.float32)
                 bright = big > 140
-                tot = bright.sum() + 1
-                outside = bright[:34].sum() + bright[156:].sum() + bright[50:156, :4].sum() + bright[50:156, 104:].sum()
+                tot = bright[:34].sum() + bright[50:].sum() + 1
+                # play area: x 100-980, y 500-1560 (HUD patti y 340-500 chhod ke)
+                outside = bright[:34].sum() + bright[156:].sum() + bright[50:156, :10].sum() + bright[50:156, 98:].sum()
                 out_frac.append(float(outside / tot))
             if prev is not None:
                 diffs.append(float(np.abs(a - prev).mean()))

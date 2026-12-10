@@ -280,7 +280,7 @@ def deep_check():
         probs.append("Frames are almost blank — draw() must paste the background and draw the objects.")
     if st["motion"] < 0.6:
         probs.append("Almost nothing moves between frames. Objects must visibly move every frame.")
-    if st.get("outside", 0) > 0.25:
+    if st.get("outside", 0) > 0.12:
         probs.append(f"Objects leave the arena: {st['outside'] * 100:.0f}% of the bright pixels are outside the play area "
                      "(screen edges / top / bottom). Keep every object INSIDE the arena (collide with its walls) and "
                      "keep sizes small enough to fit (radius <= 40 px).")
@@ -296,6 +296,11 @@ def write_step(recent, viral=()):
     """AI se concept+code (fix loop ke saath). Return True agar work/sim.py taiyaar."""
     import story_ai
     WORK.mkdir(exist_ok=True)
+    ratio = float(os.environ.get("SIM_AI_RATIO", "0.35") or 0.35)    # kitni video AI ke naye concept se
+    if random.Random(SEED + 7).random() > ratio:
+        print(f"🎲 Is baar tested concept (AI ratio {ratio:.0%})")
+        use_fallback()
+        return True
     ideas = random.sample(IDEAS, 3)
     # code ke liye tez models pehle: GitHub Models -> Groq -> baaki -> OpenRouter (free bade models dheeme hain)
     order = {"github": 0, "groq": 1, "openrouter": 9}
