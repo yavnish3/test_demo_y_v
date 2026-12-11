@@ -1,0 +1,364 @@
+{
+ "name": "railway employee",
+ "shapes": [
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 100,
+   "h": 100,
+   "fill": "#e0e0e0"
+  },
+  {
+   "type": "rect",
+   "x": 20,
+   "y": 30,
+   "w": 60,
+   "h": 30,
+   "fill": "#a0c8ff",
+   "stroke": "#000000",
+   "strokeWidth": 0.5
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     20,
+     30
+    ],
+    [
+     15,
+     45
+    ],
+    [
+     20,
+     45
+    ]
+   ],
+   "fill": "#a0c8ff",
+   "stroke": "#000000",
+   "strokeWidth": 0.5
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     80,
+     30
+    ],
+    [
+     85,
+     45
+    ],
+    [
+     80,
+     45
+    ]
+   ],
+   "fill": "#a0c8ff",
+   "stroke": "#000000",
+   "strokeWidth": 0.5
+  },
+  {
+   "type": "rect",
+   "x": 30,
+   "y": 60,
+   "w": 40,
+   "h": 30,
+   "fill": "#003366",
+   "stroke": "#000000",
+   "strokeWidth": 0.5
+  },
+  {
+   "type": "rect",
+   "x": 30,
+   "y": 58,
+   "w": 40,
+   "h": 2,
+   "fill": "#5a3d1b"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     30
+    ],
+    [
+     48,
+     45
+    ],
+    [
+     52,
+     45
+    ]
+   ],
+   "fill": "#c00",
+   "stroke": "#000000",
+   "strokeWidth": 0.5
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     20
+    ],
+    [
+     70,
+     20
+    ],
+    [
+     70,
+     15
+    ],
+    [
+     30,
+     15
+    ]
+   ],
+   "fill": "#555555",
+   "stroke": "#000000",
+   "strokeWidth": 0.5
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 20,
+   "rx": 22,
+   "ry": 3,
+   "fill": "#555555"
+  },
+  {
+   "type": "ellipse",
+   "cx": 45,
+   "cy": 18,
+   "rx": 5,
+   "ry": 1,
+   "fill": "#777777"
+  },
+  {
+   "type": "circle",
+   "cx": 55,
+   "cy": 25,
+   "r": 4,
+   "fill": "#d4af37"
+  },
+  {
+   "type": "circle",
+   "cx": 55,
+   "cy": 25,
+   "r": 2,
+   "fill": "#333333"
+  },
+  {
+   "type": "rect",
+   "x": 53,
+   "y": 24,
+   "w": 4,
+   "h": 2,
+   "fill": "#ffffff"
+  },
+  {
+   "type": "circle",
+   "cx": 45,
+   "cy": 35,
+   "r": 2,
+   "fill": "#ffffff"
+  },
+  {
+   "type": "circle",
+   "cx": 45,
+   "cy": 35,
+   "r": 1,
+   "fill": "#000000"
+  },
+  {
+   "type": "circle",
+   "cx": 55,
+   "cy": 35,
+   "r": 2,
+   "fill": "#ffffff"
+  },
+  {
+   "type": "circle",
+   "cx": 55,
+   "cy": 35,
+   "r": 1,
+   "fill": "#000000"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     45,
+     40
+    ],
+    [
+     55,
+     40
+    ]
+   ],
+   "color": "#000000",
+   "width": 1
+  },
+  {
+   "type": "circle",
+   "cx": 40,
+   "cy": 45,
+   "r": 2,
+   "fill": "#c0c0c0"
+  },
+  {
+   "type": "circle",
+   "cx": 60,
+   "cy": 45,
+   "r": 2,
+   "fill": "#c0c0c0"
+  },
+  {
+   "type": "rect",
+   "x": 35,
+   "y": 55,
+   "w": 10,
+   "h": 5,
+   "fill": "#a0c8ff"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     35,
+     55
+    ],
+    [
+     45,
+     55
+    ],
+    [
+     45,
+     58
+    ],
+    [
+     35,
+     58
+    ]
+   ],
+   "fill": "#8ab0e0"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     40
+    ],
+    [
+     70,
+     40
+    ]
+   ],
+   "color": "#8ab0e0",
+   "width": 0.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     45
+    ],
+    [
+     70,
+     45
+    ]
+   ],
+   "color": "#8ab0e0",
+   "width": 0.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     50
+    ],
+    [
+     70,
+     50
+    ]
+   ],
+   "color": "#8ab0e0",
+   "width": 0.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     70
+    ],
+    [
+     70,
+     70
+    ]
+   ],
+   "color": "#002244",
+   "width": 0.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     75
+    ],
+    [
+     70,
+     75
+    ]
+   ],
+   "color": "#002244",
+   "width": 0.5
+  },
+  {
+   "type": "rect",
+   "x": 30,
+   "y": 90,
+   "w": 15,
+   "h": 5,
+   "fill": "#000000"
+  },
+  {
+   "type": "rect",
+   "x": 55,
+   "y": 90,
+   "w": 15,
+   "h": 5,
+   "fill": "#000000"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 35,
+   "rx": 10,
+   "ry": 5,
+   "fill": "#c0e0ff"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     30
+    ],
+    [
+     50,
+     35
+    ]
+   ],
+   "color": "#ff6666",
+   "width": 0.5
+  }
+ ]
+}
