@@ -1,0 +1,374 @@
+{
+ "name": "balloon",
+ "shapes": [
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     88
+    ],
+    [
+     46,
+     96
+    ],
+    [
+     54,
+     96
+    ]
+   ],
+   "fill": "#1a1a2e"
+  },
+  {
+   "type": "rect",
+   "x": 49,
+   "y": 88,
+   "w": 2,
+   "h": 12,
+   "fill": "#1a1a2e"
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     49,
+     100
+    ],
+    [
+     47,
+     104
+    ],
+    [
+     51,
+     102
+    ],
+    [
+     53,
+     106
+    ],
+    [
+     49,
+     104
+    ]
+   ],
+   "fill": "none",
+   "stroke": "#1a1a2e",
+   "width": 1.5
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 58,
+   "rx": 28,
+   "ry": 32,
+   "fill": "#1a1a2e"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 56,
+   "rx": 26,
+   "ry": 30,
+   "fill": "#c0392b"
+  },
+  {
+   "type": "ellipse",
+   "cx": 44,
+   "cy": 48,
+   "rx": 14,
+   "ry": 18,
+   "fill": "#e74c3c"
+  },
+  {
+   "type": "ellipse",
+   "cx": 58,
+   "cy": 42,
+   "rx": 6,
+   "ry": 10,
+   "fill": "#f39c12"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 56,
+   "rx": 24,
+   "ry": 28,
+   "fill": "none",
+   "stroke": "#1a1a2e",
+   "width": 1.2
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     28
+    ],
+    [
+     42,
+     38
+    ],
+    [
+     58,
+     38
+    ]
+   ],
+   "fill": "#1a1a2e"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     30
+    ],
+    [
+     44,
+     38
+    ],
+    [
+     56,
+     38
+    ]
+   ],
+   "fill": "#c0392b"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 34,
+   "rx": 8,
+   "ry": 4,
+   "fill": "#e74c3c"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     30
+    ],
+    [
+     50,
+     22
+    ]
+   ],
+   "color": "#1a1a2e",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     46,
+     34
+    ],
+    [
+     44,
+     28
+    ]
+   ],
+   "color": "#1a1a2e",
+   "width": 0.8
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     54,
+     34
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "color": "#1a1a2e",
+   "width": 0.8
+  },
+  {
+   "type": "ellipse",
+   "cx": 38,
+   "cy": 50,
+   "rx": 3,
+   "ry": 8,
+   "fill": "#f39c12"
+  },
+  {
+   "type": "ellipse",
+   "cx": 62,
+   "cy": 54,
+   "rx": 2,
+   "ry": 6,
+   "fill": "#f39c12"
+  },
+  {
+   "type": "ellipse",
+   "cx": 46,
+   "cy": 62,
+   "rx": 2.5,
+   "ry": 5,
+   "fill": "#f39c12"
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     36,
+     58
+    ],
+    [
+     34,
+     62
+    ],
+    [
+     38,
+     60
+    ]
+   ],
+   "fill": "#c0392b"
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     64,
+     50
+    ],
+    [
+     66,
+     54
+    ],
+    [
+     62,
+     52
+    ]
+   ],
+   "fill": "#c0392b"
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     44,
+     68
+    ],
+    [
+     42,
+     72
+    ],
+    [
+     48,
+     70
+    ]
+   ],
+   "fill": "#c0392b"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     48
+    ],
+    [
+     28,
+     44
+    ]
+   ],
+   "color": "#e74c3c",
+   "width": 0.6
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     70,
+     52
+    ],
+    [
+     72,
+     48
+    ]
+   ],
+   "color": "#e74c3c",
+   "width": 0.6
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     32,
+     64
+    ],
+    [
+     29,
+     68
+    ]
+   ],
+   "color": "#e74c3c",
+   "width": 0.6
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     68,
+     60
+    ],
+    [
+     71,
+     64
+    ]
+   ],
+   "color": "#e74c3c",
+   "width": 0.6
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy: 56, ": 20,
+   "ry": 2,
+   "fill": "rgba(0,0,0,0.15)"
+  },
+  {
+   "type": "rect",
+   "x": 47,
+   "y": 86,
+   "w": 6,
+   "h": 4,
+   "fill": "#1a1a2e",
+   "rx": 1
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 88,
+   "rx": 5,
+   "ry": 2,
+   "fill": "#c0392b"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     90
+    ],
+    [
+     50,
+     98
+    ]
+   ],
+   "color": "#1a1a2e",
+   "width": 1.2
+  },
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 99,
+   "r": 2,
+   "fill": "#1a1a2e"
+  }
+ ]
+}
