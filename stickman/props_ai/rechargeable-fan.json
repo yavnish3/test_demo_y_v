@@ -1,0 +1,558 @@
+{
+ "name": "rechargeable fan",
+ "shapes": [
+  {
+   "type": "polygon",
+   "points": [
+    [
+     20,
+     78
+    ],
+    [
+     80,
+     78
+    ],
+    [
+     75,
+     95
+    ],
+    [
+     25,
+     95
+    ]
+   ],
+   "fill": "#2d2d2d"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     22,
+     78
+    ],
+    [
+     78,
+     78
+    ],
+    [
+     74,
+     88
+    ],
+    [
+     26,
+     88
+    ]
+   ],
+   "fill": "#3a3a3a"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     20,
+     78
+    ],
+    [
+     80,
+     78
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     25,
+     95
+    ],
+    [
+     75,
+     95
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     20,
+     78
+    ],
+    [
+     25,
+     95
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     80,
+     78
+    ],
+    [
+     75,
+     95
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.5
+  },
+  {
+   "type": "rect",
+   "x": 45,
+   "y": 48,
+   "w": 10,
+   "h": 30,
+   "fill": "#2d2d2d"
+  },
+  {
+   "type": "rect",
+   "x": 47,
+   "y": 48,
+   "w": 6,
+   "h": 30,
+   "fill": "#3a3a3a"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     45,
+     48
+    ],
+    [
+     55,
+     48
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     45,
+     78
+    ],
+    [
+     55,
+     78
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     45,
+     48
+    ],
+    [
+     45,
+     78
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     55,
+     48
+    ],
+    [
+     55,
+     78
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 42,
+   "rx": 22,
+   "ry": 14,
+   "fill": "#252525"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 39,
+   "rx": 20,
+   "ry": 12,
+   "fill": "#2d2d2d"
+  },
+  {
+   "type": "ellipse",
+   "cx": 48,
+   "cy": 37,
+   "rx": 18,
+   "ry": 10,
+   "fill": "#3a3a3a"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 42,
+   "rx": 22,
+   "ry": 14,
+   "fill": "none",
+   "stroke": "#1a1a1a",
+   "strokeWidth": 1.5
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 42,
+   "rx": 19,
+   "ry": 11,
+   "fill": "#1f1f1f"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 40,
+   "rx": 17,
+   "ry": 9,
+   "fill": "#2a2a2a"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     40
+    ],
+    [
+     32,
+     28
+    ],
+    [
+     36,
+     26
+    ],
+    [
+     50,
+     38
+    ]
+   ],
+   "fill": "#2d2d2d"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     40
+    ],
+    [
+     36,
+     26
+    ],
+    [
+     38,
+     24
+    ],
+    [
+     50,
+     36
+    ]
+   ],
+   "fill": "#3a3a3a"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     40
+    ],
+    [
+     68,
+     28
+    ],
+    [
+     64,
+     26
+    ],
+    [
+     50,
+     38
+    ]
+   ],
+   "fill": "#2d2d2d"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     40
+    ],
+    [
+     64,
+     26
+    ],
+    [
+     62,
+     24
+    ],
+    [
+     50,
+     36
+    ]
+   ],
+   "fill": "#3a3a3a"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     40
+    ],
+    [
+     50,
+     12
+    ],
+    [
+     54,
+     14
+    ],
+    [
+     50,
+     22
+    ]
+   ],
+   "fill": "#2d2d2d"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     40
+    ],
+    [
+     50,
+     14
+    ],
+    [
+     52,
+     16
+    ],
+    [
+     50,
+     24
+    ]
+   ],
+   "fill": "#3a3a3a"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     40
+    ],
+    [
+     50,
+     12
+    ],
+    [
+     46,
+     14
+    ],
+    [
+     50,
+     22
+    ]
+   ],
+   "fill": "#2d2d2d"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     40
+    ],
+    [
+     50,
+     14
+    ],
+    [
+     48,
+     16
+    ],
+    [
+     50,
+     24
+    ]
+   ],
+   "fill": "#3a3a3a"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 40,
+   "rx": 6,
+   "ry": 6,
+   "fill": "#1f1f1f"
+  },
+  {
+   "type": "ellipse",
+   "cx": 48,
+   "cy": 38,
+   "rx": 4,
+   "ry": 4,
+   "fill": "#3a3a3a"
+  },
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 40,
+   "r": 6,
+   "fill": "none",
+   "stroke": "#1a1a1a",
+   "strokeWidth": 1
+  },
+  {
+   "type": "circle",
+   "cx": 30,
+   "cy": 38,
+   "r": 3.5,
+   "fill": "#2d2d2d"
+  },
+  {
+   "type": "circle",
+   "cx": 30,
+   "cy": 38,
+   "r": 2,
+   "fill": "#3a3a3a"
+  },
+  {
+   "type": "circle",
+   "cx": 30,
+   "cy": 38,
+   "r": 3.5,
+   "fill": "none",
+   "stroke": "#1a1a1a",
+   "strokeWidth": 1
+  },
+  {
+   "type": "circle",
+   "cx": 70,
+   "cy": 38,
+   "r": 3.5,
+   "fill": "#2d2d2d"
+  },
+  {
+   "type": "circle",
+   "cx": 70,
+   "cy": 38,
+   "r": 2,
+   "fill": "#3a3a3a"
+  },
+  {
+   "type": "circle",
+   "cx": 70,
+   "cy": 38,
+   "r": 3.5,
+   "fill": "none",
+   "stroke": "#1a1a1a",
+   "strokeWidth": 1
+  },
+  {
+   "type": "rect",
+   "x": 62,
+   "y": 50,
+   "w": 12,
+   "h": 4,
+   "rx": 2,
+   "fill": "#1f1f1f"
+  },
+  {
+   "type": "rect",
+   "x": 63,
+   "y": 51,
+   "w": 10,
+   "h": 2,
+   "fill": "#2d2d2d"
+  },
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 58,
+   "r": 2.5,
+   "fill": "#00b4d8"
+  },
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 58,
+   "r": 1.2,
+   "fill": "#90e0ef"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     35,
+     82
+    ],
+    [
+     65,
+     82
+    ]
+   ],
+   "color": "#3a3a3a",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     35,
+     86
+    ],
+    [
+     65,
+     86
+    ]
+   ],
+   "color": "#3a3a3a",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     35,
+     90
+    ],
+    [
+     55,
+     90
+    ]
+   ],
+   "color": "#3a3a3a",
+   "width": 1
+  }
+ ]
+}
