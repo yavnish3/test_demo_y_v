@@ -69,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
-      INTERVAL: ${{ vars.LOOP_MINUTES || '240' }}      # har run ke beech ka gap (minute)
+      INTERVAL: '240'   # har video 4 ghante pe (user ka faisla)
       COUNT: ${{ inputs.count || '1' }}
       REMAINING: ${{ needs.upload.outputs.remaining }}
     steps:

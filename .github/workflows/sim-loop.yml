@@ -108,7 +108,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
-      INTERVAL: ${{ vars.SIM_MINUTES || '120' }}
+      INTERVAL: '240'   # har video 4 ghante pe (user ka faisla)
     steps:
       - name: Wait
         run: |
