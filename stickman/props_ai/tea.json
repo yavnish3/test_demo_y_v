@@ -1,0 +1,412 @@
+{
+ "name": "tea",
+ "shapes": [
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 82,
+   "rx": 26,
+   "ry": 5,
+   "fill": "#D4C8B8"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 80,
+   "rx": 25,
+   "ry": 4,
+   "fill": "#E0D8CC"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 80,
+   "rx": 25,
+   "ry": 4,
+   "fill": "none",
+   "stroke": "#333333",
+   "stroke-width": 1
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     35,
+     38
+    ],
+    [
+     22,
+     75
+    ],
+    [
+     28,
+     75
+    ],
+    [
+     38,
+     38
+    ]
+   ],
+   "fill": "#D4C8B8"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     38,
+     38
+    ],
+    [
+     38,
+     38
+    ],
+    [
+     62,
+     38
+    ],
+    [
+     55,
+     75
+    ]
+   ],
+   "fill": "#E8E0D0"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     38
+    ],
+    [
+     38,
+     38
+    ],
+    [
+     48,
+     75
+    ],
+    [
+     22,
+     75
+    ]
+   ],
+   "fill": "#F5F0E8"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     32,
+     40
+    ],
+    [
+     38,
+     40
+    ],
+    [
+     46,
+     73
+    ],
+    [
+     24,
+     73
+    ]
+   ],
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 38,
+   "rx": 18,
+   "ry": 3,
+   "fill": "#4A3728"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 38,
+   "rx": 17,
+   "ry": 2.5,
+   "fill": "#5D4532"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 38,
+   "rx": 12,
+   "ry": 1.5,
+   "fill": "#6B503A"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     62,
+     38
+    ],
+    [
+     75,
+     45
+    ],
+    [
+     75,
+     55
+    ],
+    [
+     62,
+     50
+    ]
+   ],
+   "fill": "#D4C8B8"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     62,
+     38
+    ],
+    [
+     72,
+     42
+    ],
+    [
+     72,
+     52
+    ],
+    [
+     62,
+     48
+    ]
+   ],
+   "fill": "#E8E0D0"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     63,
+     40
+    ],
+    [
+     70,
+     44
+    ],
+    [
+     70,
+     50
+    ],
+    [
+     63,
+     46
+    ]
+   ],
+   "fill": "#F5F0E8"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     62,
+     38
+    ],
+    [
+     75,
+     45
+    ],
+    [
+     75,
+     55
+    ],
+    [
+     62,
+     50
+    ]
+   ],
+   "fill": "none",
+   "stroke": "#333333",
+   "stroke-width": 1
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     38
+    ],
+    [
+     38,
+     38
+    ],
+    [
+     48,
+     75
+    ],
+    [
+     22,
+     75
+    ]
+   ],
+   "fill": "none",
+   "stroke": "#333333",
+   "stroke-width": 1.2
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 38,
+   "rx": 18,
+   "ry": 3,
+   "fill": "none",
+   "stroke": "#333333",
+   "stroke-width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     40,
+     30
+    ],
+    [
+     38,
+     20
+    ]
+   ],
+   "color": "#CCCCCC",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     30
+    ],
+    [
+     52,
+     18
+    ]
+   ],
+   "color": "#CCCCCC",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     60,
+     30
+    ],
+    [
+     62,
+     22
+    ]
+   ],
+   "color": "#CCCCCC",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     70,
+     42
+    ],
+    [
+     78,
+     38
+    ]
+   ],
+   "color": "#888888",
+   "width": 1
+  },
+  {
+   "type": "rect",
+   "x": 76,
+   "y": 34,
+   "w": 10,
+   "h": 6,
+   "fill": "#FFFFFF",
+   "stroke": "#333333",
+   "stroke-width": 0.8
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     36,
+     50
+    ],
+    [
+     42,
+     50
+    ]
+   ],
+   "color": "#E0D8CC",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     36,
+     58
+    ],
+    [
+     42,
+     58
+    ]
+   ],
+   "color": "#E0D8CC",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     36,
+     66
+    ],
+    [
+     42,
+     66
+    ]
+   ],
+   "color": "#E0D8CC",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     55,
+     52
+    ],
+    [
+     58,
+     52
+    ]
+   ],
+   "color": "#E0D8CC",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     55,
+     60
+    ],
+    [
+     58,
+     60
+    ]
+   ],
+   "color": "#E0D8CC",
+   "width": 1
+  }
+ ]
+}
