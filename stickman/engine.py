@@ -192,6 +192,9 @@ CAST = {
     "dost": ("student", (230, 70, 70), {"cap": True}),
     "sharma_ji": ("papa", (120, 160, 120), {"glasses": True}), "padosan": ("woman", (90, 200, 200), {}),
     "chachi": ("mummy", (230, 70, 120), {"glasses": True}), "bua": ("woman", (250, 200, 60), {}),
+    # Bakwaas Bulletin (comedy news): anchor + reporter
+    "khabrilal": ("office", (40, 60, 130), {"glasses": True, "tie": True, "mustache": True}),
+    "chutki": ("woman", (250, 70, 140), {"hair": "ponytail"}),
 }
 VOICES = {"m": ("hi-IN-MadhurNeural", 0), "f": ("hi-IN-SwaraNeural", 0), "kid_m": ("hi-IN-MadhurNeural", 35),
           "kid_f": ("hi-IN-SwaraNeural", 30), "old_m": ("hi-IN-MadhurNeural", -15), "old_f": ("hi-IN-SwaraNeural", -10)}
@@ -322,6 +325,8 @@ def skeleton(c, sc=1.0):
 T = Tracks(DEF)
 TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS = [], [], [], [], [], [], []   # DEMOS: (t0,t1,spec)
 BANNERS, FLASHES, LOOKS, SUBS = [], [], [], []
+NEWS_LT = []                     # Bakwaas Bulletin: (t0, t1, label, text) neeche ki headline patti
+NEWS_BRK = []                    # (t0, label) — beech screen pe laal "BREAKING" patti
 STICKERS, IMPACTS = [], []   # emoji sticker (t0,t1,emoji_name,who), comic word (t0,t1,text,x,y)
 SCENE_TL = []          # [(t, scene)] — video ke beech jagah badal sakti hai (real life: bed -> bathroom -> bus)
 BED_SCENES = ("bedroom", "bedroom_night")
@@ -437,6 +442,8 @@ class Director:
         "snatch": "doosre se prop chheen leta hai",
         "high_five": "dono high five",
         "point_laugh": "doosre pe ungli dikha ke hansta hai",
+        "talk": "haath se ishaare karte hue bolta hai (line ke saath)",
+        "punch": "(news) punchline ke baad zoom + ba-dum-tss",
     }
 
     def __init__(self, story):
@@ -493,12 +500,12 @@ class Director:
     def say(self, at, beat, default="", who=None):
         v = clean_voice(beat.get("voice")) if "voice" in beat else default
         if v:
-            VOICE.append((at, v, who or self.who, beat.get("emotion") or EMO_GUESS.get(beat.get("action"))))
+            VOICE.append((at, v, self.vwho(who or self.who), beat.get("emotion") or EMO_GUESS.get(beat.get("action"))))
 
     def line(self, at, text, who=None, sub=True, emo=None):
         """Boli hui line + subtitle, emotion ke hisaab se awaaz. Video mein max 7."""
         text = strip_emoji(text)[:56]
-        if not text or self.lines >= 14:
+        if not text or self.lines >= (22 if STYLE.get("news") else 14):
             return 0.0
         # "ghuma ke gaali": {beep} — bola nahi jaata, beep bajta hai, subtitle mein #@%!
         beeps = []
@@ -520,9 +527,10 @@ class Director:
             text += "!"
         elif emo == "sad" and not text.endswith("..."):
             text = text.rstrip("!.") + "..."
-        VOICE.append((at, text, who or self.who, emo))
+        vw = self.vwho(who or self.who)
+        VOICE.append((at, text, vw, emo))
         try:                                                    # asli awaaz kitni lambi hai (timing sahi rahe)
-            dur = len(tts_wav(text, who or self.who, emo)) / SR + 0.2
+            dur = len(tts_wav(text, vw, emo)) / SR + 0.2
         except Exception:  # noqa: BLE001
             dur = 0.9 + len(text) * 0.075
         for r in beeps:
@@ -1054,6 +1062,57 @@ class Director:
     def has_bed(self):
         return scene_at(self.t) in BED_SCENES
 
+    def news_cast(self, a, b, reset):
+        """News format: is hisse mein kaun dikhe (anchor studio mein beech mein; field pe reporter + aam aadmi)."""
+        cast = b["cast"]
+        for w in ("a", "b"):
+            typ = cast.get(w)
+            if typ:
+                st = make_style({"type": typ}, random.Random(typ))
+                STYLE["chars"][w] = st
+                STYLE["chars"][f"{w}@{typ}"] = st
+                STYLE.setdefault("swaps", []).append((a, w, st))
+                STYLE.setdefault("cur", {})[w] = typ
+        studio = b.get("scene") == "studio"
+        self.kf(a, a + 0.01, "step", who="a", vis=1.0, x=330 if studio else HOME_A, **reset)
+        if cast.get("b"):
+            self.kf(a, a + 0.01, "step", who="b", vis=1.0, x=HOME_B, **reset)
+            self.b_in = True
+        else:
+            self.kf(a, a + 0.01, "step", who="b", vis=0.0)
+            self.b_in = False
+
+    def vwho(self, who):
+        """Awaaz ki pehchaan: news mein kirdaar badalte hain -> 'a@khabrilal' jaisi key."""
+        typ = STYLE.get("cur", {}).get(who)
+        return f"{who}@{typ}" if typ and f"{who}@{typ}" in STYLE["chars"] else who
+
+    def talk(self, b):
+        """Bolte waqt haath se ishaare (news anchor / reporter / koi bhi)."""
+        a = self.t
+        emo = b.get("emotion")
+        face = {"angry": "angry", "excited": "excited", "shock": "excited", "funny": "happy", "happy": "happy",
+                "proud": "happy", "sad": "sad"}.get(emo, "neutral")
+        self.expr(a, a + 0.2, face if face in EXPR else "neutral")
+        for k in range(4):
+            s_ = a + 0.1 + k * 0.42
+            self.kf(s_, s_ + 0.21, ua_r=55 if k % 2 == 0 else 30, la_r=95 if k % 2 == 0 else 55)
+        self.kf(a + 1.8, a + 2.0, **ARMS_DOWN)
+        if STYLE.get("news") and scene_at(a) == "studio":          # TV jaisa dheere-dheere zoom-in
+            z, cy = STYLE.get("cam", (1.2, 1150))
+            T.kf(a, a + 3.5, "io", cz=z * 1.14, cx=380, cy=cy - 70)
+        self.t = a + 0.3
+
+    def punch(self, b):
+        """Punchline ke baad: jhatke se zoom bolne wale pe + ba-dum-tss + reporter ka shocked chehra."""
+        a = self.t
+        z, cy = STYLE.get("cam", (1.2, 1150))
+        T.kf(a, a + 0.12, "out", cz=z * 1.55, cx=self.x("b"), cy=cy - 280)
+        SFX.append((a, "rimshot", 0.9))
+        self.expr(a, a + 0.15, "excited", who="a")
+        T.kf(a + 1.0, a + 1.2, "io", cz=z, cx=560, cy=cy)
+        self.t = a + 1.15
+
     def cut(self, scene):
         """Flash cut se nayi jagah (prop haath mein ho toh saath rehta hai)."""
         a = self.t
@@ -1503,7 +1562,7 @@ class Director:
             BANNERS.append((a, 999, txt))
             self.banner_say = txt
         FLASHES.append(a)
-        if b.get("scene") in SCENES:
+        if b.get("scene") in ALL_SCENES:
             SCENE_TL.append((a, b["scene"]))
         SFX.append((a, "whoosh", 0.5))
         reset = dict(STAND, **EXPR["neutral"], red=0, steam=0, tears=0, sweat=0, love=0, zzz=0, dizzy=0, cool=0,
@@ -1518,14 +1577,23 @@ class Director:
              t_vis=0, dust=0, shake=0, ring=0, tread=0, tv=0, cook=0, burnt=0, book=0, bus_x=1500)
         z, cy = STYLE.get("cam", (1.2, 1150))
         T.kf(a, a + 0.01, "step", cz=z, cx=560, cy=cy)
+        if isinstance(b.get("cast"), dict):
+            self.news_cast(a, b, reset)
+        if b.get("breaking"):
+            NEWS_BRK.append((a, strip_emoji(b["breaking"])[:20]))
+            SFX.append((a + 0.05, "newshit", 0.8))
+        if isinstance(b.get("news_lt"), (list, tuple)) and len(b["news_lt"]) == 2:
+            NEWS_LT[:] = [(x0, min(x1, a), lb, tx) for x0, x1, lb, tx in NEWS_LT]
+            NEWS_LT.append((a, 999, str(b["news_lt"][0])[:18], strip_emoji(b["news_lt"][1])[:40]))
         if b.get("new_look", True) and self.seg_count > 0:
             LOOKS.append((a, "a", random.Random(txt).choice(list(COLORS.values())[:8])))
         self.seg_count += 1
         self.state, self.holder, self.glass_full = "table", None, True
         self.lying = False
-        self.t = a + 0.35
+        self.t = a + (0.15 if STYLE.get("news") else 0.35)
         if getattr(self, "banner_say", None):
-            self.t += self.line(self.t, self.banner_say, who="a", sub=False, emo="excited")
+            if b.get("say", True):
+                self.t += self.line(self.t, self.banner_say, who="a", sub=False, emo="excited")
             self.banner_say = None
 
     def caption(self, b):
@@ -1787,8 +1855,12 @@ class Director:
         if len(beats) == 1:
             beats.append({"action": "laugh"})
         hook = clean_caption(self.story.get("hook")) or "देखो क्या हुआ"
-        TEXTS.append((0.25, 999, hook, 230, 118 if len(hook) < 14 else 96, STYLE["accent"]))
-        SFX.append((0.25, "pop", 0.6))
+        if not STYLE.get("news"):
+            TEXTS.append((0.25, 999, hook, 230, 118 if len(hook) < 14 else 96, STYLE["accent"]))
+            SFX.append((0.25, "pop", 0.6))
+        else:
+            SFX.extend([(0.0, "newsjingle", 0.9)])
+            self.t = max(self.t, 1.45)                           # pehle 1.45s logo sting
         if beats[0].get("action") not in ("walk_in", "segment"):   # hook bhi bolo (character pehle se scene mein)
             self.t = max(self.t, 0.3 + self.line(0.3, hook, who="a", sub=False, emo="excited"))
         for b in beats[:-1]:
@@ -1807,8 +1879,9 @@ class Director:
                 b = dict(b, voice="")
             getattr(self, act)(b)
             if b.get("line"):
-                d_ = self.line(a0 + 0.25, b["line"], emo=b.get("emotion") or EMO_GUESS.get(act))
-                self.t = max(self.t, a0 + 0.25 + d_)
+                off = 0.1 if STYLE.get("news") else 0.25
+                d_ = self.line(a0 + off, b["line"], emo=b.get("emotion") or EMO_GUESS.get(act))
+                self.t = max(self.t, a0 + off + d_)
             self.t += 0.05
             self.react_fx(act, a0)
         last = beats[-1]
@@ -1822,7 +1895,7 @@ class Director:
         if last.get("line"):
             d_ = self.line(a0 + 0.25, last["line"], emo=last.get("emotion") or EMO_GUESS.get(last["action"]))
             self.t = max(self.t, a0 + 0.25 + d_)
-        if last["action"] not in ("laugh", "point_laugh"):     # freeze-style ending: thoda ruk ke end text
+        if last["action"] not in ("laugh", "point_laugh") and not STYLE.get("news"):   # freeze-style ending
             self.t += 1.7
         end1 = strip_emoji(self.story.get("end_text"))[:30] or "तुम भी ऐसा करते हो?"
         end2 = clean_caption(self.story.get("end_sub")) or "कमेंट करो!"
@@ -1831,8 +1904,14 @@ class Director:
                     for a_, b_, tx, y_, sz, fl in TEXTS if not (y_ > 1500 and a_ >= e0)]
         self.lines = min(self.lines, 12)                          # aakhri sawaal hamesha bola jaaye
         e_at = self.t - 1.0
-        d1 = self.line(e_at, end1, who="a", sub=False, emo="funny")
-        d2 = self.line(e_at + d1, end2, who="a", sub=False, emo="excited")
+        STYLE["end_at"] = e_at
+        if STYLE.get("news"):                 # news: sawaal sign-off mein bola ja chuka, yahan sirf likha hua
+            e_at = self.t - 0.3
+            STYLE["end_at"] = e_at
+            d1, d2 = 0.9, 1.6
+        else:
+            d1 = self.line(e_at, end1, who="a", sub=False, emo="funny")
+            d2 = self.line(e_at + d1, end2, who="a", sub=False, emo="excited")
         TEXTS.append((e_at, 999, end1, 1620, 92 if len(end1) <= 20 else 74, (255, 255, 255)))
         TEXTS.append((e_at + d1, 999, end2, 1760, 80, STYLE["accent"]))
         SFX.extend([(e_at, "pop", 0.5), (e_at + d1, "pop", 0.4)])
@@ -1849,13 +1928,14 @@ PALETTES = [
 ]
 SCENES = ["room", "kitchen", "classroom", "park", "office", "bedroom_night", "street", "cafe", "gym", "bedroom",
           "bathroom"]
+ALL_SCENES = SCENES + ["studio"]          # studio sirf news format ke liye (AI ki normal list mein nahi)
 
 
 def setup(story):
     global T, DUR
     T = Tracks(DEF)
     for lst in (TEXTS, BUBBLES, VOICE, SFX, MUSIC_CUTS, CARDS, DEMOS, BANNERS, FLASHES, LOOKS, SUBS, SCENE_TL,
-                STICKERS, IMPACTS):
+                STICKERS, IMPACTS, NEWS_LT, NEWS_BRK):
         lst.clear()
     rnd = random.Random(str(story.get("title", "")) + str(story.get("hook", "")))
     STYLE.clear()
@@ -1870,7 +1950,7 @@ def setup(story):
     for b_ in story.get("beats", []):
         need = NEEDS_SCENE.get(b_.get("action")) if isinstance(b_, dict) else None
         if b_.get("action") == "segment" if isinstance(b_, dict) else False:
-            if b_.get("scene") in SCENES:
+            if b_.get("scene") in ALL_SCENES:
                 STYLE["scene"] = b_["scene"]
             break
         if need:
@@ -1879,6 +1959,7 @@ def setup(story):
             break
     SCENE_TL.append((0.0, STYLE["scene"]))
     STYLE["beats"] = story.get("beats", [])
+    STYLE["ticker"] = str(story.get("ticker") or "")
     two = isinstance(story.get("characters"), dict) and isinstance(story["characters"].get("b"), dict)
     STYLE["cam"] = rnd.choice([(1.22, 1150), (1.28, 1170)]) if two else rnd.choice([(1.38, 1180), (1.45, 1200), (1.34, 1170)])
     STYLE["accent"] = rnd.choice([(255, 214, 10), (255, 120, 40), (90, 230, 120), (80, 200, 255)])
@@ -1901,8 +1982,9 @@ def setup(story):
     if is_fact:
         T.k["s_vis"] = [(0.0, 0.0, "io")]
     T.k["s_hot"] = [(0.0, 1.0 if d.hot else 0.0, "io")]
-    DUR = min(46.0, d.build())
-    texty = {"classroom", "cafe", "street"}                 # in jagahon pe likha hua hai — ulta na ho
+    STYLE["news"] = bool(story.get("news"))
+    DUR = min(62.0 if STYLE["news"] else 46.0, d.build(max_len=60.0 if STYLE["news"] else 27.0))
+    texty = {"classroom", "cafe", "street", "studio"}                 # in jagahon pe likha hua hai — ulta na ho
     STYLE["mirror"] = (not is_fact) and mirror_roll and not ({sc for _, sc in SCENE_TL} & texty)
     TEXTS[:] = [(a, min(b, DUR - 0.05), *rest) for a, b, *rest in TEXTS]
     return DUR
@@ -2028,7 +2110,48 @@ def _table(d, col, top=1170):
         _rect(d, lx, top + 30, lx + 26, GROUND, shade(col, 0.85), (90, 55, 25), 6)
 
 
+def _studio_bg():
+    """Bakwaas Bulletin ka news studio: neela backdrop, badi screen pe logo, roshni ki patti."""
+    img = Image.new("RGB", (W * S, H * S))
+    d = ImageDraw.Draw(img)
+    _wall(d, (8, 18, 52), (34, 12, 64), H)
+    for k in range(9):                                     # peeche roshni ki khadi pattiyan
+        x = 60 + k * 125
+        _rect(d, x, 380, x + 26, GROUND, (40, 70, 150) if k % 2 else (60, 40, 120), None, 0)
+    _rect(d, 520, 560, 990, 1020, (12, 14, 30), (255, 200, 60), 10, 30)          # daayein badi screen
+    for gx in range(545, 975, 42):                         # screen pe dots (world map jaisa)
+        for gy in range(590, 1000, 42):
+            if (gx * 7 + gy * 3) % 5 < 2:
+                _ell(d, gx - 5, gy - 5, gx + 5, gy + 5, (40, 80, 160))
+    d.text((755 * S, 700 * S), "BAKWAAS", font=font(92 * S), fill=(255, 210, 60), anchor="mm",
+           stroke_width=5 * S, stroke_fill=(150, 30, 30))
+    d.text((755 * S, 810 * S), "BULLETIN", font=font(86 * S), fill=(255, 255, 255), anchor="mm",
+           stroke_width=5 * S, stroke_fill=(150, 30, 30))
+    d.text((755 * S, 920 * S), "खबर कम, बकवास ज़्यादा!", font=font(40 * S), fill=(255, 120, 120), anchor="mm")
+    _rect(d, 0, GROUND, W, H, (20, 16, 40), None, 0)
+    return img
+
+
+def draw_studio_desk(P):
+    """Anchor ke aage ki desk (characters ke baad banti hai, taaki taange chhup jaayein)."""
+    d = P.d
+    _rect(d, 150, 1225, 930, 1265, (250, 250, 255), (30, 30, 60), 6, 14)          # desk ka upar
+    _rect(d, 190, 1262, 890, GROUND + 10, (180, 30, 40), (30, 30, 60), 6, 0)      # saamne ka panel
+    _rect(d, 190, 1300, 890, 1330, (255, 200, 60), None, 0)
+    d.text((540 * S, 1410 * S), "BB NEWS", font=font(70 * S), fill=(255, 255, 255), anchor="mm",
+           stroke_width=3 * S, stroke_fill=(90, 10, 20))
+
+
+def draw_mic(P, hand):
+    x, y = hand
+    P.line([(x, y + 10), (x - 18, y - 55)], fill=(40, 40, 50), width=12)
+    P.circle((x - 22, y - 70), 20, fill=(70, 70, 80), outline=(20, 20, 20), width=3)
+    P.poly([(x - 8, y - 20), (x + 26, y - 30), (x + 26, y), (x - 8, y + 6)], fill=(255, 210, 60))
+
+
 def make_background(sc=None):
+    if (sc or STYLE.get("scene")) == "studio":
+        return _studio_bg()
     img = Image.new("RGB", (W * S, H * S))
     d = ImageDraw.Draw(img)
     sc = sc or STYLE["scene"]
@@ -2830,12 +2953,73 @@ def draw_word_captions(d, txt, u, dt):
         y += size * 1.2
 
 
+def cstyle(who, t):
+    """Is samay ka kirdaar (news mein segment ke saath badalta hai)."""
+    st = None
+    for t0, w, sty in STYLE.get("swaps", ()):
+        if w == who and t0 <= t + 1e-6:
+            st = sty
+    return st or STYLE["chars"][who]
+
+
+def draw_news_overlay(d, t):
+    """LIVE badge, neeche headline patti, chalti ticker, 'sab kaalpanik' — Bakwaas Bulletin."""
+    end = STYLE.get("end_at", 999)
+    if t < 1.45:                                            # shuru ka logo sting
+        u = min(1.0, t / 0.5)
+        d.rectangle([0, 0, W, H], fill=(120, 10, 20))
+        for k in range(12):
+            y = (k * 170 + t * 900) % H
+            d.rectangle([0, y, W, y + 40], fill=(150, 20, 30))
+        sc = 0.6 + 0.4 * ease(u, "back")
+        d.text((W / 2, 820), "BAKWAAS", font=font(int(150 * sc)), fill=(255, 210, 60), anchor="mm",
+               stroke_width=8, stroke_fill=(60, 0, 10))
+        d.text((W / 2, 980), "BULLETIN", font=font(int(140 * sc)), fill=(255, 255, 255), anchor="mm",
+               stroke_width=8, stroke_fill=(60, 0, 10))
+        if t > 0.5:
+            d.text((W / 2, 1120), "खबर कम, बकवास ज़्यादा!", font=font(60), fill=(255, 230, 230), anchor="mm",
+                   stroke_width=4, stroke_fill=(60, 0, 10))
+        return
+    for t0, lb in NEWS_BRK:                                 # beech screen pe BREAKING patti
+        u = t - t0
+        if 0 <= u < 1.0:
+            x = -W * (1 - ease(min(1.0, u / 0.2), "out")) + (W * ease((u - 0.8) / 0.2, "io") if u > 0.8 else 0)
+            d.rectangle([x, 860, x + W, 1060], fill=(220, 25, 35))
+            d.rectangle([x, 860, x + W, 880], fill=(255, 210, 60))
+            d.rectangle([x, 1040, x + W, 1060], fill=(255, 210, 60))
+            d.text((x + W / 2, 960), lb, font=font(96), fill=(255, 255, 255), anchor="mm", stroke_width=5,
+                   stroke_fill=(90, 0, 10))
+    blink = (int(t * 2.2) % 2 == 0)
+    d.rounded_rectangle([40, 395, 190, 455], 12, fill=(220, 30, 40) if blink else (150, 20, 30))
+    d.ellipse([58, 414, 80, 436], fill=(255, 255, 255))
+    d.text((132, 425), "LIVE", font=font(40), fill=(255, 255, 255), anchor="mm")
+    if t < end:
+        for t0, t1, lb, tx in NEWS_LT:
+            if t0 <= t < t1:
+                u = min(1.0, (t - t0) / 0.3)
+                x0 = -700 * (1 - ease(u, "out"))
+                lw = d.textlength(lb, font=font(40)) + 40
+                d.rectangle([x0 + 30, 1640, x0 + 30 + lw, 1700], fill=(220, 30, 40))
+                d.text((x0 + 30 + lw / 2, 1670), lb, font=font(40), fill=(255, 255, 255), anchor="mm")
+                d.rectangle([x0 + 30, 1700, x0 + 1050, 1770], fill=(250, 250, 255))
+                d.text((x0 + 50, 1735), tx, font=font(46), fill=(20, 20, 40), anchor="lm")
+    tick = STYLE.get("ticker") or "बकवास बुलेटिन — खबर कम, बकवास ज़्यादा!"
+    d.rectangle([0, 1830, W, 1900], fill=(255, 200, 40))
+    tw = d.textlength(tick, font=font(42)) + 200
+    x = W - (t * 190) % (tw + W)
+    d.text((x, 1865), tick, font=font(42), fill=(30, 20, 40), anchor="lm")
+    d.rectangle([0, 1830, 250, 1900], fill=(200, 20, 30))
+    d.text((125, 1865), "BAKWAAS", font=font(38), fill=(255, 255, 255), anchor="mm")
+    d.text((W - 20, 1815), "Comedy News — सब काल्पनिक", font=font(26), fill=(230, 230, 240), anchor="rs",
+           stroke_width=2, stroke_fill=(20, 20, 30))
+
+
 def draw_frame(bg, p, t):
     img = (bg[scene_at(t)] if isinstance(bg, dict) else bg).copy()
     P = Painter(img)
     ca, cb = char_params(p, "a"), char_params(p, "b")
-    sa = skeleton(ca, STYLE["chars"]["a"]["scale"])
-    sb = skeleton(cb, STYLE["chars"]["b"]["scale"])
+    sa = skeleton(ca, cstyle("a", t)["scale"])
+    sb = skeleton(cb, cstyle("b", t)["scale"])
     sp = (p["s_x"], p["s_y"])
     sp = lerp2(sp, sa["hd_r"], p["s_hand"])
     sp = lerp2(sp, sb["hd_r"], p["s_handb"])
@@ -2851,13 +3035,13 @@ def draw_frame(bg, p, t):
     def held(Pn, sk):
         draw_prop(Pn, STYLE["prop_info"], sp, rot, p["s_scale"], p["s_hot"], t)
 
-    if held_by is None and p["s_vis"] > 0.5:
+    if held_by is None and p["s_vis"] > 0.5 and not STYLE.get("news"):
         draw_prop(P, STYLE["prop_info"], sp, rot, p["s_scale"], p["s_hot"], t)
         if ring > 0.05:
             for j in (-1, 1):
                 P.line([(sp[0] + j * 60, sp[1] - 40), (sp[0] + j * 80, sp[1] - 60)], fill=(230, 60, 60), width=6)
-    glass_late = p["g_mouth"] >= 0.5
-    if not glass_late:
+    glass_late = p["g_mouth"] >= 0.5 and not STYLE.get("news")
+    if not glass_late and not STYLE.get("news"):
         draw_glass(P, gp, -70 * p["g_mouth"], p["g_level"])
     if p["dust"] > 0.02:
         for j in range(7):
@@ -2910,12 +3094,17 @@ def draw_frame(bg, p, t):
         if c["vis"] > 0.5 and c.get("lie", 0) < 0.5:
             fx_ = (sk_["ft_l"][0] + sk_["ft_r"][0]) / 2
             lift = max(0.0, GROUND - max(sk_["ft_l"][1], sk_["ft_r"][1]))
-            w_ = 90 * STYLE["chars"][who]["scale"] * max(0.4, 1 - lift / 300)
+            w_ = 90 * cstyle(who, t)["scale"] * max(0.4, 1 - lift / 300)
             P.ellipse((fx_, GROUND - 4), w_, 16 * max(0.4, 1 - lift / 300), fill=(0, 0, 0, 0) if False else
                       shade(STYLE.get("floor", (180, 140, 100)) if scene_at(t) not in ("gym",) else (70, 70, 78), 0.78))
     for who, c in (("b", cb), ("a", ca)):
         if c["vis"] > 0.5:
-            draw_character(P, c, STYLE["chars"][who], t, held if held_by == who else None, who)
+            draw_character(P, c, cstyle(who, t), t, held if held_by == who else None, who)
+    if STYLE.get("news"):
+        if scene_at(t) == "studio":
+            draw_studio_desk(P)
+        elif cstyle("a", t).get("type") == "chutki" and ca["vis"] > 0.5:
+            draw_mic(P, sa["hd_r"])
     if glass_late:
         draw_glass(P, gp, -70 * p["g_mouth"], p["g_level"])
     if p["t_vis"] > 0.5:
@@ -2930,13 +3119,13 @@ def draw_frame(bg, p, t):
     for t0, t1, ch, who in BUBBLES:
         if t0 <= t < t1:
             s = sa if who == "a" else sb
-            k = STYLE["chars"][who]["scale"]
+            k = cstyle(who, t)["scale"]
             bx = s["head"][0] + 110 * k
             draw_bubble(P, (W - bx if mir else bx, s["head"][1] - 120 * k), t, t0, ch)
     for t0, t1, emo, who in STICKERS:
         if t0 <= t < t1:
             s = sa if who == "a" else sb
-            k = STYLE["chars"][who]["scale"]
+            k = cstyle(who, t)["scale"]
             sc = ease((t - t0) / 0.18, "back") * (1 - max(0.0, (t - (t1 - 0.15)) / 0.15))
             bx = s["head"][0] - 130 * k
             wob = 8 * math.sin((t - t0) * 9)
@@ -2963,6 +3152,9 @@ def draw_frame(bg, p, t):
     if p["shake"] > 0.01:
         cx += random.uniform(-1, 1) * 14 * S * p["shake"]
         cy += random.uniform(-1, 1) * 14 * S * p["shake"]
+    if STYLE.get("news") and scene_at(t) != "studio":          # field: haath mein camera jaisa halka hilna
+        cx += 6 * S * math.sin(t * 2.1) + 3 * S * math.sin(t * 5.3)
+        cy += 5 * S * math.sin(t * 2.9 + 1.0)
     cx = min(max(cx, cw / 2), W * S - cw / 2)
     cy = min(max(cy, ch_ / 2), H * S - ch_ / 2)
     out = img.resize((W, H), Image.LANCZOS, box=(cx - cw / 2, cy - ch_ / 2, cx + cw / 2, cy + ch_ / 2))
@@ -2988,6 +3180,8 @@ def draw_frame(bg, p, t):
     for t0, t1, txt, icon in CARDS:
         if t0 <= t < t1:
             draw_card(out, d, txt, icon, ease((t - t0) / 0.3, "back"), min(1.0, (t1 - t) / 0.2))
+    if STYLE.get("news"):
+        draw_news_overlay(d, t)
     for t0, t1, txt, y, size, fill in TEXTS:
         if t0 <= t < t1:
             sc = ease((t - t0) / 0.25, "back")
@@ -3109,10 +3303,62 @@ def sfx(name):
             b = tone(np.linspace(1200, 900, int(0.02 * SR)), 0.02, decay=100)
             i = int(j * 0.07 * SR)
             s[i:i + len(b)] += b
+    elif name in ("newsjingle", "newshit"):                 # TV news: brass stabs + timpani
+        brass = (1, 0.7, 0.5, 0.35, 0.22, 0.12)
+        notes = ((0.0, 392.0), (0.17, 392.0), (0.34, 523.3)) if name == "newsjingle" else ((0.0, 523.3),)
+        L_ = 2.0 if name == "newsjingle" else 0.7
+        s = np.zeros(int(L_ * SR))
+        for at, f in notes:
+            st_ = tone(f, 0.16, harm=brass, decay=9) * 0.8
+            i = int(at * SR)
+            s[i:i + len(st_)] += st_[: len(s) - i]
+        hold_at = 0.52 if name == "newsjingle" else 0.0
+        for f in ((261.6, 329.6, 392.0, 523.3) if name == "newsjingle" else (392.0, 523.3)):
+            ch = tone(f, L_ - hold_at, harm=brass, decay=2.2) * 0.32
+            i = int(hold_at * SR)
+            s[i:i + len(ch)] += ch[: len(s) - i]
+        roll = lowpass(noise(L_), 0.08) * env(int(L_ * SR), attack=0.3, decay=2.5) * 1.4
+        s += roll[: len(s)]
+        boom = tone(np.linspace(90, 50, int(0.6 * SR)), 0.6, decay=5)
+        i = int(hold_at * SR)
+        s[i:i + len(boom)] += boom[: len(s) - i] * 0.9
+    elif name == "rimshot":                                 # ba-dum-tss
+        s = np.zeros(int(0.9 * SR))
+        for at, f in ((0.0, 210.0), (0.14, 150.0)):
+            tm = tone(np.linspace(f * 1.4, f, int(0.18 * SR)), 0.18, decay=18)
+            i = int(at * SR)
+            s[i:i + len(tm)] += tm
+        cym = noise(0.6)
+        cym = (cym - lowpass(cym, 0.3)) * env(len(cym), decay=5) * 0.9
+        i = int(0.3 * SR)
+        s[i:i + len(cym)] += cym[: len(s) - i]
     else:
         s = np.zeros(10)
     _SFX[name] = s
     return s
+
+
+def news_bed(total, seed):
+    """News channel jaisa tension music: tik-tik hi-hat, dhadkan jaisa bass, halki chord."""
+    n = int(total * SR)
+    out = np.zeros(n + SR)
+    rng = np.random.default_rng(seed % 1000)
+    hat = rng.uniform(-1, 1, int(0.04 * SR))
+    hat = (hat - lowpass(hat, 0.3)) * env(len(hat), decay=60)
+    bass = tone(np.linspace(70, 55, int(0.35 * SR)), 0.35, decay=9)
+    pad = sum(tone(f, 4.0, harm=(1, 0.3), decay=0.6) for f in (220.0, 261.6, 329.6)) * 0.12
+    k = 0
+    t = 0.0
+    while t < total:
+        i = int(t * SR)
+        out[i:i + len(hat)] += hat * (0.5 if k % 2 else 0.25)
+        if k % 4 == 0:
+            out[i:i + len(bass)] += bass * 0.8
+        if k % 16 == 0:
+            out[i:i + len(pad)] += pad[: len(out) - i]
+        k += 1
+        t += 0.25
+    return out[:n]
 
 
 def pluck(f, dur, decay, rng):
@@ -3161,7 +3407,7 @@ def music(total, seed):
 EMO_VOICE = {
     "angry": (18, 12, 25), "funny": (12, 18, 10), "happy": (10, 15, 10), "excited": (20, 22, 20),
     "sad": (-18, -18, -10), "scared": (24, 28, 5), "sneaky": (-8, -6, -35), "shock": (15, 25, 20),
-    "lazy": (-22, -12, -15), "proud": (0, -6, 15), "sarcastic": (-5, 4, 0),
+    "lazy": (-22, -12, -15), "proud": (0, -6, 15), "sarcastic": (-5, 4, 0), "news": (32, -4, 25),
 }
 EMO_GUESS = {
     "scold": "angry", "angry": "angry", "throw_item": "angry", "chase": "angry", "sad": "sad", "scared": "scared",
@@ -3196,6 +3442,8 @@ def _edge_wav(text, who, emo=None):
     import edge_tts
     voice, pitch = VOICES.get(STYLE["chars"][who].get("voice", "m"), VOICES["m"])
     r_, p_, v_ = EMO_VOICE.get(emo, (12, 0, 5))
+    if STYLE.get("news"):                         # news: sab tez bolte hain (TV jaisa)
+        r_ = max(r_, 0) + 15
     p = f"{pitch + 20 + p_:+d}Hz"
     rate, vol = f"{r_:+d}%", f"{v_:+d}%"
     mp3 = CACHE / f"{hashlib.md5((text + voice + p + rate + vol).encode()).hexdigest()[:12]}.mp3"
@@ -3207,7 +3455,9 @@ def _edge_wav(text, who, emo=None):
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3), "-ac", "1", "-ar", str(SR), str(wav)],
                        check=True)
     with wave.open(str(wav)) as w:
-        return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+        a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+    nz = np.nonzero(np.abs(a) > 0.012)[0]                 # aage-peeche ki chuppi kaato (timing tight)
+    return a[max(0, nz[0] - int(0.04 * SR)): nz[-1] + int(0.12 * SR)] if len(nz) else a
 
 
 def build_audio(step_events, path):
@@ -3227,14 +3477,18 @@ def build_audio(step_events, path):
         vol[ia:ib] = 0
         vol[ib:ib + ramp] = np.linspace(0, 1, len(vol[ib:ib + ramp]))
     vol[-int(0.8 * SR):] *= np.linspace(1, 0, int(0.8 * SR))
-    mix[:n] += music(DUR, STYLE["seed"]) * 0.16 * vol
+    if STYLE.get("news"):
+        mix[:n] += news_bed(DUR, STYLE["seed"]) * 0.11 * vol
+    else:
+        mix[:n] += music(DUR, STYLE["seed"]) * 0.16 * vol
     for t, name, g in SFX:
         put(sfx(name), t, g)
     for t, kind in step_events:
         put(sfx(kind), t, 0.3)
     for t, text, who, emo in VOICE:
         try:
-            put(tts_wav(text, who, emo), t, 1.15 if emo in ("angry", "shock", "excited") else 1.0)
+            g = 1.15 if emo in ("angry", "shock", "excited") else 1.0
+            put(tts_wav(text, who, emo), t, g * (1.35 if STYLE.get("news") else 1.0))
         except Exception as e:  # noqa: BLE001
             print(f"   ⚠️  voice '{text}' nahi bani: {e}")
     mix = mix[:n]

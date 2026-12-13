@@ -47,13 +47,38 @@ def pick_mode(seed):
         except ValueError:
             return float(d)
     r = random.Random(seed)
+    if r.random() < num("NEWS_MIX", "0.33"):                # Bakwaas Bulletin (comedy news) ~ har teesri video
+        return "news"
     if r.random() < num("TREND_MIX", "0.25"):
         return "trend"
     return "fact" if r.random() < num("STORY_MIX", "0.5") else "comedy"
 
 
-def get_story(recent_titles, used_keys, seed):
+def get_news(used_keys, seed, lib):
+    """Bakwaas Bulletin: AI se 3 nayi khabrein (purane jokes se alag), na mile toh backup bulletin."""
+    import news as N
+    _, old = N.load_jokes(lib) if lib is not None else (None, [])
+    print(f"📺 Mode: Bakwaas Bulletin (pichhle {len(old)} jokes se alag)")
+    for key, base in story_ai.providers():
+        try:
+            model = story_ai.pick_model(key)
+            print(f"🤖 AI ({model}) se khabrein...")
+            raw = N.make_news(key, model, old, seed)
+            st = N.to_story(raw)
+            if title_key(st.get("title", "")) in used_keys:
+                st["title"] = st["title"].replace("#shorts", "").strip() + " 😂 #shorts"
+            for it in raw["items"]:
+                print(f"   🗞️  {it['headline']}  ->  {it['person_line']}")
+            return st, f"news:{model}"
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠️  news fail: {str(e)[:160]}")
+    return N.to_story(N.FALLBACK), "news:fallback"
+
+
+def get_story(recent_titles, used_keys, seed, lib=None):
     mode = pick_mode(seed)
+    if mode == "news":
+        return get_news(used_keys, seed, lib)
     trends = []
     if mode == "trend":
         import trends as TR
@@ -102,6 +127,7 @@ def get_story(recent_titles, used_keys, seed):
 DEF_HASH = ["#shorts", "#stickman", "#comedy", "#funny", "#hindicomedy", "#desicomedy", "#relatable", "#viral",
             "#trending", "#ytshorts", "#funnyshorts", "#animation"]
 FACT_HASH = ["#facts", "#amazingfacts", "#hindifacts", "#didyouknow", "#knowledge"]
+NEWS_HASH = ["#bakwaasbulletin", "#comedynews", "#funnynews", "#breakingnews", "#hindinews"]
 
 
 def build_meta(story, title):
@@ -111,19 +137,22 @@ def build_meta(story, title):
     story_tags = story.get("tags") if isinstance(story.get("tags"), list) else []
     hashes = re.findall(r"#[\w\u0900-\u097F]+", raw)
     is_fact = any(isinstance(b, dict) and b.get("action") == "fact" for b in story.get("beats", []))
+    is_news = bool(story.get("news"))
     for t in story_tags[:10]:
         h = "#" + re.sub(r"\s+", "", str(t))
         if len(h) > 2:
             hashes.append(h)
-    hashes += (FACT_HASH if is_fact else []) + DEF_HASH
+    hashes += (FACT_HASH if is_fact else []) + (NEWS_HASH if is_news else []) + DEF_HASH
     seen, uniq = set(), []
     for h in hashes:
         if h.lower() not in seen:
             seen.add(h.lower())
             uniq.append(h)
-    cta = ("🤯 ऐसे ही मज़ेदार facts के लिए Follow करो!" if is_fact else
+    cta = ("📺 रोज़ की बकवास खबरों के लिए Follow करो — खबर कम, बकवास ज़्यादा!" if is_news else
+           "🤯 ऐसे ही मज़ेदार facts के लिए Follow करो!" if is_fact else
            "😂 ऐसी ही रोज़ की मज़ेदार कहानियों के लिए Follow करो!")
-    desc = (f"{teaser}\n\n{cta}\n💬 कमेंट में बताओ — आपके साथ भी ऐसा हुआ है?\n\n"
+    ask = "कौनसी खबर सबसे फनी — 1, 2 या 3?" if is_news else "आपके साथ भी ऐसा हुआ है?"
+    desc = (f"{teaser}\n\n{cta}\n💬 कमेंट में बताओ — {ask}\n\n"
             f"{' '.join(uniq[:22])}")[:4800]                      # OpenMoji credit video ke andar hai
     tags = [str(t).strip() for t in story_tags if str(t).strip()][:25]
     return desc, tags
@@ -195,7 +224,7 @@ def main():
     if args.story:
         story, src = json.loads(Path(args.story).read_text()), "file"
     else:
-        story, src = get_story(recent, used, seed)
+        story, src = get_story(recent, used, seed, lib)
     title = unique_title(story.get("title"), used, vid_id)
     desc, tags = build_meta(story, title)
     print(f"🎬 {vid_id} ({src}): {title}")
@@ -208,6 +237,12 @@ def main():
         print("✅ Local video:", mp4)
         return
     upload_to_drive(lib, mp4, vid_id, title, desc, duration, tags)
+    if story.get("news") and story.get("news_items"):
+        try:
+            import news as N
+            N.save_jokes(lib, vid_id, story["news_items"])          # agli baar ye jokes repeat nahi honge
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠️  jokes save nahi hue: {e}")
     print("✅ Ho gaya")
 
 

@@ -20,6 +20,7 @@ EMOTION = {
     "excited": ("a very excited, happy", "fast"), "sad": ("a sad", "slow"), "scared": ("a fearful, nervous", "fast"),
     "sneaky": ("a soft, whispering", "slow"), "shock": ("a surprised, shocked", "fast"), "lazy": ("a sleepy, tired", "slow"),
     "proud": ("a confident", "moderate"), "sarcastic": ("a mocking, sarcastic", "moderate"),
+    "news": ("a loud, formal, dramatic, authoritative TV news-anchor", "very fast"),
     None: ("an expressive, conversational", "moderate"),
 }
 
