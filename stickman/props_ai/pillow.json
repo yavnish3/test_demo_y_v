@@ -2,337 +2,594 @@
  "name": "pillow",
  "shapes": [
   {
-   "type": "polygon",
-   "points": [
-    [
-     12,
-     32
-    ],
-    [
-     88,
-     32
-    ],
-    [
-     92,
-     68
-    ],
-    [
-     8,
-     68
-    ]
-   ],
-   "fill": "#d8c8b8"
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 78,
+   "rx": 30,
+   "ry": 5,
+   "fill": "#D0C8BC"
   },
   {
    "type": "polygon",
    "points": [
     [
-     14,
-     34
+     23,
+     27.5
     ],
     [
-     86,
-     34
-    ],
-    [
-     89,
-     66
-    ],
-    [
-     11,
-     66
-    ]
-   ],
-   "fill": "#e8d8c8"
-  },
-  {
-   "type": "polygon",
-   "points": [
-    [
-     16,
-     36
-    ],
-    [
-     84,
-     36
-    ],
-    [
-     87,
-     64
-    ],
-    [
-     13,
-     64
-    ]
-   ],
-   "fill": "#f0e0d0"
-  },
-  {
-   "type": "polygon",
-   "points": [
-    [
-     18,
-     38
-    ],
-    [
-     82,
-     38
+     77,
+     27.5
     ],
     [
      85,
-     62
+     35.5
+    ],
+    [
+     85,
+     64.5
+    ],
+    [
+     77,
+     72.5
+    ],
+    [
+     23,
+     72.5
     ],
     [
      15,
-     62
+     64.5
+    ],
+    [
+     15,
+     35.5
     ]
    ],
-   "fill": "#f8f0e8"
-  },
-  {
-   "type": "ellipse",
-   "cx": 50,
-   "cy": 38,
-   "rx": 32,
-   "ry": 4,
-   "fill": "#fff8f0"
-  },
-  {
-   "type": "ellipse",
-   "cx": 50,
-   "cy": 62,
-   "rx": 30,
-   "ry": 3,
-   "fill": "#e8d8c8"
+   "fill": "#F2EADA"
   },
   {
    "type": "polygon",
    "points": [
     [
-     18,
+     50,
+     40
+    ],
+    [
+     85,
+     35.5
+    ],
+    [
+     85,
+     64.5
+    ],
+    [
+     50,
+     72.5
+    ]
+   ],
+   "fill": "#E0D4C0"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     40
+    ],
+    [
+     15,
+     35.5
+    ],
+    [
+     15,
+     64.5
+    ],
+    [
+     50,
+     60
+    ]
+   ],
+   "fill": "#FCF8F0"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     23,
+     27.5
+    ],
+    [
+     77,
+     27.5
+    ],
+    [
+     75,
+     30.5
+    ],
+    [
+     25,
+     30.5
+    ]
+   ],
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     15,
+     35.5
+    ],
+    [
+     15,
+     64.5
+    ],
+    [
+     18.5,
+     62
+    ],
+    [
+     18.5,
+     38
+    ]
+   ],
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "circle",
+   "cx": 20,
+   "cy": 31,
+   "r": 2.5,
+   "fill": "#D8CCB8"
+  },
+  {
+   "type": "circle",
+   "cx": 80,
+   "cy": 31,
+   "r": 2.5,
+   "fill": "#D8CCB8"
+  },
+  {
+   "type": "circle",
+   "cx": 20,
+   "cy": 69,
+   "r": 2.5,
+   "fill": "#D8CCB8"
+  },
+  {
+   "type": "circle",
+   "cx": 80,
+   "cy": 69,
+   "r": 2.5,
+   "fill": "#D8CCB8"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     26,
+     31
+    ],
+    [
+     34,
+     31
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     38,
+     31
+    ],
+    [
+     46,
+     31
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     54,
+     31
+    ],
+    [
+     62,
+     31
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     66,
+     31
+    ],
+    [
+     74,
+     31
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     81,
      38
     ],
     [
-     30,
-     38
+     81,
+     46
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     81,
+     50
     ],
+    [
+     81,
+     58
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     81,
+     62
+    ],
+    [
+     81,
+     66
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     74,
+     69
+    ],
+    [
+     66,
+     69
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     62,
+     69
+    ],
+    [
+     54,
+     69
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     46,
+     69
+    ],
+    [
+     38,
+     69
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     34,
+     69
+    ],
+    [
+     26,
+     69
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     19,
+     62
+    ],
+    [
+     19,
+     58
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     19,
+     50
+    ],
+    [
+     19,
+     46
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     19,
+     42
+    ],
+    [
+     19,
+     38
+    ]
+   ],
+   "color": "#B8AC98",
+   "width": 1.2
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     42
+    ],
+    [
+     70,
+     42
+    ]
+   ],
+   "color": "#E8DFD0",
+   "width": 0.8
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     28,
+     50
+    ],
+    [
+     72,
+     50
+    ]
+   ],
+   "color": "#E8DFD0",
+   "width": 0.8
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     58
+    ],
+    [
+     70,
+     58
+    ]
+   ],
+   "color": "#E8DFD0",
+   "width": 0.8
+  },
+  {
+   "type": "line",
+   "points": [
     [
      28,
      62
     ],
     [
-     16,
+     68,
      62
     ]
    ],
-   "fill": "#e0d0c0"
+   "color": "#E8DFD0",
+   "width": 0.8
   },
   {
-   "type": "polygon",
-   "points": [
-    [
-     70,
-     38
-    ],
-    [
-     82,
-     38
-    ],
-    [
-     84,
-     62
-    ],
-    [
-     72,
-     62
-    ]
-   ],
-   "fill": "#e0d0c0"
+   "type": "rect",
+   "x": 60,
+   "y": 55,
+   "w": 14,
+   "h": 7,
+   "fill": "#E8DCC8"
   },
   {
    "type": "line",
    "points": [
     [
-     25,
-     42
+     67,
+     55
     ],
     [
-     25,
-     58
+     67,
+     50
     ]
    ],
-   "color": "#c8b8a8",
+   "color": "#8B7D6B",
    "width": 1
   },
   {
    "type": "line",
    "points": [
     [
-     35,
-     41
+     67,
+     50
     ],
     [
-     35,
-     59
+     60,
+     48
     ]
    ],
-   "color": "#c8b8a8",
+   "color": "#8B7D6B",
    "width": 1
   },
   {
    "type": "line",
    "points": [
     [
-     45,
-     40
+     23,
+     27.5
     ],
     [
-     45,
-     60
+     77,
+     27.5
     ]
    ],
-   "color": "#c8b8a8",
-   "width": 1
+   "color": "#9D8F7A",
+   "width": 1.5
   },
   {
    "type": "line",
    "points": [
     [
-     55,
-     40
+     77,
+     27.5
     ],
     [
-     55,
-     60
+     85,
+     35.5
     ]
    ],
-   "color": "#c8b8a8",
-   "width": 1
+   "color": "#9D8F7A",
+   "width": 1.5
   },
   {
    "type": "line",
    "points": [
     [
-     65,
-     41
+     85,
+     35.5
     ],
     [
-     65,
-     59
+     85,
+     64.5
     ]
    ],
-   "color": "#c8b8a8",
-   "width": 1
+   "color": "#9D8F7A",
+   "width": 1.5
   },
   {
    "type": "line",
    "points": [
     [
-     75,
-     42
+     85,
+     64.5
     ],
     [
-     75,
-     58
+     77,
+     72.5
     ]
    ],
-   "color": "#c8b8a8",
-   "width": 1
+   "color": "#9D8F7A",
+   "width": 1.5
   },
   {
-   "type": "circle",
-   "cx": 50,
-   "cy": 50,
-   "r": 5,
-   "fill": "#c8b8a8"
-  },
-  {
-   "type": "circle",
-   "cx": 50,
-   "cy": 50,
-   "r": 3,
-   "fill": "#a89888"
-  },
-  {
-   "type": "circle",
-   "cx": 48,
-   "cy": 48,
-   "r": 1,
-   "fill": "#fff8f0"
-  },
-  {
-   "type": "circle",
-   "cx": 30,
-   "cy": 48,
-   "r": 3,
-   "fill": "#c8b8a8"
-  },
-  {
-   "type": "circle",
-   "cx": 30,
-   "cy": 48,
-   "r": 1.5,
-   "fill": "#a89888"
-  },
-  {
-   "type": "circle",
-   "cx": 28.5,
-   "cy": 46.5,
-   "r": 0.5,
-   "fill": "#fff8f0"
-  },
-  {
-   "type": "circle",
-   "cx": 70,
-   "cy": 48,
-   "r": 3,
-   "fill": "#c8b8a8"
-  },
-  {
-   "type": "circle",
-   "cx": 70,
-   "cy": 48,
-   "r": 1.5,
-   "fill": "#a89888"
-  },
-  {
-   "type": "circle",
-   "cx": 68.5,
-   "cy": 46.5,
-   "r": 0.5,
-   "fill": "#fff8f0"
-  },
-  {
-   "type": "ellipse",
-   "cx": 50,
-   "cy": 44,
-   "rx": 18,
-   "ry": 8,
-   "fill": "rgba(255,248,240,0.3)"
-  },
-  {
-   "type": "polygon",
+   "type": "line",
    "points": [
     [
-     12,
-     32
+     77,
+     72.5
     ],
     [
-     88,
-     32
-    ],
-    [
-     92,
-     68
-    ],
-    [
-     8,
-     68
+     23,
+     72.5
     ]
    ],
-   "fill": "none",
-   "stroke": "#887868",
-   "strokeWidth": 1.5
+   "color": "#9D8F7A",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     23,
+     72.5
+    ],
+    [
+     15,
+     64.5
+    ]
+   ],
+   "color": "#9D8F7A",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     15,
+     64.5
+    ],
+    [
+     15,
+     35.5
+    ]
+   ],
+   "color": "#9D8F7A",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     15,
+     35.5
+    ],
+    [
+     23,
+     27.5
+    ]
+   ],
+   "color": "#9D8F7A",
+   "width": 1.5
   }
  ]
 }
