@@ -27,6 +27,11 @@ MODES = {
     "fill": "balls pour in from the top and pile up until the container overflows -> BLAST",
     "shrink": "the arena shrinks a little on every wall hit until it is tiny -> BLAST",
     "merge": "many small bubbles merge on contact into bigger ones until only ONE giant remains",
+    "rings": "a ball is trapped inside 5-10 nested rotating rings with gaps; each ring it escapes SHATTERS",
+    "battle": "2-4 colour balls with HP bars fight; every clash deals damage; the last ball alive WINS",
+    "split": "one big ball splits into two smaller balls on every wall hit until there are dozens -> BLAST",
+    "blackhole": "a black hole in the middle swallows the falling balls and grows with every ball it eats",
+    "paint": "bouncing balls paint the floor of the arena with colour until it is fully covered -> BLAST",
 }
 SHAPES = {"circle": 0, "triangle": 3, "square": 4, "pentagon": 5, "hexagon": 6, "octagon": 8}
 OBJECTS = ["ball", "marble", "coin", "jelly", "square", "star", "ring", "face"]
@@ -64,6 +69,11 @@ HOOKS = {
     "fill": ["Will it overflow?", "How many balls fit in here?", "Watch it fill up..."],
     "shrink": ["The box shrinks with every bounce", "Every hit makes it smaller...", "How small can it get?"],
     "merge": ["They merge until only ONE is left", "Bubbles merge into one giant", "Watch them become one..."],
+    "rings": ["Can it escape all {n} rings?", "Ring by ring... can it break out?", "{n} rings. One ball. Can it escape?"],
+    "battle": ["{a} vs {b}: who survives?", "Last ball standing wins. Pick one!", "Which ball wins the fight?"],
+    "split": ["It splits on every bounce", "1 ball becomes {n}... watch", "Every hit splits it in two"],
+    "blackhole": ["The black hole eats everything", "How big can the black hole get?", "It grows with every ball it eats"],
+    "paint": ["Can it paint the whole arena?", "Every bounce paints the floor", "How long to cover it all?"],
 }
 
 
@@ -74,12 +84,12 @@ def normalize(r, rng):
     pick = lambda xs: xs[int(rng.integers(len(xs)))]  # noqa: E731
     mode = r.get("mode") if r.get("mode") in MODES else pick(list(MODES))
     shape = r.get("arena") if r.get("arena") in SHAPES else pick(list(SHAPES))
-    if mode == "escape":
+    if mode in ("escape", "rings"):
         shape = "circle"
     obj = r.get("objects") if r.get("objects") in OBJECTS else pick(OBJECTS)
     if mode == "merge" and obj in ("square", "star"):
         obj = "jelly"
-    if mode == "race" and obj in ("ring", "star", "square"):
+    if mode in ("race", "battle", "rings", "paint", "blackhole") and obj in ("ring", "star", "square"):
         obj = "marble"
     pal = r.get("palette") if r.get("palette") in PALETTES else pick(list(PALETTES))
     bg = r.get("background") if r.get("background") in BACKGROUNDS else pick(BACKGROUNDS)
@@ -88,15 +98,17 @@ def normalize(r, rng):
     spin = max(-1.2, min(1.2, spin))
     if mode == "escape":
         spin = math.copysign(max(1.0, abs(spin) if spin else 1.4), spin or 1.0)
+    if mode in ("paint", "rings"):
+        spin = 0.0                                   # paint: farsh ghoome nahi; rings: har ring khud ghoomti hai
     grav = r.get("gravity")
     grav = bool(grav) if isinstance(grav, bool) else bool(rng.random() < 0.4)
-    if mode == "fill":
+    if mode in ("fill", "rings"):
         grav = True
-    if mode in ("convert", "merge", "race"):
+    if mode in ("convert", "merge", "race", "battle", "blackhole"):
         grav = False
     teams = r.get("teams")
     teams = int(teams) if isinstance(teams, (int, float)) else int(rng.choice([2, 2, 3, 4]))
-    teams = max(2, min(4, teams)) if mode == "race" else 2
+    teams = max(2, min(4, teams)) if mode in ("race", "battle") else 2
     finale = r.get("finale_at")
     finale = float(finale) if isinstance(finale, (int, float)) else float(rng.uniform(16, 22))
     finale = max(14.0, min(24.0, finale))
@@ -111,7 +123,10 @@ def normalize(r, rng):
         tids = [int(x) for x in rng.permutation(len(TEAMS))[:out["teams"]]]
     out["team_ids"] = [int(x) for x in tids[:out["teams"]]]
     tgt = r.get("target")
-    out["target"] = int(tgt) if isinstance(tgt, (int, float)) and 15 <= tgt <= 40 else int(rng.integers(22, 30))
+    lo, hi, dflt = {"rings": (5, 10, (6, 10)), "split": (32, 64, (32, 65))}.get(mode, (15, 40, (22, 30)))
+    out["target"] = int(tgt) if isinstance(tgt, (int, float)) and lo <= tgt <= hi else int(rng.integers(*dflt))
+    if mode == "split":
+        out["target"] = 64 if out["target"] > 48 else 32
     hook = str(r.get("hook") or "").strip()
     if not hook or len(hook) > 60:
         hook = pick(HOOKS[mode])
@@ -201,7 +216,7 @@ class Arena:
                 return q + [CX, CY]
         return np.array([CX, CY])
 
-    def draw(self, d, col, w=7, fill=None):
+    def draw(self, d, col, w=7, fill=None, dots=True):
         if self.n == 0:
             box = [CX - self.R, CY - self.R, CX + self.R, CY + self.R]
             if fill:
@@ -209,7 +224,7 @@ class Arena:
             if self.gap > 0:
                 a0 = math.degrees(self.ang + self.gap / 2)
                 d.arc(box, a0, a0 + 360 - math.degrees(self.gap), fill=col, width=w)
-                for sgn in (-1, 1):                                   # gap ke kinaare chamakte dot
+                for sgn in ((-1, 1) if dots else ()):                 # gap ke kinaare chamakte dot
                     a = self.ang + sgn * self.gap / 2
                     x, y = CX + math.cos(a) * self.R, CY + math.sin(a) * self.R
                     d.ellipse([x - 2 * w, y - 2 * w, x + 2 * w, y + 2 * w], fill=(255, 255, 255), outline=col, width=3)
@@ -354,7 +369,7 @@ def make(recipe):
              "arena": Arena(n, R, rc["spin"], gap), "R0": R, "prog": 0.0, "full_t": None, "blast": None,
              "p": np.zeros((0, 2)), "v": np.zeros((0, 2)), "r": np.zeros(0), "team": np.zeros(0, int), "col": [],
              "sq": np.zeros(0), "ang": np.zeros(0), "last": np.zeros((0, 2)), "segs": [], "count": 0, "out": [],
-             "score": [], "winner": None, "teams": [], "note": 0, "spawn_acc": 0.0}
+             "score": [], "winner": None, "teams": [], "note": 0, "spawn_acc": 0.0, "shards": []}
         s["bg"] = make_bg(rng, s["pal"], rc["background"])
         s["inner_fill"] = L.dark(s["pal"]["bg"][0], 0.6)
         A = s["arena"]
@@ -393,6 +408,48 @@ def make(recipe):
             s["Rmin"] = 170.0
             for k in range(int(rng.integers(4, 7))):
                 add_ball(s, A.inside_point(rng, 120), rot(np.array([sp, 0.0]), rng.uniform(0, 6.28)), 18.0, ball_col(s, k))
+        elif mode == "rings":
+            n = rc["target"]
+            s["rings"] = []
+            for k in range(n):
+                Rk = 130 + (440 - 130) * k / max(1, n - 1)
+                ring = Arena(0, Rk, (1.0 + 0.35 * (k % 3)) * (1 if k % 2 else -1), 0.75)
+                ring.ang = float(rng.uniform(0, 6.28))
+                s["rings"].append(ring)
+            s["ring_k"] = 0
+            add_ball(s, np.array([CX, CY]), rot(np.array([600.0, 0.0]), rng.uniform(0, 6.28)), 22.0, s["pal"]["light"])
+        elif mode == "battle":
+            tm = [TEAMS[i] for i in rc["team_ids"]]
+            s["teams"] = tm
+            s["hp"] = [100.0] * len(tm)
+            s["score"] = [100] * len(tm)
+            s["alive"] = list(range(len(tm)))
+            for k, (_, c) in enumerate(tm):
+                a = 2 * math.pi * k / len(tm)
+                add_ball(s, np.array([CX + math.cos(a) * 220, CY + math.sin(a) * 220]),
+                         rot(np.array([760.0, 0.0]), rng.uniform(0, 6.28)), 44.0, c, k)
+            s["cool"] = 0.0
+        elif mode == "split":
+            add_ball(s, A.inside_point(rng, 160), rot(np.array([620.0, 0.0]), rng.uniform(0, 6.28)),
+                     84.0 if rc["target"] == 64 else 72.0, ball_col(s, 0))
+        elif mode == "blackhole":
+            s["hole"] = 26.0
+            s["hole_max"] = A.apo * 0.78
+        elif mode == "paint":
+            s["canvas"] = Image.new("RGB", (W, H))
+            s["mask"] = Image.new("L", (W, H), 0)
+            s["cdraw"] = (ImageDraw.Draw(s["canvas"]), ImageDraw.Draw(s["mask"]))
+            yy, xx = np.mgrid[10:H:20, 10:W:20]
+            q = np.stack([xx - CX, yy - CY], -1).astype(float)
+            if A.n == 0:
+                inside = (q ** 2).sum(-1) < (A.R - 6) ** 2
+            else:
+                inside = np.all(q @ A.normals().T < A.apo - 6, -1)
+            s["cells"] = inside
+            s["painted"] = np.zeros_like(inside)
+            for k in range(int(rng.integers(1, 4))):
+                add_ball(s, A.inside_point(rng, 140), rot(np.array([780.0, 0.0]), rng.uniform(0, 6.28)), 22.0,
+                         ball_col(s, k), k)
         elif mode == "merge":
             for k in range(36):
                 add_ball(s, A.inside_point(rng, 50), rot(np.array([430.0, 0.0]), rng.uniform(0, 6.28)), 17.0, ball_col(s, k))
@@ -405,6 +462,8 @@ def make(recipe):
 
     def finale(s, t, ev):
         s["full_t"] = t
+        if s["mode"] == "blackhole":                      # black hole khud phatta hai
+            add_ball(s, np.array([CX, CY]), np.zeros(2), s["hole"], s["pal"]["accent"])
         rng = s["rng"]
         pos, cols, sz = [], [], []
         tot = float((s["r"] ** 2).sum()) or 1.0
@@ -449,8 +508,23 @@ def make(recipe):
                 convert_pairs(s, t, ev, *pre)
         if mode == "merge" and len(s["r"]) > 1:
             merge_step(s, t, ev)
-        e = 0.35 if mode == "fill" else 1.0
-        hit, pts, esc = A.collide(s["p"], s["v"], s["r"], e)
+        if mode == "battle" and len(s["r"]) > 1:
+            battle_step(s, t, ev)
+        for sh in s["shards"]:
+            sh[3] += 1300 * dt
+            sh[0] += sh[2] * dt
+            sh[1] += sh[3] * dt
+        if s["shards"]:
+            s["shards"] = [sh for sh in s["shards"] if sh[1] < H + 40][-900:]
+        e = 0.35 if mode == "fill" else (0.6 if mode == "blackhole" else 1.0)
+        if mode == "rings":
+            ring = s["rings"][s["ring_k"]]
+            ring.gap = min(2.3, ring.gap + dt * 0.7) if lagging(s, t) else (max(0.45, ring.gap - dt * 0.2) if not gate(s, t) else ring.gap)
+            for rg in s["rings"][s["ring_k"]:]:
+                rg.ang += rg.spin * dt
+            hit, pts, esc = ring.collide(s["p"], s["v"], s["r"], 1.0)
+        else:
+            hit, pts, esc = A.collide(s["p"], s["v"], s["r"], e)
         idx = np.nonzero(hit)[0]
         for i in idx:
             s["sq"][i] = 1.0
@@ -533,11 +607,89 @@ def make(recipe):
                 s["winner"] = int(np.argmax(cnt))
         elif mode == "merge":
             s["prog"] = (s["n0"] - len(s["r"])) / (s["n0"] - 1)
+        elif mode == "rings":
+            for i in idx[:2]:
+                note(s, ev, vol=0.35)
+            if esc.any():
+                ring = s["rings"][s["ring_k"]]
+                col = ball_col(s, s["ring_k"])
+                for a in np.linspace(0, 2 * np.pi, 70, endpoint=False):     # ring toot ke girti hai
+                    x, y = CX + math.cos(a) * ring.R, CY + math.sin(a) * ring.R
+                    sp = rng.uniform(80, 420)
+                    s["shards"].append([x, y, math.cos(a) * sp, math.sin(a) * sp - 200, col, float(rng.uniform(4, 9))])
+                s["ring_k"] += 1
+                s["count"] += 1
+                note(s, ev, vol=0.9, kind="pop")
+            s["prog"] = s["ring_k"] / len(s["rings"])
+            if s["ring_k"] >= len(s["rings"]):
+                s["ring_k"] = len(s["rings"]) - 1
+        elif mode == "battle":
+            for i in idx[:2]:
+                note(s, ev, vol=0.3)
+            dealt = sum(100 - max(0.0, h) for h in s["hp"])
+            s["prog"] = min(0.97, dealt / (100.0 * (len(s["teams"]) - 1) + 40))   # 100% sirf jab ek bache
+            if len(s["alive"]) == 1:
+                s["prog"] = 1.0
+                s["winner"] = s["alive"][0]
+        elif mode == "split":
+            for i in idx:
+                if len(s["r"]) < s["rc"]["target"] and gate(s, t) and s["r"][i] > 5:
+                    r2 = s["r"][i] / math.sqrt(2)
+                    v0 = s["v"][i].copy()
+                    s["r"][i] = r2
+                    s["v"][i] = rot(v0, 0.45)
+                    s["sq"][i] = 1.0
+                    add_ball(s, s["p"][i].copy(), rot(v0, -0.45), r2, ball_col(s, len(s["r"])))
+                    note(s, ev)
+            s["prog"] = (len(s["r"]) - 1) / (s["rc"]["target"] - 1)
+        elif mode == "blackhole":
+            rate = (16.0 if lagging(s, t) else 7.0) if gate(s, t) else 1.5
+            s["spawn_acc"] += dt * rate
+            while s["spawn_acc"] >= 1 and len(s["r"]) < 220:
+                s["spawn_acc"] -= 1
+                a = rng.uniform(0, 2 * np.pi)
+                pos = np.array([CX + math.cos(a) * A.apo * 0.85, CY + math.sin(a) * A.apo * 0.85])
+                add_ball(s, pos, np.array([-math.sin(a), math.cos(a)]) * rng.uniform(150, 260), 16.0,
+                         ball_col(s, int(rng.integers(0, 9))))
+            if len(s["r"]):
+                rel = np.array([CX, CY]) - s["p"]
+                dist = np.linalg.norm(rel, axis=1) + 1e-6
+                pull = 70000 * (s["hole"] / 26) ** 0.5 * (2.2 if lagging(s, t) else 1.0)
+                s["v"] += rel / dist[:, None] * (pull / np.maximum(dist, 60))[:, None] * dt
+                s["v"] *= (1 - 0.8 * dt)
+                eat = dist < s["hole"]
+                k = int(eat.sum())
+                if k:
+                    remove(s, ~eat)
+                    s["count"] += k
+                    s["hole"] = min(s["hole_max"], math.sqrt(s["hole"] ** 2 + k * (900 if lagging(s, t) else 560)))
+                    for _ in range(min(k, 2)):
+                        note(s, ev, vol=0.6, kind="pop")
+            s["prog"] = (s["hole"] - 26) / (s["hole_max"] - 26)
+        elif mode == "paint":
+            bw = 58 if lagging(s, t) else (16 if not gate(s, t) else 30)
+            cd, md = s["cdraw"]
+            for k, (x, y) in enumerate(s["p"]):
+                c = L.hsv((t * 0.07 + k / max(1, len(s["r"]))) % 1, 0.75, 1.0)
+                s["col"][k] = c
+                cd.ellipse([x - bw, y - bw, x + bw, y + bw], fill=L.dark(c, 0.8))
+                md.ellipse([x - bw, y - bw, x + bw, y + bw], fill=255)
+                gx0, gx1 = max(0, int((x - bw) // 20)), min(s["cells"].shape[1], int((x + bw) // 20) + 1)
+                gy0, gy1 = max(0, int((y - bw) // 20)), min(s["cells"].shape[0], int((y + bw) // 20) + 1)
+                if gx1 > gx0 and gy1 > gy0:
+                    yy, xx = np.mgrid[gy0:gy1, gx0:gx1]
+                    near = (xx * 20 + 10 - x) ** 2 + (yy * 20 + 10 - y) ** 2 < bw * bw
+                    s["painted"][gy0:gy1, gx0:gx1] |= near
+            for i in idx[:2]:
+                note(s, ev, vol=0.5)
+            cov = (s["painted"] & s["cells"]).sum() / max(1, s["cells"].sum())
+            s["count"] = int(cov * 100)
+            s["prog"] = cov / 0.9
         if mode == "race":
             keep_speed(s, 880, 880)
         elif rc["gravity"] and mode != "fill":
             keep_speed(s, 520, 1500)                              # gravity mein bhi uchhal kabhi khatam na ho
-        elif mode != "fill":
+        elif mode not in ("fill", "blackhole"):
             keep_speed(s, 380, 950)
         if mode in ("convert", "merge"):
             for i in idx[:2]:
@@ -548,6 +700,8 @@ def make(recipe):
                 s["winner"] = int(np.argmax(s["score"]))
             if mode == "convert" and s["winner"] is None:
                 s["winner"] = int(np.argmax(np.bincount(s["team"], minlength=2)))
+            if mode == "battle" and s["winner"] is None:
+                s["winner"] = int(np.argmax(s["hp"]))
             finale(s, t, ev)
         return ev
 
@@ -574,6 +728,51 @@ def make(recipe):
             s["sq"][loser] = 1.0
             s["cool"][i] = s["cool"][j] = t + 0.35
             note(s, ev, vol=0.6)
+
+    def battle_step(s, t, ev):
+        """Aapas mein khinchaav (ladai), takkar pe dono ka HP ghatta hai; 0 pe ball phat jaati hai."""
+        p, r = s["p"], s["r"]
+        n = len(r)
+        for i in range(n):                                     # sabse paas wale dushman ki taraf
+            d = p - p[i]
+            dist = np.linalg.norm(d, axis=1)
+            dist[i] = 1e9
+            j = int(np.argmin(dist))
+            s["v"][i] += d[j] / (dist[j] + 1e-6) * (520 if (lagging(s, t) or t > s["T"]) else 260) / 120
+        dif = p[:, None] - p[None]
+        dd = np.sqrt((dif ** 2).sum(-1))
+        iu = np.triu_indices(n, 1)
+        m = dd[iu] < (r[:, None] + r[None])[iu]
+        if m.any() and t > s["cool"]:
+            s["cool"] = t + 0.25
+            rng = s["rng"]
+            for i, j in zip(iu[0][m], iu[1][m]):
+                base = (22.0 if lagging(s, t) else 12.0) * (1.0 if gate(s, t) else 0.35)
+                if t > s["T"]:                                  # tay samay ke baad: aakhri ladai tez
+                    base = 32.0
+                si, sj = np.linalg.norm(s["v"][i]), np.linalg.norm(s["v"][j])
+                pre = list(s["hp"])
+                for a, b, sa, sb in ((i, j, si, sj), (j, i, sj, si)):
+                    ta = int(s["team"][a])
+                    dmg = base * (0.6 + 0.8 * sb / (sa + sb + 1e-6)) * rng.uniform(0.7, 1.3)
+                    s["hp"][ta] = max(0.0, s["hp"][ta] - dmg)
+                    s["sq"][a] = 1.0
+                if all(s["hp"][int(tm)] <= 0 for tm in s["team"]):     # dono saath na marein: zyada HP wala bache
+                    best = max((int(tm) for tm in s["team"]), key=lambda k: pre[k])
+                    s["hp"][best] = 3.0
+                note(s, ev, vol=0.8, kind="hit")
+        L.collide_balls(s["p"], s["v"], s["r"], e=1.0)
+        s["score"] = [int(round(h)) for h in s["hp"]]
+        dead = np.array([s["hp"][int(tm)] <= 0 for tm in s["team"]])
+        if dead.any() and len(r) - dead.sum() >= 1:
+            for i in np.nonzero(dead)[0]:
+                x, y = s["p"][i]
+                for a in np.linspace(0, 2 * np.pi, 60, endpoint=False):
+                    sp = s["rng"].uniform(150, 700)
+                    s["shards"].append([x, y, math.cos(a) * sp, math.sin(a) * sp - 250, s["col"][i], 7.0])
+                note(s, ev, vol=1.0, kind="pop")
+            s["alive"] = [int(tm) for tm, d in zip(s["team"], dead) if not d]
+            remove(s, ~dead)
 
     def merge_step(s, t, ev):
         p, r = s["p"], s["r"]
@@ -607,8 +806,25 @@ def make(recipe):
     def draw(s, img, d, t):
         img.paste(s["bg"])
         pal, A, rc = s["pal"], s["arena"], s["rc"]
-        if s["blast"] is None:
+        if s["mode"] == "paint":
+            if s["blast"] is None:
+                A.draw(d, pal["accent"], 7, fill=s["inner_fill"])
+            img.paste(s["canvas"], (0, 0), s["mask"])
+            if s["blast"] is None:
+                A.draw(d, pal["accent"], 7)
+        if s["mode"] == "rings" and s["blast"] is None:
+            for k in range(s["ring_k"], len(s["rings"])):
+                s["rings"][k].draw(d, ball_col(s, k), 8 if k == s["ring_k"] else 6, dots=False)
+        if s["mode"] == "blackhole" and s["blast"] is None:
             A.draw(d, pal["accent"], 7, fill=s["inner_fill"])
+            hr = s["hole"]
+            for j in range(5, 0, -1):
+                rr = hr + j * 9
+                d.ellipse([CX - rr, CY - rr, CX + rr, CY + rr], fill=L.dark(pal["accent"], 0.12 + 0.1 * (5 - j)))
+            d.ellipse([CX - hr, CY - hr, CX + hr, CY + hr], fill=(0, 0, 0), outline=(255, 255, 255), width=3)
+        if s["blast"] is None:
+            if s["mode"] not in ("paint", "rings", "blackhole"):
+                A.draw(d, pal["accent"], 7, fill=s["inner_fill"])
             for x0, y0, x1, y1, c in s["segs"]:
                 d.line([(x0, y0), (x1, y1)], fill=L.dark(c, 0.75), width=2)
             for o in s["out"]:
@@ -617,13 +833,15 @@ def make(recipe):
                 draw_obj(d, rc["objects"], x, y, r, c, a, q)
         else:
             L.draw_blast(d, s, squares=rc["objects"] in ("square", "pixel"))
+        for x, y, _, _, c, z in s["shards"]:                 # tooti ring / phati ball ke tukde
+            d.ellipse([x - z, y - z, x + z, y + z], fill=c)
         hud_draw(s, d, t)
 
     def hud_draw(s, d, t):
         pal, mode = s["pal"], s["mode"]
-        if mode in ("race", "convert"):
+        if mode in ("race", "convert", "battle"):
             teams = s["teams"]
-            tot = s["target"] if mode == "race" else 36
+            tot = {"race": s.get("target", 1), "convert": 36, "battle": 100}[mode]
             y0 = 340 if len(teams) > 2 else 372
             for k, (name, c) in enumerate(teams):
                 y = y0 + k * 52
@@ -643,10 +861,13 @@ def make(recipe):
             return
         label = {"duplicate": f"{len(s['r'])} balls", "escape": f"{len(s['r'])} inside  |  {s['count']} escaped",
                  "fill": f"{len(s['r'])} / {s.get('target', 0)}", "merge": f"{len(s['r'])} left",
-                 "shrink": f"size {int(s['arena'].R / s['R0'] * 100)}%", "grow": f"{s['count']} bounces"}.get(mode)
+                 "shrink": f"size {int(s['arena'].R / s['R0'] * 100)}%", "grow": f"{s['count']} bounces",
+                 "rings": f"{s.get('count', 0)} / {len(s.get('rings', []))} rings", "split": f"{len(s['r'])} balls",
+                 "blackhole": f"{s['count']} eaten", "paint": f"{s['count']}% painted"}.get(mode)
         if s["blast"] is not None:
             label = {"duplicate": f"{len(s['r'])} balls!", "fill": "OVERFLOW!", "merge": "ONE!", "escape": "FULL!",
-                     "shrink": "BOOM!", "grow": "FULL!"}.get(mode, label)
+                     "shrink": "BOOM!", "grow": "FULL!", "rings": "ESCAPED!", "split": f"{len(s['r'])} balls!",
+                     "blackhole": "BOOM!", "paint": "100% painted!"}.get(mode, label)
         L.hud(d, s["prog"], pal["accent"], pal["light"], label)
 
     def done(s, t):

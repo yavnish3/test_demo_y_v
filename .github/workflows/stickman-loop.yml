@@ -35,8 +35,10 @@ jobs:
       - name: Stickman tools
         if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0 > /dev/null
+          for i in 1 2 3; do                       # network ki ek-baar ki gadbad se loop na ruke
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0 > /dev/null && break
+            echo "apt retry $i"; sleep 20
+          done
           pip install -r stickman/requirements.txt
           python -c "from PIL import features; assert features.check('raqm'), 'raqm missing (Hindi text)'"
 
@@ -120,7 +122,7 @@ jobs:
 
   next:
     needs: make
-    if: always() && needs.make.outputs.go != '' && needs.make.outputs.go != '0'
+    if: always() && needs.make.outputs.go != '0'   # fail ho tab bhi loop chalta rahe; sirf STOP/khatam pe '0'
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:

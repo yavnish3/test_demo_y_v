@@ -65,7 +65,7 @@ jobs:
   next:
     needs: upload
     # ek video fail bhi ho toh loop chalta rahe; par script crash ho (remaining khaali) ya sab ho gaye (0) toh ruk jaye
-    if: always() && needs.upload.outputs.remaining != '' && needs.upload.outputs.remaining != '0'
+    if: always() && needs.upload.outputs.remaining != '0'   # fail ho tab bhi loop chalta rahe; sirf STOP/khatam pe '0'
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:

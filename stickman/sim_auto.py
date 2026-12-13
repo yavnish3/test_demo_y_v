@@ -387,14 +387,14 @@ you only choose the RECIPE and write the packaging. Make it different from the r
 RULE for this video (fixed): "{forced}" — {K.MODES[forced]}
 
 Options:
-- arena: {list(K.SHAPES)}   ("escape" always uses circle)
+- arena: {list(K.SHAPES)}   ("escape" and "rings" always use circle)
 - objects: {K.OBJECTS}
 - palette: {list(K.PALETTES)}
 - background: {K.BACKGROUNDS}
 - spin: arena rotation, -1.2..1.2 rad/s (0 = still)
 - gravity: true/false
-- teams (race only): 2-4;  team_ids: indexes into {[n for n, _ in K.TEAMS]}
-- target (race only): 15-40 hits to win
+- teams (race/battle): 2-4;  team_ids: indexes into {[n for n, _ in K.TEAMS]}
+- target: race = 15-40 hits to win; rings = 5-10 rings; split = 32 or 64 balls
 - lines: true/false (race/grow: draw a line between wall hits = string art)
 
 Recent recipes (avoid repeating the same combo):
@@ -409,7 +409,7 @@ The hook and title MUST describe what really happens in this rule (exactly: {K.M
 something that does not happen (e.g. in "escape" the ring FILLS UP, it never empties).
 The "hook" is shown big at the top for the whole video: max 45 characters, English, a QUESTION or a challenge that
 makes viewers predict and comment (e.g. "Which color wins? Pick one now!", "Will it overflow?").
-For race/convert you can use {{a}} and {{b}} for the first two team names and {{n}} for the target.
+For race/convert/battle you can use {{a}} and {{b}} for the first two team names; {{n}} = target (race hits, rings count, split balls).
 
 Reply with ONE json block only:
 ```json
@@ -469,7 +469,10 @@ def kit_step(recent, viral=()):
     extra = {"race": ["which color wins", "color race", "ball race"], "convert": ["color battle", "team battle"],
              "escape": ["ball escape", "escape the circle"], "duplicate": ["balls multiply", "every bounce"],
              "grow": ["growing ball", "every bounce grows"], "fill": ["will it overflow", "marble fill"],
-             "shrink": ["shrinking box"], "merge": ["bubbles merge", "merge simulation"]}[forced]
+             "shrink": ["shrinking box"], "merge": ["bubbles merge", "merge simulation"],
+             "rings": ["escape the rings", "ball escape", "ring escape"], "battle": ["ball battle", "last one standing"],
+             "split": ["ball splits", "every bounce splits"], "blackhole": ["black hole", "black hole simulation"],
+             "paint": ["paint simulation", "paint the circle"]}.get(forced, [])
     tags = list(dict.fromkeys(tags + extra + TAGS + (["guess the song"] if SONG else [])))[:25]
     meta.update({"concept": f"kit:{forced}", "title": title, "description": desc, "tags": tags, "recipe": rc,
                  "song": SONG})

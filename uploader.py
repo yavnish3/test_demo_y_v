@@ -523,7 +523,7 @@ def make_tags(vid_id, row, desc):
     tags = [vid_id]
     tags += [t.strip() for t in str(row.get("Tags") or "").split(",")]
     tags += re.findall(r"#([\w\u0900-\u097F]+)", str(desc or ""))
-    if is_stickman(vid_id):
+    if re.match(r"ST\d", vid_id):                 # sirf stickman (ST...) — SIM pe comedy tags nahi
         tags += ST_TAGS
     out, seen, total = [], set(), 0
     for t in tags:
