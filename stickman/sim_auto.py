@@ -406,7 +406,8 @@ Viral simulation Shorts right now (learn their hooks/titles):
 {chr(10).join(viral[:10]) or "-"}
 
 The hook and title MUST describe what really happens in this rule (exactly: {K.MODES[forced]}) — never promise
-something that does not happen (e.g. in "escape" the ring FILLS UP, it never empties).
+something that does not happen (e.g. in "escape" the ring FILLS UP, it never empties). Do not invent numbers
+(only use {{n}} for the real target).
 The "hook" is shown big at the top for the whole video: max 45 characters, English, a QUESTION or a challenge that
 makes viewers predict and comment (e.g. "Which color wins? Pick one now!", "Will it overflow?").
 For race/convert/battle you can use {{a}} and {{b}} for the first two team names; {{n}} = target (race hits, rings count, split balls).

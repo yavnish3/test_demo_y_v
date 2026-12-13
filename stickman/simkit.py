@@ -474,6 +474,17 @@ def make(recipe):
             pos += list(np.stack([x + np.cos(a) * rr, y + np.sin(a) * rr], 1))
             cols += [c] * k
             sz += list(rng.uniform(4, 11, k))
+        A = s["arena"]                                   # arena ki deewar bhi tukdon mein bikhre
+        if A.n == 0:
+            edge = [(CX + math.cos(a) * A.R, CY + math.sin(a) * A.R) for a in np.linspace(0, 2 * np.pi, 140, endpoint=False)]
+        else:
+            vs = A.verts()
+            edge = [(vs[k][0] + (vs[(k + 1) % A.n][0] - vs[k][0]) * u, vs[k][1] + (vs[(k + 1) % A.n][1] - vs[k][1]) * u)
+                    for k in range(A.n) for u in np.linspace(0, 1, 140 // A.n, endpoint=False)]
+        if s["mode"] != "rings":
+            pos += [np.array(e) for e in edge]
+            cols += [s["pal"]["accent"]] * len(edge)
+            sz += list(rng.uniform(4, 8, len(edge)))
         if not pos:
             pos, cols, sz = [[CX, CY]], [s["pal"]["accent"]], [8]
         w = s["r"] ** 2
@@ -575,6 +586,9 @@ def make(recipe):
             for i in idx:
                 if gate(s, t, 0.02):
                     k = int(s["team"][i])
+                    others = [sc for j, sc in enumerate(s["score"]) if j != k]
+                    if others and s["score"][k] - max(others) >= 3 and rng.random() < 0.55:
+                        continue                                   # leader dheema -> muqabla aakhir tak kareeb
                     s["score"][k] += 2 if lagging(s, t) else 1
                     seg_add(s, i, pts[i])
                     note(s, ev)
@@ -755,6 +769,8 @@ def make(recipe):
                 for a, b, sa, sb in ((i, j, si, sj), (j, i, sj, si)):
                     ta = int(s["team"][a])
                     dmg = base * (0.6 + 0.8 * sb / (sa + sb + 1e-6)) * rng.uniform(0.7, 1.3)
+                    if s["hp"][ta] >= max(s["hp"]) - 1e-6 and len(s["alive"]) > 1:
+                        dmg *= 1.3                                  # aage wale ko zyada chot -> comeback
                     s["hp"][ta] = max(0.0, s["hp"][ta] - dmg)
                     s["sq"][a] = 1.0
                 if all(s["hp"][int(tm)] <= 0 for tm in s["team"]):     # dono saath na marein: zyada HP wala bache
@@ -839,6 +855,17 @@ def make(recipe):
 
     def hud_draw(s, d, t):
         pal, mode = s["pal"], s["mode"]
+        if mode in ("race", "convert", "battle") and t < 2.2 and s["blast"] is None:   # shuru: apna rang chuno
+            a = min(1.0, (2.2 - t) / 0.4)
+            d.text((CX, CY - 60), "PICK YOUR COLOR!", font=L.font(84), fill=mix((0, 0, 0), (255, 255, 255), a),
+                   anchor="mm", stroke_width=8, stroke_fill=(0, 0, 0))
+            names = s["teams"]
+            tw = sum(d.textlength(n_, font=L.font(56)) for n_, _ in names) + 50 * (len(names) - 1)
+            x = CX - tw / 2
+            for n_, c in names:
+                d.text((x, CY + 40), n_, font=L.font(56), fill=mix((0, 0, 0), c, a), anchor="lm", stroke_width=6,
+                       stroke_fill=(0, 0, 0))
+                x += d.textlength(n_, font=L.font(56)) + 50
         if mode in ("race", "convert", "battle"):
             teams = s["teams"]
             tot = {"race": s.get("target", 1), "convert": 36, "battle": 100}[mode]
@@ -864,6 +891,8 @@ def make(recipe):
                  "shrink": f"size {int(s['arena'].R / s['R0'] * 100)}%", "grow": f"{s['count']} bounces",
                  "rings": f"{s.get('count', 0)} / {len(s.get('rings', []))} rings", "split": f"{len(s['r'])} balls",
                  "blackhole": f"{s['count']} eaten", "paint": f"{s['count']}% painted"}.get(mode)
+        if s["blast"] is None and s["prog"] >= 0.9:
+            label = "ALMOST..." if int(t * 4) % 2 == 0 else label
         if s["blast"] is not None:
             label = {"duplicate": f"{len(s['r'])} balls!", "fill": "OVERFLOW!", "merge": "ONE!", "escape": "FULL!",
                      "shrink": "BOOM!", "grow": "FULL!", "rings": "ESCAPED!", "split": f"{len(s['r'])} balls!",
@@ -880,6 +909,13 @@ def code_for(recipe):
     """sim_runner ke liye chhota sim.py (sirf recipe + engine)."""
     import json
     rc = json.dumps(recipe, ensure_ascii=True)
-    trails = 0.35 if recipe.get("mode") in ("fill", "merge", "convert", "duplicate") else 0.5
+    mode = recipe.get("mode")
+    trails = 0.35 if mode in ("fill", "merge", "convert", "duplicate") else 0.5
+    slow = 0.93
+    if mode == "rings":
+        slow = (recipe.get("target", 7) - 1) / recipe.get("target", 7) - 0.01     # aakhri ring
+    cta = ("Which color did you pick? Comment!" if mode in ("race", "battle", "convert")
+           else "Did you guess the song? Comment!")
     return (f"import json\nimport simkit as K\n\nRECIPE = json.loads({rc!r})\nTITLE = RECIPE['hook']\nTRAILS = {trails}\n"
+            f"SLOWMO = {slow:.3f}\nCTA = {cta!r}\n"
             "setup, step, draw, done, progress = K.make(RECIPE)\n")

@@ -78,7 +78,7 @@ def clean_title(title):
     return " ".join("".join(ch for ch in title if ord(ch) < 0x2000).split())
 
 
-def overlay(img, title, t, fin, song=None, finale_t=None):
+def overlay(img, title, t, fin, song=None, finale_t=None, cta=None):
     """Hook title (upar), 'Watch till the end' (shuru), CTA (ant) — har video mein."""
     d = ImageDraw.Draw(img)
     title = clean_title(title)
@@ -104,9 +104,9 @@ def overlay(img, title, t, fin, song=None, finale_t=None):
     if t < 3.0:
         d.text((W / 2, 1660), "Watch till the end!", font=_F["s"], fill=(255, 230, 80), anchor="mm", stroke_width=5,
                stroke_fill=(0, 0, 0))
-    if fin is not None and t > fin + 0.8:
-        d.text((W / 2, 1670), "What should I simulate next?", font=_F["s"], fill=(255, 230, 80), anchor="mm",
-               stroke_width=5, stroke_fill=(0, 0, 0))
+    if fin is not None and t > fin + 0.8:                       # blast ke baad: comment karne ka sawaal
+        d.text((W / 2, 1670), clean_title(cta or "What should I simulate next?")[:44], font=_F["s"], fill=(255, 230, 80),
+               anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0))
 
 
 def check(code, ev_path):
@@ -177,23 +177,35 @@ def main():
     trails = float(getattr(mod, "TRAILS", 0.55)) ** (30 / FPS)       # 60fps pe bhi utni hi lambi lakeer
     first = None
     prev, finale_t = None, None
+    slow_at = getattr(mod, "SLOWMO", None)          # progress >= ye -> blast se pehle slow-motion (max 1.6s video)
+    has_prog = callable(getattr(mod, "progress", None))
+    sim_t, slow_used = 0.0, 0.0
     for f in range(max_frames):
         t = f / FPS
+        scale = 1.0
+        if slow_at is not None and has_prog and finale_t is None and slow_used < 1.6:
+            try:
+                if float(mod.progress(state)) >= float(slow_at):
+                    scale = 0.4
+                    slow_used += 1 / FPS
+            except Exception:  # noqa: BLE001
+                pass
         for sub in range(SUB):
-            evs = mod.step(state, 1 / FPS / SUB, t + sub / FPS / SUB) or []
+            evs = mod.step(state, scale / FPS / SUB, sim_t + sub * scale / FPS / SUB) or []
             for e in evs[:20]:
                 if isinstance(e, dict):
                     events.append({"t": t, "pitch": float(e.get("pitch", 0.5)), "vol": float(e.get("vol", 0.5)),
                                    "kind": str(e.get("kind", "hit"))[:12]})
                     if e.get("kind") == "finale" and finale_t is None:
                         finale_t = t
+        sim_t += scale / FPS
         img = Image.new("RGB", (W, H), (0, 0, 0))
-        mod.draw(state, img, ImageDraw.Draw(img), t)
+        mod.draw(state, img, ImageDraw.Draw(img), sim_t)
         if img.size != (W, H) or img.mode != "RGB":
             img = img.convert("RGB").resize((W, H))
         shake = max(0.0, 1 - (t - finale_t) / 0.6) if finale_t is not None and t >= finale_t else 0.0
         img, prev = polish(img, prev, shake, 0.0 if finale_t is not None and t > finale_t else trails)
-        overlay(img, str(getattr(mod, "TITLE", ""))[:60], t, finished_at, song, finale_t)
+        overlay(img, str(getattr(mod, "TITLE", ""))[:60], t, finale_t, song, finale_t, getattr(mod, "CTA", None))
         if first is None:
             first = img.copy()
         n_frames += 1
@@ -202,7 +214,7 @@ def main():
             stats.append(float(a.std()))
         if ff:
             ff.stdin.write(img.tobytes())
-        if finished_at is None and mod.done(state, t):
+        if finished_at is None and mod.done(state, sim_t):
             finished_at = t
         if finished_at is not None and t >= finished_at:
             if ff and first is not None and os.environ.get("SIM_LOOP", "1") == "1":   # loop: aakhir pehle frame mein ghul jaye
