@@ -113,6 +113,11 @@ def get_story(recent_titles, used_keys, seed, lib=None):
     jk, jm = cands[-1][2], cands[-1][3]           # judge: Groq (agar hai) — tez aur free
     best = story_ai.judge([c[0] for c in cands], jk, jm)
     s, src, key, model = cands[best]
+    if mode != "fact":                                        # dusra pass: insaan jaisi baat-cheet
+        s = story_ai.polish(s, key, model)
+    if not str(s.get("title") or "").strip():                 # AI title bhool gaya -> hook/pehli line se
+        first = next((b.get("line") for b in s.get("beats", []) if isinstance(b, dict) and b.get("line")), "")
+        s["title"] = f"{s.get('hook') or first or 'देखो क्या हुआ'} 😂 #shorts"
     if mode == "trend":
         print(f"📈 Chuna hua trend: {s.get('trend') or '(koi safe nahi — normal comedy)'}")
     icons = []

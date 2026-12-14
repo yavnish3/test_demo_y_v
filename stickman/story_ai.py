@@ -302,6 +302,13 @@ Rules:
     sneaky: "श्श्श... किसी को पता नहीं चलेगा"     proud: "देखो, आज मैंने खाना बनाया!"
     shock: "ये क्या हो गया?!"                    funny punchline: "Sunday को कौन ऑफिस जाता है, भाई?"
   Do characters hon toh unke beech BAAT-CHEET ho (sawaal-jawaab, taana, jawab mein punchline).
+- INSAAN JAISI BAAT-CHEET (sabse zaroori — robot jaisa nahi):
+  * har line PICHHLI line ka seedha jawab ho (ping-pong), koi line hawa mein na ho
+  * adhoore vakya aur rukna: "वो... मतलब...", "अरे सुन ना,", "हाँ तो?", "रुक-रुक-रुक!", "एक मिनट..."
+  * tokna aur palatna: ek bole, doosra beech mein kaate ("बस बस, समझ गया!")
+  * chhoti lines (3-8 shabd), lambe bhashan NAHI; har 2-3 line mein ek chhota joke ya taana
+  * asli ghar wale shabd: "यार", "भाई", "बेटा", "अजी सुनते हो", "हे भगवान", "चल हट", "सच्ची?", "क्या बकवास है"
+  * aakhri line ka PUNCHLINE twist — dekhne wala hans ke dobara dekhe
 - TWIST zaroori: shuru mein dekhne wala kuch aur soche, ant mein ulta nikle (unexpected but relatable).
 - "eat" sirf tab jab prop_edible true. Do-character actions (scold, throw_item, chase, give, snatch, high_five,
   point_laugh) sirf tab jab characters.b ho.
@@ -363,6 +370,45 @@ ki relatable situation bana do (jaise 'match ke time light chali gayi', '3 ghant
 Title aur hashtags mein trend ka keyword zaroor daalo (search mein aaye), par bina asli insaan ke naam ke.
 JSON mein extra field: "trend": "chuna hua topic". Agar koi bhi topic safe nahi lage toh "trend": "" aur normal
 real-life comedy likho."""
+
+
+POLISH = """Tum ek Hindi comedy dialogue editor ho (YouTube Shorts, desi family comedy).
+Neeche ek stickman video ki beats hain (har beat: who, action, line, emotion). Sirf LINES aur EMOTION ko behtar karo:
+- Asli insaan jaisi bolchaal (Hinglish chalega): "अरे सुन ना", "हाँ तो?", "एक मिनट...", "यार", "बेटा", "हे भगवान".
+- Har line PICHHLI line ka seedha jawab ho — kahani ek dhaage mein chale, koi bematlab line nahi.
+- Lines CHHOTI (3-8 shabd). Har 2-3 line mein ek chhota joke/taana. AAKHRI line zordaar PUNCHLINE twist.
+- Wahi kahani, wahi characters, wahi actions. Jis beat mein line nahi thi, usme zaroorat ho toh chhoti line de sakte ho.
+- SAAF comedy: ashleel/double-meaning/asli gaali nahi ({beep} chalega, max 1). emotion in mein se: %s
+Sirf JSON: {"beats": [{"line": "...", "emotion": "..."}, ...]}  — beats ki GINTI bilkul same."""
+
+
+def polish(story, key, model):
+    """Dusra pass: sirf dialogue ko natural/coherent/funny banao (beats wahi). Fail ho toh story jaisi thi."""
+    beats = [b for b in story.get("beats", []) if isinstance(b, dict)]
+    chars = story.get("characters") or {}
+    who = {w: (chars.get(w) or {}).get("type", w) if isinstance(chars.get(w), dict) else w for w in ("a", "b")}
+    lst = [{"who": who.get(b.get("who", "a"), "a"), "action": b.get("action"), "line": b.get("line", ""),
+            "emotion": b.get("emotion", "")} for b in beats]
+    emos = "angry, funny, happy, excited, sad, scared, sneaky, shock, lazy, proud, sarcastic"
+    try:
+        res = chat([{"role": "system", "content": POLISH % emos},
+                    {"role": "user", "content": f"Title: {story.get('title')}\n" + json.dumps(lst, ensure_ascii=False)}],
+                   key, model, temperature=0.8)
+        new = res.get("beats") if isinstance(res, dict) else None
+        if not isinstance(new, list) or len(new) != len(beats):
+            return story
+        for b, nb in zip(beats, new):
+            if not isinstance(nb, dict):
+                continue
+            ln = str(nb.get("line") or "").strip()
+            if ln and len(ln) <= 60 and b.get("action") not in ("segment", "caption", "fact"):
+                b["line"] = ln
+                if nb.get("emotion") in emos.split(", "):
+                    b["emotion"] = nb["emotion"]
+        print("   ✨ dialogue polish ho gaya")
+    except Exception as e:  # noqa: BLE001
+        print(f"   (polish fail: {str(e)[:80]})")
+    return story
 
 
 def make_story(key, model, recent_titles=(), seed=None, mode="comedy", trends=()):

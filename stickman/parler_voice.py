@@ -46,7 +46,8 @@ def _load():
 def describe(voice_key, emo):
     name, pitch = SPEAKERS.get(voice_key, SPEAKERS["m"])
     tone, pace = EMOTION.get(emo, EMOTION[None])
-    return (f"{name} speaks in {tone} tone with {pitch} and a {pace} pace, very expressive delivery. "
+    return (f"{name} speaks naturally like a real person in a casual conversation, in {tone} tone with {pitch} and "
+            f"a {pace} pace, with natural pauses and genuine emotion, not overacting. "
             f"The recording is very clear audio with no background noise.")
 
 

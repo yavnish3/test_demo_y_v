@@ -81,10 +81,10 @@ def _folder():
     return os.environ.get("DRIVE_FOLDER_ID", "").strip()
 
 
-def load_jokes(lib):
+def load_jokes(lib, fname=JOKES_FILE):
     if lib is None or not _folder():
         return None, []
-    r = lib.drive.api.files().list(q=f"name = '{JOKES_FILE}' and '{_folder()}' in parents and trashed = false",
+    r = lib.drive.api.files().list(q=f"name = '{fname}' and '{_folder()}' in parents and trashed = false",
                                    fields="files(id)", supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
     f = r["files"][0] if r["files"] else None
     if not f:
@@ -95,10 +95,10 @@ def load_jokes(lib):
         return f["id"], []
 
 
-def save_jokes(lib, vid_id, items):
+def save_jokes(lib, vid_id, items, fname=JOKES_FILE):
     import io
     from googleapiclient.http import MediaIoBaseUpload
-    fid, data = load_jokes(lib)
+    fid, data = load_jokes(lib, fname)
     data = (data + [{"id": vid_id, "summary": it.get("summary", ""), "headline": it.get("headline", "")}
                     for it in items])[-400:]
     body = MediaIoBaseUpload(io.BytesIO(json.dumps(data, ensure_ascii=False, indent=1).encode()),
@@ -106,7 +106,7 @@ def save_jokes(lib, vid_id, items):
     if fid:
         lib.drive.api.files().update(fileId=fid, media_body=body, supportsAllDrives=True).execute()
     else:
-        lib.drive.api.files().create(body={"name": JOKES_FILE, "parents": [_folder()]}, media_body=body,
+        lib.drive.api.files().create(body={"name": fname, "parents": [_folder()]}, media_body=body,
                                      fields="id", supportsAllDrives=True).execute()
 
 
