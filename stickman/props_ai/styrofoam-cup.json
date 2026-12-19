@@ -1,0 +1,295 @@
+{
+ "name": "styrofoam cup",
+ "shapes": [
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 90,
+   "rx": 20,
+   "ry": 4,
+   "fill": "#bbbbbb"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     50,
+     15
+    ],
+    [
+     50,
+     85
+    ],
+    [
+     68,
+     85
+    ],
+    [
+     78,
+     15
+    ]
+   ],
+   "fill": "#d0d0d0"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     22,
+     15
+    ],
+    [
+     32,
+     85
+    ],
+    [
+     50,
+     85
+    ],
+    [
+     50,
+     15
+    ]
+   ],
+   "fill": "#f0f0f0"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 85,
+   "rx": 18,
+   "ry": 3,
+   "fill": "#d0d0d0"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 15,
+   "rx": 28,
+   "ry": 4,
+   "fill": "#cccccc"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 15,
+   "rx": 24,
+   "ry": 3,
+   "fill": "#888888"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     22,
+     15
+    ],
+    [
+     30,
+     15
+    ],
+    [
+     28,
+     19
+    ],
+    [
+     20,
+     19
+    ]
+   ],
+   "fill": "#ffffff"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     23,
+     22
+    ],
+    [
+     77,
+     22
+    ]
+   ],
+   "color": "#e0e0e0",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     24,
+     29
+    ],
+    [
+     76,
+     29
+    ]
+   ],
+   "color": "#e0e0e0",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     25,
+     36
+    ],
+    [
+     75,
+     36
+    ]
+   ],
+   "color": "#e0e0e0",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     26,
+     43
+    ],
+    [
+     74,
+     43
+    ]
+   ],
+   "color": "#e0e0e0",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     27,
+     50
+    ],
+    [
+     73,
+     50
+    ]
+   ],
+   "color": "#e0e0e0",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     28,
+     57
+    ],
+    [
+     72,
+     57
+    ]
+   ],
+   "color": "#e0e0e0",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     29,
+     64
+    ],
+    [
+     71,
+     64
+    ]
+   ],
+   "color": "#e0e0e0",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     71
+    ],
+    [
+     70,
+     71
+    ]
+   ],
+   "color": "#e0e0e0",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     22,
+     15
+    ],
+    [
+     32,
+     85
+    ]
+   ],
+   "color": "#999999",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     78,
+     15
+    ],
+    [
+     68,
+     85
+    ]
+   ],
+   "color": "#999999",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     32,
+     85
+    ],
+    [
+     40,
+     86
+    ],
+    [
+     50,
+     86.5
+    ],
+    [
+     60,
+     86
+    ],
+    [
+     68,
+     85
+    ]
+   ],
+   "color": "#999999",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     70,
+     18
+    ],
+    [
+     62,
+     82
+    ]
+   ],
+   "color": "#c0c0c0",
+   "width": 1
+  }
+ ]
+}
