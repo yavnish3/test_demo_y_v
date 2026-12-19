@@ -48,6 +48,9 @@ def _find_font():
     env = os.environ.get("STICKMAN_FONT")
     if env:
         return env, 0
+    own = Path(__file__).resolve().parent / "fonts" / "Hind-Bold.ttf"   # Hindi + English dono (Noto Devanagari
+    if own.exists():                                                       # mein English nahi -> CI pe dabbe □□)
+        return str(own), 0
     if Path("/System/Library/Fonts/Kohinoor.ttc").exists():
         return "/System/Library/Fonts/Kohinoor.ttc", 3
     for pat in ("/usr/share/fonts/**/NotoSansDevanagari-Bold.ttf", "/usr/share/fonts/**/NotoSansDevanagari*Bold*.ttf",

@@ -4,7 +4,7 @@
 # phir parler-tts unhi versions ke saath (constraint), phir naya protobuf (sentencepiece ke liye).
 set -euo pipefail
 CPU=https://download.pytorch.org/whl/cpu
-pip install -q torch torchaudio --index-url "$CPU"
+pip install -q "torch==2.15.0" "torchaudio==2.11.1" --index-url "$CPU"   # 2.16 mein torch.jit.script hata -> Parler toota
 python - > /tmp/torch-pins.txt <<'PY'
 import torch, torchaudio
 print(f"torch=={torch.__version__}")
