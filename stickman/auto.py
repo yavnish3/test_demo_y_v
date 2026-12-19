@@ -235,12 +235,27 @@ def main():
     print(f"🎬 {vid_id} ({src}): {title}")
 
     out_dir = engine.OUT if args.local else Path(tempfile.mkdtemp())
+    out_dir.mkdir(parents=True, exist_ok=True)
     mp4 = out_dir / f"{vid_id}_stickman.mp4"
     (out_dir / f"{vid_id}_story.json").write_text(json.dumps(story, ensure_ascii=False, indent=1))
+    import qc
+    qc.track_text()
     duration = engine.render(story, mp4)
+    problems = qc.check_video(mp4, min_dur=8, max_dur=90) + qc.check_text()
+    if engine.TTS_USED["fail"]:
+        problems.append(f"{engine.TTS_USED['fail']} line ki awaaz bani hi nahi (chup dialogue)")
+    try:
+        import parler_voice as PV
+        if os.environ.get("GITHUB_ACTIONS") and PV.available() and engine.TTS_USED["edge"]:
+            problems.append(f"Parler nahi chala — {engine.TTS_USED['edge']} line robot (Microsoft) awaaz mein")
+    except ImportError:
+        pass
+    ok = qc.report(vid_id, problems)
     if args.local:
         print("✅ Local video:", mp4)
         return
+    if not ok and os.environ.get("QC_STRICT", "1") != "0":
+        raise SystemExit(f"🚫 {vid_id} upload nahi hui (QC fail) — agle run mein nayi video banegi")
     upload_to_drive(lib, mp4, vid_id, title, desc, duration, tags)
     if story.get("news") and story.get("news_items"):
         try:

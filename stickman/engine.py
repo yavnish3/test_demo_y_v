@@ -3608,6 +3608,7 @@ EMO_GUESS = {
 
 
 _PARLER_OFF = {}
+TTS_USED = {"parler": 0, "edge": 0, "fail": 0}       # QC: CI pe robot awaaz to nahi lagi?
 
 
 def tts_wav(text, who, emo=None):
@@ -3620,10 +3621,12 @@ def tts_wav(text, who, emo=None):
             f = CACHE / f"p_{hashlib.md5((text + vkey + str(emo)).encode()).hexdigest()[:14]}.npy"
             if not f.exists():
                 np.save(f, PV.synth(text, vkey, emo, SR))
+            TTS_USED["parler"] += 1
             return np.load(f)
     except Exception as e:  # noqa: BLE001
         print(f"   ⚠️  Parler awaaz fail ({e.__class__.__name__}: {str(e)[:120]}) — Microsoft awaaz use kar rahe hain")
         _PARLER_OFF["x"] = True
+    TTS_USED["edge"] += 1
     return _edge_wav(text, who, emo)
 
 
@@ -3682,6 +3685,7 @@ def build_audio(step_events, path):
             put(tts_wav(text, who, emo), t, g * (1.35 if STYLE.get("tv") else 1.0))
         except Exception as e:  # noqa: BLE001
             print(f"   ⚠️  voice '{text}' nahi bani: {e}")
+            TTS_USED["fail"] += 1
     mix = mix[:n]
     mix = mix / max(1e-6, np.max(np.abs(mix))) * 0.9
     with wave.open(str(path), "wb") as w:

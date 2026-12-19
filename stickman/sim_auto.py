@@ -298,9 +298,44 @@ def deep_check():
 def write_step(recent, viral=()):
     """Default: simkit recipe (AI chunta hai, engine tested). SIM_CODE_RATIO > 0 ho toh kabhi-kabhi AI poora code likhe."""
     WORK.mkdir(exist_ok=True)
+    if random.Random(SEED + 5).random() < float(os.environ.get("MATH_MIX", "0.3") or 0):   # ~har 3 mein 1: Math Magic
+        try:
+            return math_step()
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠️  math fail ({str(e)[:160]}) — normal sim")
     if random.Random(SEED + 3).random() >= float(os.environ.get("SIM_CODE_RATIO", "0") or 0):
         return kit_step(recent, viral)
     return code_step(recent, viral)
+
+
+def math_step():
+    """Math Magic: ganit se bani tasveer (mathkit). Sab code se calculate — AI ki zaroorat nahi, fact galat nahi."""
+    import numpy as np
+    import mathkit as M
+    pp = WORK / "perf.json"
+    perf = json.loads(pp.read_text()) if pp.exists() else {}
+    last = [str(m) for m in (perf.get("last_modes") or [])[:3]]
+    rnd = random.Random(SEED + 7)
+    modes = [m for m in M.MODES if f"math:{m}" not in last] or M.MODES
+    mode = rnd.choice(modes)
+    for attempt in range(3):
+        rc = M.normalize({"mode": mode}, np.random.default_rng(SEED + attempt))
+        (WORK / "sim.py").write_text(M.code_for(rc))
+        err = deep_check()
+        if not err:
+            break
+        print(f"   🔧 math #{attempt + 1} test fail: {err.splitlines()[0][:160]}")
+    else:
+        raise RuntimeError("math check fail")
+    title = f"{rc['hook'].rstrip('🤯 ').strip()} {rnd.choice(['🤯', '😱', '🧠', '✨'])} #shorts #math"
+    desc = f"{rc['hook']}\n\n{rc['explain']}\n\nComment which number I should try next 👇"
+    tags = list(dict.fromkeys(M.TAGS[mode] + M.COMMON_TAGS + TAGS))[:25]
+    rc_save = {**rc, "mode": f"math:{mode}", "arena": "math", "objects": mode}
+    (WORK / "meta.json").write_text(json.dumps({"concept": f"math:{mode}", "title": title, "description": desc,
+                                                "tags": tags, "recipe": rc_save, "song": SONG,
+                                                "source": "mathkit"}, ensure_ascii=False))
+    print(f"   🧮 Math Magic: {mode} | {rc['palette']} | hook: {rc['hook']}")
+    return True
 
 
 def code_step(recent, viral=()):
@@ -731,6 +766,14 @@ def publish_step():
     tags = [str(t) for t in (meta.get("tags") or [])][:25]
     hashes = " ".join("#" + re.sub(r"\W+", "", t) for t in tags[:12] if re.sub(r"\W+", "", t))
     desc = f"{meta.get('description') or title}\n\n{hashes} #shorts #satisfying #physics #simulation"[:4800]
+    import qc
+    try:
+        txt = json.loads((WORK / "events.json").read_text()).get("qc_text") or []
+    except Exception:  # noqa: BLE001
+        txt = []
+    if not qc.report(vid_id, qc.check_video(WORK / "final.mp4", min_dur=9, max_dur=62) + txt) \
+            and os.environ.get("QC_STRICT", "1") != "0":
+        raise SystemExit(f"🚫 {vid_id} upload nahi hui (QC fail) — agle run mein nayi sim banegi")
     final = WORK / f"{vid_id}_sim.mp4"
     (WORK / "final.mp4").rename(final)
     auto.upload_to_drive(lib, final, vid_id, title, desc, float(meta.get("duration", 30)), tags)

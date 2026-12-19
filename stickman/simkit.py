@@ -819,7 +819,7 @@ def make(recipe):
     def progress(s):
         return float(s["prog"])
 
-    def draw(s, img, d, t):
+    def draw(s, img, d, t, hud=True):
         img.paste(s["bg"])
         pal, A, rc = s["pal"], s["arena"], s["rc"]
         if s["mode"] == "paint":
@@ -851,7 +851,8 @@ def make(recipe):
             L.draw_blast(d, s, squares=rc["objects"] in ("square", "pixel"))
         for x, y, _, _, c, z in s["shards"]:                 # tooti ring / phati ball ke tukde
             d.ellipse([x - z, y - z, x + z, y + z], fill=c)
-        hud_draw(s, d, t)
+        if hud:
+            hud_draw(s, d, t)
 
     def hud_draw(s, d, t):
         pal, mode = s["pal"], s["mode"]
@@ -902,6 +903,7 @@ def make(recipe):
     def done(s, t):
         return L.is_done(s, t, 2.6)
 
+    draw.hud = hud_draw          # runner HUD ko trails/bloom ke BAAD banata hai (number ghulte nahi)
     return setup, step, draw, done, progress
 
 

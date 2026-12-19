@@ -157,6 +157,11 @@ def main():
     if "--check" in sys.argv:
         return check(sys.argv[1], sys.argv[3])
     code, out, ev_path = sys.argv[1:4]
+    try:
+        import qc                                       # QC: screen pe likhe akshar font mein hain? (□ dabba nahi)
+        qc.track_text()
+    except Exception:  # noqa: BLE001
+        qc = None
     seconds = 48.0
     test = "--test" in sys.argv
     if "--seconds" in sys.argv:
@@ -200,11 +205,17 @@ def main():
                         finale_t = t
         sim_t += scale / FPS
         img = Image.new("RGB", (W, H), (0, 0, 0))
-        mod.draw(state, img, ImageDraw.Draw(img), sim_t)
+        hud = getattr(mod.draw, "hud", None)            # HUD alag: trails mein ghaseeta na jaye
+        if hud:
+            mod.draw(state, img, ImageDraw.Draw(img), sim_t, hud=False)
+        else:
+            mod.draw(state, img, ImageDraw.Draw(img), sim_t)
         if img.size != (W, H) or img.mode != "RGB":
             img = img.convert("RGB").resize((W, H))
         shake = max(0.0, 1 - (t - finale_t) / 0.6) if finale_t is not None and t >= finale_t else 0.0
         img, prev = polish(img, prev, shake, 0.0 if finale_t is not None and t > finale_t else trails)
+        if hud:
+            hud(state, ImageDraw.Draw(img), sim_t)
         overlay(img, str(getattr(mod, "TITLE", ""))[:60], t, finale_t, song, finale_t, getattr(mod, "CTA", None))
         if first is None:
             first = img.copy()
@@ -237,7 +248,8 @@ def main():
         except Exception:  # noqa: BLE001
             prog = None
     json.dump({"events": events, "frames": n_frames, "fps": FPS, "finished": finished_at, "title": str(getattr(mod, "TITLE", ""))[:60],
-               "visual_std": stats, "progress": prog, "secs": time.time() - t0}, open(ev_path, "w"))
+               "visual_std": stats, "progress": prog, "secs": time.time() - t0,
+               "qc_text": qc.check_text() if qc else []}, open(ev_path, "w"))
 
 
 if __name__ == "__main__":
