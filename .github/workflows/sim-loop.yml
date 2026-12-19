@@ -35,7 +35,7 @@ jobs:
             sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-dejavu-core libraqm0 > /dev/null && break
             echo "apt retry $i"; sleep 20
           done
-          pip install -r requirements.txt -r stickman/requirements.txt
+          pip install -r requirements.txt -r stickman/requirements.txt -r stickman/requirements-sim.txt
 
       - name: Cache OpenMoji
         uses: actions/cache@v4

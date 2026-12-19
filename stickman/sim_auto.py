@@ -298,25 +298,35 @@ def deep_check():
 def write_step(recent, viral=()):
     """Default: simkit recipe (AI chunta hai, engine tested). SIM_CODE_RATIO > 0 ho toh kabhi-kabhi AI poora code likhe."""
     WORK.mkdir(exist_ok=True)
-    if random.Random(SEED + 5).random() < float(os.environ.get("MATH_MIX", "0.3") or 0):   # ~har 3 mein 1: Math Magic
+    roll = random.Random(SEED + 5).random()
+    math_mix = float(os.environ.get("MATH_MIX", "0.25") or 0)        # Math Magic (mathkit)
+    phys_mix = float(os.environ.get("PHYS_MIX", "0.2") or 0)         # Real Physics (pymunk)
+    fluid_mix = float(os.environ.get("FLUID_MIX", "0.2") or 0)       # paani / jelly / ret (taichi MPM)
+    if roll < math_mix + phys_mix + fluid_mix:
+        kind = "math" if roll < math_mix else ("phys" if roll < math_mix + phys_mix else "fluid")
         try:
-            return math_step()
+            return extra_step(kind)
         except Exception as e:  # noqa: BLE001
-            print(f"⚠️  math fail ({str(e)[:160]}) — normal sim")
+            print(f"⚠️  {kind} fail ({str(e)[:160]}) — normal sim")
     if random.Random(SEED + 3).random() >= float(os.environ.get("SIM_CODE_RATIO", "0") or 0):
         return kit_step(recent, viral)
     return code_step(recent, viral)
 
 
-def math_step():
-    """Math Magic: ganit se bani tasveer (mathkit). Sab code se calculate — AI ki zaroorat nahi, fact galat nahi."""
+def extra_step(kind="math"):
+    """Math Magic (mathkit) ya Real Physics (physkit, pymunk). Sab code se — AI ki zaroorat nahi, fact galat nahi."""
     import numpy as np
-    import mathkit as M
+    if kind == "math":
+        import mathkit as M
+    elif kind == "phys":
+        import physkit as M
+    else:
+        import fluidkit as M
     pp = WORK / "perf.json"
     perf = json.loads(pp.read_text()) if pp.exists() else {}
     last = [str(m) for m in (perf.get("last_modes") or [])[:3]]
     rnd = random.Random(SEED + 7)
-    modes = [m for m in M.MODES if f"math:{m}" not in last] or M.MODES
+    modes = [m for m in M.MODES if f"{kind}:{m}" not in last] or M.MODES
     mode = rnd.choice(modes)
     for attempt in range(3):
         rc = M.normalize({"mode": mode}, np.random.default_rng(SEED + attempt))
@@ -324,17 +334,20 @@ def math_step():
         err = deep_check()
         if not err:
             break
-        print(f"   🔧 math #{attempt + 1} test fail: {err.splitlines()[0][:160]}")
+        print(f"   🔧 {kind} #{attempt + 1} test fail: {err.splitlines()[0][:160]}")
     else:
-        raise RuntimeError("math check fail")
-    title = f"{rc['hook'].rstrip('🤯 ').strip()} {rnd.choice(['🤯', '😱', '🧠', '✨'])} #shorts #math"
-    desc = f"{rc['hook']}\n\n{rc['explain']}\n\nComment which number I should try next 👇"
+        raise RuntimeError(f"{kind} check fail")
+    tag2 = {"math": "#math", "phys": "#physics", "fluid": "#satisfying"}[kind]
+    title = f"{rc['hook'].rstrip('🤯 ').strip()} {rnd.choice(['🤯', '😱', '🧠', '✨'])} #shorts {tag2}"
+    ask_ = "Comment which number I should try next 👇" if kind == "math" else "Comment what I should simulate next 👇"
+    desc = f"{rc['hook']}\n\n{rc['explain']}\n\n{ask_}"
     tags = list(dict.fromkeys(M.TAGS[mode] + M.COMMON_TAGS + TAGS))[:25]
-    rc_save = {**rc, "mode": f"math:{mode}", "arena": "math", "objects": mode}
-    (WORK / "meta.json").write_text(json.dumps({"concept": f"math:{mode}", "title": title, "description": desc,
+    rc_save = {**rc, "mode": f"{kind}:{mode}", "arena": kind, "objects": mode}
+    (WORK / "meta.json").write_text(json.dumps({"concept": f"{kind}:{mode}", "title": title, "description": desc,
                                                 "tags": tags, "recipe": rc_save, "song": SONG,
-                                                "source": "mathkit"}, ensure_ascii=False))
-    print(f"   🧮 Math Magic: {mode} | {rc['palette']} | hook: {rc['hook']}")
+                                                "source": f"{kind}kit"}, ensure_ascii=False))
+    name = {"math": "Math Magic", "phys": "Real Physics", "fluid": "Fluid Magic"}[kind]
+    print(f"   🧮 {name}: {mode} | {rc['palette']} | hook: {rc['hook']}")
     return True
 
 

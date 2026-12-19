@@ -1,0 +1,3 @@
+# Sim loop ke extra engines: asli 2D physics (pymunk) + paani/jelly/ret MPM (taichi, CPU)
+pymunk>=7.0
+taichi>=1.7
