@@ -1,0 +1,324 @@
+{
+ "name": "pine tree",
+ "shapes": [
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 80,
+   "w": 100,
+   "h": 20,
+   "fill": "#654321"
+  },
+  {
+   "type": "rect",
+   "x": 44,
+   "y": 60,
+   "w": 12,
+   "h": 20,
+   "fill": "#8B5A2B"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     44,
+     60
+    ],
+    [
+     56,
+     60
+    ],
+    [
+     56,
+     80
+    ],
+    [
+     44,
+     80
+    ],
+    [
+     44,
+     60
+    ]
+   ],
+   "color": "#1A1A1A",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     48,
+     62
+    ],
+    [
+     48,
+     78
+    ]
+   ],
+   "color": "#5A3E1B",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     50,
+     62
+    ],
+    [
+     50,
+     78
+    ]
+   ],
+   "color": "#5A3E1B",
+   "width": 1
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     52,
+     62
+    ],
+    [
+     52,
+     78
+    ]
+   ],
+   "color": "#5A3E1B",
+   "width": 1
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     20,
+     60
+    ],
+    [
+     80,
+     60
+    ],
+    [
+     50,
+     20
+    ]
+   ],
+   "fill": "#2E5B2F"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     45
+    ],
+    [
+     70,
+     45
+    ],
+    [
+     50,
+     20
+    ]
+   ],
+   "fill": "#4A7C4A"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     45
+    ],
+    [
+     70,
+     45
+    ],
+    [
+     50,
+     5
+    ]
+   ],
+   "fill": "#2E5B2F"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     38,
+     30
+    ],
+    [
+     62,
+     30
+    ],
+    [
+     50,
+     5
+    ]
+   ],
+   "fill": "#4A7C4A"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     38,
+     30
+    ],
+    [
+     62,
+     30
+    ],
+    [
+     50,
+     0
+    ]
+   ],
+   "fill": "#2E5B2F"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     42,
+     15
+    ],
+    [
+     58,
+     15
+    ],
+    [
+     50,
+     0
+    ]
+   ],
+   "fill": "#4A7C4A"
+  },
+  {
+   "type": "ellipse",
+   "cx": 45,
+   "cy": 55,
+   "rx": 3,
+   "ry": 2,
+   "fill": "#3B2E1F"
+  },
+  {
+   "type": "ellipse",
+   "cx": 55,
+   "cy": 55,
+   "rx": 3,
+   "ry": 2,
+   "fill": "#3B2E1F"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 40,
+   "rx": 3,
+   "ry": 2,
+   "fill": "#3B2E1F"
+  },
+  {
+   "type": "ellipse",
+   "cx": 48,
+   "cy": 25,
+   "rx": 2,
+   "ry": 1.5,
+   "fill": "#3B2E1F"
+  },
+  {
+   "type": "ellipse",
+   "cx": 52,
+   "cy": 25,
+   "rx": 2,
+   "ry": 1.5,
+   "fill": "#3B2E1F"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 10,
+   "rx": 5,
+   "ry": 2,
+   "fill": "#6FA96F"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     30,
+     55
+    ],
+    [
+     70,
+     55
+    ]
+   ],
+   "color": "#1A1A1A",
+   "width": 0.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     35,
+     45
+    ],
+    [
+     65,
+     45
+    ]
+   ],
+   "color": "#1A1A1A",
+   "width": 0.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     40,
+     35
+    ],
+    [
+     60,
+     35
+    ]
+   ],
+   "color": "#1A1A1A",
+   "width": 0.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     45,
+     25
+    ],
+    [
+     55,
+     25
+    ]
+   ],
+   "color": "#1A1A1A",
+   "width": 0.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     48,
+     15
+    ],
+    [
+     52,
+     15
+    ]
+   ],
+   "color": "#1A1A1A",
+   "width": 0.5
+  }
+ ]
+}
