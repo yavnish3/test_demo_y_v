@@ -2,8 +2,10 @@ name: YouTube Upload Loop
 
 # Purane videos (CSV ke VID...) ka loop: har run har channel pe 1 video, jab tak saare na ho jayein.
 # Stickman videos ka loop bilkul alag hai (stickman-loop.yml) — use alag se ek baar Run workflow karo.
-# Gap: GitHub Variable LOOP_MINUTES (default 120).
+# Cron se har 4 ghante (01:20,05:20… UTC).
 on:
+  schedule:   # GitHub cron (kabhi-kabhi 5-30 min late)
+    - cron: "20 1-23/4 * * *"    # har 4 ghante: 01:20,05:20,... UTC
   workflow_dispatch:
     inputs:
       interval_minutes:
@@ -19,7 +21,6 @@ concurrency:
 
 permissions:
   contents: read
-  actions: write          # agla run khud start karne ke liye
 
 jobs:
   upload:
@@ -60,33 +61,3 @@ jobs:
           fi
           [[ "$COUNT" =~ ^[0-9]+$ ]] || COUNT=1
           python uploader.py upload --count "$COUNT" --st-count 0
-
-
-  next:
-    needs: upload
-    # ek video fail bhi ho toh loop chalta rahe; par script crash ho (remaining khaali) ya sab ho gaye (0) toh ruk jaye
-    if: always() && needs.upload.outputs.remaining != '0'   # fail ho tab bhi loop chalta rahe; sirf STOP/khatam pe '0'
-    runs-on: ubuntu-latest
-    timeout-minutes: 355
-    env:
-      INTERVAL: '240'   # har video 4 ghante pe (user ka faisla)
-      COUNT: ${{ inputs.count || '1' }}
-      REMAINING: ${{ needs.upload.outputs.remaining }}
-    steps:
-      - name: Wait
-        run: |
-          [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=120
-          m=$(( INTERVAL > 350 ? 350 : INTERVAL )); m=$(( m < 1 ? 1 : m ))
-          echo "📊 Baaki videos: $REMAINING"
-          echo "⏳ $m minute baad agla video..."
-          sleep $(( m * 60 ))
-
-      - name: Start next run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=120
-          [[ "$COUNT" =~ ^[0-9]+$ ]] || COUNT=1
-          gh workflow run upload-loop.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
-            -f interval_minutes="$INTERVAL" -f count="$COUNT"
-          echo "🔁 Agla run start ho gaya"

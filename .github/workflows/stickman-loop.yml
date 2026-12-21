@@ -2,8 +2,10 @@ name: Stickman Loop
 
 # Alag loop: har run mein nayi stickman video banti hai (AI kahani -> render -> Drive) aur
 # dono channels pe upload hoti hai. Purane videos (VID...) wala loop alag hai (upload-loop.yml).
-# Gap: GitHub Variable STICKMAN_MINUTES (default 120). Band karna: STICKMAN_AUTO=false ya STOP file.
+# Cron se har 4 ghante (00,04,08… UTC). Band karna: STICKMAN_AUTO=false ya STOP file.
 on:
+  schedule:   # GitHub cron (kabhi-kabhi 5-30 min late)
+    - cron: "0 */4 * * *"        # har 4 ghante: 00,04,08,12,16,20 UTC
   workflow_dispatch:
 
 concurrency:
@@ -13,7 +15,6 @@ concurrency:
 permissions:
   contents: write         # AI se bane naye props repo mein save karne ke liye
   models: read            # GitHub Models (free AI)
-  actions: write          # agla run khud start karne ke liye
 
 jobs:
   make:
@@ -115,25 +116,3 @@ jobs:
             exit 0
           fi
           python uploader.py upload --count 0 --st-count 1
-
-  next:
-    needs: make
-    if: always() && needs.make.outputs.go != '0'   # fail ho tab bhi loop chalta rahe; sirf STOP/khatam pe '0'
-    runs-on: ubuntu-latest
-    timeout-minutes: 355
-    env:
-      INTERVAL: '240'   # har video 4 ghante pe (user ka faisla)
-    steps:
-      - name: Wait
-        run: |
-          [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=120
-          m=$(( INTERVAL > 350 ? 350 : INTERVAL )); m=$(( m < 1 ? 1 : m ))
-          echo "⏳ $m minute baad agli stickman video..."
-          sleep $(( m * 60 ))
-
-      - name: Start next run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh workflow run stickman-loop.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
-          echo "🔁 Agla stickman run start ho gaya"

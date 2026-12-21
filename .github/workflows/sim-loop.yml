@@ -1,9 +1,11 @@
 name: Simulation Loop
 
 # Satisfying physics Shorts: AI har baar research karke naya concept + code likhta hai, code bina secrets ke chalta hai,
-# video Drive pe (SIM0001...) aur phir YouTube pe. Gap: SIM_MINUTES (default 120). Channel: SIM_CHANNELS (default 1,2 = dono).
+# video Drive pe (SIM0001...) aur phir YouTube pe. Cron se har 4 ghante (02:40,06:40… UTC). Channel: SIM_CHANNELS (default 1,2 = dono).
 # Band karna: SIM_AUTO=false ya STOP file.
 on:
+  schedule:   # GitHub cron (kabhi-kabhi 5-30 min late)
+    - cron: "40 2-23/4 * * *"    # har 4 ghante: 02:40,06:40,... UTC
   workflow_dispatch:
 
 concurrency:
@@ -13,7 +15,6 @@ concurrency:
 permissions:
   contents: read
   models: read            # GitHub Models (free AI)
-  actions: write          # agla run khud start karne ke liye
 
 jobs:
   make:
@@ -101,22 +102,3 @@ jobs:
             echo "remaining=0" >> "$GITHUB_OUTPUT"; exit 0
           fi
           python uploader.py upload --count 0 --st-count 1
-
-  next:
-    needs: make
-    if: always() && needs.make.outputs.go != '0'   # fail ho tab bhi loop chalta rahe; sirf STOP/khatam pe '0'
-    runs-on: ubuntu-latest
-    timeout-minutes: 355
-    env:
-      INTERVAL: '240'   # har video 4 ghante pe (user ka faisla)
-    steps:
-      - name: Wait
-        run: |
-          [[ "$INTERVAL" =~ ^[0-9]+$ ]] || INTERVAL=240
-          m=$(( INTERVAL > 350 ? 350 : INTERVAL )); m=$(( m < 1 ? 1 : m ))
-          echo "⏳ $m minute baad agla simulation..."
-          sleep $(( m * 60 ))
-      - name: Start next run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run sim-loop.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
