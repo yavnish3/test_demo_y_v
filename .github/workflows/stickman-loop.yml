@@ -2,10 +2,8 @@ name: Stickman Loop
 
 # Alag loop: har run mein nayi stickman video banti hai (AI kahani -> render -> Drive) aur
 # dono channels pe upload hoti hai. Purane videos (VID...) wala loop alag hai (upload-loop.yml).
-# Cron se har 4 ghante (00,04,08… UTC). Band karna: STICKMAN_AUTO=false ya STOP file.
-on:
-  schedule:   # GitHub cron (kabhi-kabhi 5-30 min late)
-    - cron: "0 */4 * * *"        # har 4 ghante: 00,04,08,12,16,20 UTC
+# cron-job.org se har 4 ghante (1:30,5:30,9:30… IST). Band karna: STICKMAN_AUTO=false ya STOP file.
+on:   # cron-job.org se trigger hota hai (workflow_dispatch API, Asia/Kolkata)
   workflow_dispatch:
 
 concurrency:

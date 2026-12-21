@@ -2,10 +2,8 @@ name: YouTube Upload Loop
 
 # Purane videos (CSV ke VID...) ka loop: har run har channel pe 1 video, jab tak saare na ho jayein.
 # Stickman videos ka loop bilkul alag hai (stickman-loop.yml) — use alag se ek baar Run workflow karo.
-# Cron se har 4 ghante (01:20,05:20… UTC).
-on:
-  schedule:   # GitHub cron (kabhi-kabhi 5-30 min late)
-    - cron: "20 1-23/4 * * *"    # har 4 ghante: 01:20,05:20,... UTC
+# cron-job.org se har 4 ghante (2:50,6:50… IST).
+on:   # cron-job.org se trigger hota hai (workflow_dispatch API, Asia/Kolkata)
   workflow_dispatch:
     inputs:
       interval_minutes:

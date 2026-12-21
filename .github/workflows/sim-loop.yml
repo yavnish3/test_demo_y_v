@@ -1,11 +1,9 @@
 name: Simulation Loop
 
 # Satisfying physics Shorts: AI har baar research karke naya concept + code likhta hai, code bina secrets ke chalta hai,
-# video Drive pe (SIM0001...) aur phir YouTube pe. Cron se har 4 ghante (02:40,06:40… UTC). Channel: SIM_CHANNELS (default 1,2 = dono).
+# video Drive pe (SIM0001...) aur phir YouTube pe. Cron se har 4 ghante (4:10,8:10… IST). Channel: SIM_CHANNELS (default 1,2 = dono).
 # Band karna: SIM_AUTO=false ya STOP file.
-on:
-  schedule:   # GitHub cron (kabhi-kabhi 5-30 min late)
-    - cron: "40 2-23/4 * * *"    # har 4 ghante: 02:40,06:40,... UTC
+on:   # cron-job.org se trigger hota hai (workflow_dispatch API, Asia/Kolkata)
   workflow_dispatch:
 
 concurrency:
