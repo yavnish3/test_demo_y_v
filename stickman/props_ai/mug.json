@@ -1,0 +1,434 @@
+{
+ "name": "mug",
+ "shapes": [
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 88,
+   "rx": 28,
+   "ry": 4,
+   "fill": "#2A2A2A"
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     68,
+     38
+    ],
+    [
+     86,
+     38
+    ],
+    [
+     84,
+     72
+    ],
+    [
+     66,
+     72
+    ]
+   ],
+   "fill": "#A8A098"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     22,
+     30
+    ],
+    [
+     22,
+     82
+    ],
+    [
+     42,
+     86
+    ],
+    [
+     42,
+     34
+    ]
+   ],
+   "fill": "#D0C8C0"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     42,
+     34
+    ],
+    [
+     42,
+     86
+    ],
+    [
+     78,
+     86
+    ],
+    [
+     78,
+     34
+    ]
+   ],
+   "fill": "#E8E0D8"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     78,
+     34
+    ],
+    [
+     78,
+     86
+    ],
+    [
+     82,
+     82
+    ],
+    [
+     82,
+     30
+    ]
+   ],
+   "fill": "#F5F0EB"
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     66,
+     36
+    ],
+    [
+     84,
+     36
+    ],
+    [
+     82,
+     70
+    ],
+    [
+     68,
+     70
+    ]
+   ],
+   "fill": "#C8C0B8"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 30,
+   "rx": 30,
+   "ry": 5,
+   "fill": "#CCC4BC"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 30,
+   "rx": 26,
+   "ry": 4,
+   "fill": "#F5F0EB"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 86,
+   "rx": 28,
+   "ry": 4,
+   "fill": "#CCC4BC"
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 30,
+   "rx": 28,
+   "ry": 3,
+   "fill": "#FFFFFF"
+  },
+  {
+   "type": "polygon",
+   "points": [
+    [
+     30,
+     34
+    ],
+    [
+     30,
+     50
+    ],
+    [
+     70,
+     50
+    ],
+    [
+     70,
+     34
+    ]
+   ],
+   "fill": "#FAF6F2"
+  },
+  {
+   "type": "rect",
+   "x": 35,
+   "y": 42,
+   "w": 30,
+   "h": 18,
+   "fill": "#F0EBE0"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     38,
+     48
+    ],
+    [
+     62,
+     48
+    ]
+   ],
+   "color": "#8B7D6B",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     38,
+     54
+    ],
+    [
+     58,
+     54
+    ]
+   ],
+   "color": "#8B7D6B",
+   "width": 1.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     38,
+     60
+    ],
+    [
+     52,
+     60
+    ]
+   ],
+   "color": "#8B7D6B",
+   "width": 1
+  },
+  {
+   "type": "circle",
+   "cx": 50,
+   "cy": 68,
+   "r": 3,
+   "fill": "#C8B8A8"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     28,
+     40
+    ],
+    [
+     28,
+     78
+    ]
+   ],
+   "color": "#E0D8D0",
+   "width": 0.8
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     35,
+     38
+    ],
+    [
+     35,
+     80
+    ]
+   ],
+   "color": "#D8D0C8",
+   "width": 0.6
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     65,
+     38
+    ],
+    [
+     65,
+     80
+    ]
+   ],
+   "color": "#D8D0C8",
+   "width": 0.6
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     72,
+     40
+    ],
+    [
+     72,
+     78
+    ]
+   ],
+   "color": "#E0D8D0",
+   "width": 0.8
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     22,
+     30
+    ],
+    [
+     22,
+     82
+    ]
+   ],
+   "color": "#3D3D3D",
+   "width": 1.2
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     82,
+     30
+    ],
+    [
+     82,
+     82
+    ]
+   ],
+   "color": "#3D3D3D",
+   "width": 1.2
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     22,
+     82
+    ],
+    [
+     42,
+     86
+    ],
+    [
+     78,
+     86
+    ],
+    [
+     82,
+     82
+    ]
+   ],
+   "color": "#3D3D3D",
+   "width": 1.2
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 30,
+   "rx": 30,
+   "ry": 5,
+   "fill": "none",
+   "stroke": "#3D3D3D",
+   "strokeWidth": 1
+  },
+  {
+   "type": "ellipse",
+   "cx": 50,
+   "cy": 86,
+   "rx": 28,
+   "ry": 4,
+   "fill": "none",
+   "stroke": "#3D3D3D",
+   "strokeWidth": 1
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     68,
+     38
+    ],
+    [
+     86,
+     38
+    ],
+    [
+     84,
+     72
+    ],
+    [
+     66,
+     72
+    ],
+    [
+     68,
+     38
+    ]
+   ],
+   "color": "#3D3D3D",
+   "width": 1.2
+  },
+  {
+   "type": "path",
+   "points": [
+    [
+     66,
+     36
+    ],
+    [
+     84,
+     36
+    ],
+    [
+     82,
+     70
+    ],
+    [
+     68,
+     70
+    ],
+    [
+     66,
+     36
+    ]
+   ],
+   "color": "#3D3D3D",
+   "width": 0.8
+  },
+  {
+   "type": "ellipse",
+   "cx": 75,
+   "cy": 55,
+   "rx": 8,
+   "ry": 18,
+   "fill": "none",
+   "stroke": "#3D3D3D",
+   "strokeWidth": 1.2
+  }
+ ]
+}
