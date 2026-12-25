@@ -6,8 +6,10 @@ from auto.py: make(old_jokes, seed) -> kahani, render(kahani, mp4) -> seconds
 import json
 import os
 import random
+import re
 import sys
 import time
+import unicodedata
 
 import skia
 
@@ -200,6 +202,13 @@ Udaharan (hansi ka star dekho, copy mat karo):
 {json.dumps(ex, ensure_ascii=False)}"""
 
 
+def copied(title):
+    """AI kabhi-kabhi udaharan wali kahani hi lauta deta hai"""
+    w = lambda x: {v.replace("\u093c", "") for v in re.findall(r"[\u0900-\u097F]{3,}", unicodedata.normalize("NFD", x))}
+    a = w(title)
+    return any(len(a & w(b["title"])) >= .6 * min(len(a), len(w(b["title"]))) for b in NEWS) if a else False
+
+
 def make(old, seed, want=2, floor=7.5):
     """old = news_jokes.json. AI ki sabse achhi (doosra AI number de), 7.5 se kam ho to haath ki likhi jo abhi tak nahi chali."""
     seen = [str(j.get("headline") or j.get("summary") or "") for j in old]
@@ -218,6 +227,8 @@ def make(old, seed, want=2, floor=7.5):
             break
         try:
             s = finish(raw, who, seed)
+            if copied(s["title"]):
+                raise ValueError(f"bank ki nakal: {s['title'][:50]}")
         except Exception as e:  # noqa: BLE001
             print(f"   ({who}: {str(e)[:100]})")
             continue
