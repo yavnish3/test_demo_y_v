@@ -476,8 +476,7 @@ class ToonFilm(K.Film):
             ls = K.wrap(self.st["end"], 92, 900, font)
             for i, l in enumerate(ls):
                 text(c, W / 2, 1450 + i * 116, l, 92, self.S["hi"], sw=15, sc=INK, scale=back((v - i * .1) / .3), rot=-2, font=font)
-        if K.USED["om"]:
-            K.credit(c, "Icons: OpenMoji (CC BY-SA 4.0)", t, self.dur)
+        # OpenMoji ka credit video par nahi, description mein jaata hai (toon_auto.py)
 
     def hook(self, c, t, q):
         ls, font, hi, kind = self.st["hook"][:2], self.S.get("font", K.HIND), self.S["hi"], self.S["card"]
