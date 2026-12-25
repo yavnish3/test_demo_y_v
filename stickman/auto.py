@@ -37,8 +37,16 @@ def title_key(t):
     return " ".join(str(t).lower().split())
 
 
-def pick_mode(seed):
-    """TREND_MIX = trending topic wali video ka hissa (default 0.25 ≈ roz 1 of 4),
+def news_turn(meta, every):
+    """Roz EK news: pichhli (every-1) stickman videos mein koi news na ho tabhi. every = ek din ki stickman videos (4)."""
+    ids = sorted((i for i in meta if re.fullmatch(rf"{PREFIX}\d+", i)), key=lambda i: int(i[len(PREFIX):]))
+    last = ids[-(every - 1):] if every > 1 else []
+    return not any("bakwaasbulletin" in " ".join(map(str, meta[i].values())).lower() for i in last)
+
+
+def pick_mode(seed, meta=None):
+    """NEWS_EVERY = har kitni stickman video mein ek news (default 4 = roz 1, 0 = band),
+    TREND_MIX = trending topic wali video ka hissa (default 0.25 ≈ roz 1 of 4),
     STORY_MIX = baaki mein fact wali ka hissa (default 0.5)."""
     import random
     def num(name, d):
@@ -47,7 +55,11 @@ def pick_mode(seed):
         except ValueError:
             return float(d)
     r = random.Random(seed)
-    if r.random() < num("NEWS_MIX", "0.33"):                # Bakwaas Bulletin (comedy news) ~ har teesri video
+    try:
+        every = int(os.environ.get("NEWS_EVERY") or 4)
+    except ValueError:
+        every = 4
+    if every > 0 and (news_turn(meta, every) if meta else r.random() < 1 / every):        # Bakwaas Bulletin
         return "news"
     if r.random() < num("TREND_MIX", "0.25"):
         return "trend"
@@ -104,7 +116,7 @@ def get_news(used_keys, seed, lib):
 
 
 def get_story(recent_titles, used_keys, seed, lib=None):
-    mode = pick_mode(seed)
+    mode = pick_mode(seed, lib.meta if lib is not None else None)
     if mode == "news":
         return get_news(used_keys, seed, lib)
     trends = []
