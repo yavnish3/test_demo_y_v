@@ -305,10 +305,10 @@ class Library:
         return done
 
     def pending(self, done, queue="main"):
-        """CSV ki row order mein. Jo video Drive pe abhi nahi hai, uske aage nahi badhte
-        (order na toote) — wo aate hi wahi se continue hota hai.
+        """CSV ki row order mein. Jo video Drive pe nahi hai use chhodkar aage badhte hain;
+        file aa jaye to agle run mein apni jagah (sabse pehle) wapas aa jaati hai.
         queue: "main" (VID...) ya "st" (stickman ST... — alag line, beech-beech mein jaati hai)"""
-        out = []
+        out, gone = [], []
         for i in self.meta:                     # dict = CSV row order
             if queue == "st" and not is_stickman(i):
                 continue
@@ -317,11 +317,12 @@ class Library:
             if i in done:
                 continue
             if i not in self.videos:
-                if queue == "st":                     # apne aap bani video hata di gayi (jaise kharab thi) -> aage badho
-                    continue
-                print(f"⏸️  {i} ka video Drive pe abhi nahi hai — order ke liye yahin ruk rahe hain")
-                break
+                if queue == "main":                   # "st" = apne aap bani video hata di gayi (jaise kharab thi)
+                    gone.append(i)
+                continue
             out.append(i)
+        if gone:
+            print(f"⏭️  {len(gone)} video Drive pe nahi, chhodkar aage: {', '.join(gone[:5])}{' ...' if len(gone) > 5 else ''}")
         return out
 
 
