@@ -38,14 +38,14 @@ def title_key(t):
 
 
 def news_turn(meta, every):
-    """Roz EK news: pichhli (every-1) stickman videos mein koi news na ho tabhi. every = ek din ki stickman videos (4)."""
+    """Roz EK news: pichhli (every-1) stickman videos mein koi news na ho tabhi. every = ek din ki stickman videos (2)."""
     ids = sorted((i for i in meta if re.fullmatch(rf"{PREFIX}\d+", i)), key=lambda i: int(i[len(PREFIX):]))
     last = ids[-(every - 1):] if every > 1 else []
     return not any("bakwaasbulletin" in " ".join(map(str, meta[i].values())).lower() for i in last)
 
 
 def pick_mode(seed, meta=None):
-    """NEWS_EVERY = har kitni stickman video mein ek news (default 4 = roz 1, 0 = band),
+    """NEWS_EVERY = har kitni stickman video mein ek news (default 2 = roz 1 news + 1 doosri, 0 = band),
     TREND_MIX = trending topic wali video ka hissa (default 0.25 ≈ roz 1 of 4),
     STORY_MIX = baaki mein fact wali ka hissa (default 0.5)."""
     import random
@@ -56,9 +56,9 @@ def pick_mode(seed, meta=None):
             return float(d)
     r = random.Random(seed)
     try:
-        every = int(os.environ.get("NEWS_EVERY") or 4)
+        every = int(os.environ.get("NEWS_EVERY") or 2)
     except ValueError:
-        every = 4
+        every = 2
     if every > 0 and (news_turn(meta, every) if meta else r.random() < 1 / every):        # Bakwaas Bulletin
         return "news"
     if r.random() < num("TREND_MIX", "0.25"):
