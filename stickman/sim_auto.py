@@ -225,8 +225,7 @@ Answer with EXACTLY two blocks:
 
 def ask(messages, key, model):
     import story_ai
-    res = story_ai._req("/chat/completions", {"model": model, "messages": messages, "temperature": 0.9}, key=key,
-                        timeout=240)
+    res = story_ai.post({"model": model, "messages": messages, "temperature": 0.9}, key, timeout=240)
     return res["choices"][0]["message"]["content"]
 
 
@@ -251,9 +250,12 @@ def run_code(code_path, out_mp4, ev_json, test=False, timeout=1700, extra=()):
     if test:
         cmd.append("--test")
     cmd += list(extra)
+    Path(ev_json).unlink(missing_ok=True)                        # purani file se dhokha na ho
     r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout, cwd=str(WORK))
     if r.returncode != 0:
         return (r.stderr or r.stdout)[-2500:]
+    if not Path(ev_json).exists():                               # taichi kabhi bina kuch likhe exit 0 kar deta hai
+        return "runner bina nateeja likhe band ho gaya\n" + (r.stderr or r.stdout)[-1500:]
     return ""
 
 

@@ -18,14 +18,14 @@ import props as PR
 
 XAI_API, GROQ_API, OR_API = "https://api.x.ai/v1", "https://api.groq.com/openai/v1", "https://openrouter.ai/api/v1"
 GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/openai"
-GH_API = "https://models.github.ai/inference"           # GitHub Models (Actions ke GITHUB_TOKEN se, free)
+GH_API = "https://models.github.ai/inference"           # GitHub Models: 30 July 2026 ko band ho gaya, ab use NAHI hota
 CEREBRAS_API = "https://api.cerebras.ai/v1"
 NVIDIA_API = "https://integrate.api.nvidia.com/v1"      # NVIDIA NIM (build.nvidia.com, free credits)
 # Cloudflare Workers AI: CF_API_TOKEN + CF_ACCOUNT_ID (dono zaroori). Free plan: roz 10,000 neurons; bade model paid plan maangte hain
 CF_API = f"https://api.cloudflare.com/client/v4/accounts/{os.environ.get('CF_ACCOUNT_ID', '').strip()}/ai/v1"
 CF_MODELS = ["@cf/aisingapore/gemma-sea-lion-v4-27b-it", "@cf/google/gemma-4-26b-a4b-it"]
 # Gemini use NAHI hota (uski key doosre project ki hai)
-PROVIDER_ENV = [("GH_MODELS_TOKEN", GH_API), ("OPENROUTER_API_KEY", OR_API), ("GROQ_API_KEY", GROQ_API),
+PROVIDER_ENV = [("OPENROUTER_API_KEY", OR_API), ("GROQ_API_KEY", GROQ_API),
                 ("NVIDIA_API_KEY", NVIDIA_API), ("CEREBRAS_API_KEY", CEREBRAS_API), ("XAI_API_KEY", XAI_API),
                 ("GROK_API_KEY", XAI_API), ("CF_API_TOKEN", CF_API)]
 MODEL_PATTERNS = {
@@ -37,8 +37,9 @@ MODEL_PATTERNS = {
 }
 # OpenRouter: in patterns mein se jo pehla mile (naya version pehle) — Hindi comedy ke liye bade models
 # sirf FREE models (":free") — koi kharcha nahi. OPENROUTER_PAID=true ho tabhi paid models.
-OR_FREE_PATTERNS = [r"^nvidia/nemotron-3-ultra", r"^google/gemma-4-31b", r"^google/gemma", r"^deepseek/",
-                    r"^meta-llama/llama-4", r"^qwen/", r"^nvidia/nemotron", r"^baidu/ernie"]
+OR_FREE_PATTERNS = [r"^google/gemma-4-31b", r"^google/gemma", r"^z-ai/glm", r"^deepseek/", r"^recursive/flint",
+                    r"^meta-llama/llama-4", r"^qwen/", r"^nvidia/nemotron-3\.5-lightning", r"^baidu/ernie"]
+OR_BACKUP = ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free", "recursive/flint-v1.1:free", "nvidia/nemotron-3.5-lightning:free"]
 OR_PATTERNS = [r"^anthropic/claude-sonnet", r"^openai/gpt-5(\.\d)?$", r"^google/gemini-[\d.]+-pro"]
 PREFERRED = {
     XAI_API: ["grok-4-fast-non-reasoning", "grok-4-fast", "grok-4", "grok-3-mini", "grok-3"],
@@ -137,11 +138,24 @@ def _req(path, body=None, key=None, timeout=90):
         return json.loads(r.read().decode())
 
 
+def post(body, key, timeout=90):
+    """chat call; OpenRouter ka free model band (404) ya busy (429) ho to turant agla free model."""
+    m = str(body.get("model"))
+    line = [m] + ([x for x in OR_BACKUP if x != m] if base_for(key) == OR_API and m.endswith(":free") else [])
+    for i, x in enumerate(line):
+        try:
+            return _req("/chat/completions", {**body, "model": x}, key=key, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if e.code not in (404, 429) or i == len(line) - 1:
+                raise
+            print(f"   ({x}: {e.code}, agla: {line[i + 1]})")
+
+
 CODE_PATTERNS = {
     GH_API: [r"^openai/gpt-5$", r"^openai/o4-mini$", r"^openai/o3-mini$", r"^openai/gpt-4\.1$", r"^deepseek/deepseek-v3",
              r"^openai/gpt-4o$"],
-    OR_API: [r"^qwen/qwen3-coder.*:free$", r"^deepseek/.*:free$", r"^nvidia/nemotron-3-ultra.*:free$",
-             r"^google/gemma-4-31b.*:free$"],
+    OR_API: [r"^qwen/qwen3-coder.*:free$", r"^deepseek/.*:free$", r"^google/gemma-4-31b.*:free$",
+             r"^recursive/flint-v.*:free$"],
     GROQ_API: [r"^moonshotai/kimi-k2-instruct-0905$", r"^openai/gpt-oss-120b$", r"^moonshotai/kimi-k2"],
 }
 
@@ -225,7 +239,7 @@ def chat(messages, key, model, temperature=1.0, tries=3):
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         try:
-            res = _req("/chat/completions", body, key=key)
+            res = post(body, key)
             return parse_json(res["choices"][0]["message"]["content"])
         except urllib.error.HTTPError as e:
             last = e

@@ -265,12 +265,12 @@ def lines(st):
 
 
 OR_MODELS = ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free", "prime-intellect/intellect-4:free", "recursive/flint-v1.1:free",
-             "nvidia/nemotron-3-ultra-550b-a55b:free", "google/gemma-4-26b-a4b-it:free"]
+             "nvidia/nemotron-3.5-lightning:free", "google/gemma-4-26b-a4b-it:free"]
 _DEAD = {}
 
 
 def brains():
-    """[(naam, key, model)] — GitHub Models, Groq, NVIDIA..., OpenRouter ke kai free model"""
+    """[(naam, key, model)] — Cloudflare, Groq, NVIDIA..., OpenRouter ke kai free model"""
     import sim_auto
     import story_ai
     out = []
