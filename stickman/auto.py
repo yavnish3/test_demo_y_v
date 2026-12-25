@@ -120,7 +120,7 @@ def get_story(recent_titles, used_keys, seed, lib=None):
     cands = []                                  # har provider ke best (free) model se ek kahani
     for key, base in provs:
         name = {"openrouter": "OpenRouter", "groq": "Groq", "googleapis": "Gemini", "github": "GitHub Models",
-                "cerebras": "Cerebras", "nvidia": "NVIDIA"}.get(next((k for k in ("openrouter", "groq", "googleapis", "github", "cerebras", "nvidia")
+                "cerebras": "Cerebras", "nvidia": "NVIDIA", "cloudflare": "Cloudflare"}.get(next((k for k in ("openrouter", "groq", "googleapis", "github", "cerebras", "nvidia", "cloudflare")
                                                   if k in base), ""), "xAI")
         try:
             model = story_ai.pick_model(key)

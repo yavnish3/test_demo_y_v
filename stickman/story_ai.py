@@ -21,10 +21,13 @@ GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/openai"
 GH_API = "https://models.github.ai/inference"           # GitHub Models (Actions ke GITHUB_TOKEN se, free)
 CEREBRAS_API = "https://api.cerebras.ai/v1"
 NVIDIA_API = "https://integrate.api.nvidia.com/v1"      # NVIDIA NIM (build.nvidia.com, free credits)
+# Cloudflare Workers AI: CF_API_TOKEN + CF_ACCOUNT_ID (dono zaroori). Free plan: roz 10,000 neurons; bade model paid plan maangte hain
+CF_API = f"https://api.cloudflare.com/client/v4/accounts/{os.environ.get('CF_ACCOUNT_ID', '').strip()}/ai/v1"
+CF_MODELS = ["@cf/aisingapore/gemma-sea-lion-v4-27b-it", "@cf/google/gemma-4-26b-a4b-it"]
 # Gemini use NAHI hota (uski key doosre project ki hai)
 PROVIDER_ENV = [("GH_MODELS_TOKEN", GH_API), ("OPENROUTER_API_KEY", OR_API), ("GROQ_API_KEY", GROQ_API),
                 ("NVIDIA_API_KEY", NVIDIA_API), ("CEREBRAS_API_KEY", CEREBRAS_API), ("XAI_API_KEY", XAI_API),
-                ("GROK_API_KEY", XAI_API)]
+                ("GROK_API_KEY", XAI_API), ("CF_API_TOKEN", CF_API)]
 MODEL_PATTERNS = {
     GEMINI_API: [r"gemini-[\d.]+-pro$", r"gemini-[\d.]+-pro", r"gemini-[\d.]+-flash$", r"gemini-[\d.]+-flash"],
     GH_API: [r"^openai/gpt-5$", r"^openai/gpt-4\.1$", r"^openai/gpt-4o$", r"^deepseek/deepseek-v3", r"^openai/gpt-4\.1-mini$"],
@@ -53,9 +56,11 @@ def providers():
     out = []
     for name, fixed in PROVIDER_ENV:
         k = os.environ.get(name, "").strip()
-        if not k:
+        if not k or (fixed == CF_API and not os.environ.get("CF_ACCOUNT_ID", "").strip()):
             continue
-        if name in ("GEMINI_API_KEY", "GH_MODELS_TOKEN", "CEREBRAS_API_KEY", "NVIDIA_API_KEY"):
+        if fixed == CF_API:
+            base = fixed
+        elif name in ("GEMINI_API_KEY", "GH_MODELS_TOKEN", "CEREBRAS_API_KEY", "NVIDIA_API_KEY"):
             base = fixed
         elif k.startswith("sk-or-") or name == "OPENROUTER_API_KEY":
             base = OR_API
@@ -143,6 +148,8 @@ CODE_PATTERNS = {
 
 def pick_model(key, task="story"):
     base = base_for(key)
+    if base == CF_API:
+        return CF_MODELS[0]
     if task == "code" and base in CODE_PATTERNS:
         try:
             if base == GH_API:
@@ -213,6 +220,8 @@ def chat(messages, key, model, temperature=1.0, tries=3):
     last, json_mode = None, True
     for k in range(tries + 1):
         body = {"model": model, "messages": messages, "temperature": temperature}
+        if base_for(key) == CF_API:                      # warna jawab beech mein kat jaata hai
+            body["max_tokens"] = 6000
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         try:

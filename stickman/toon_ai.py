@@ -275,7 +275,9 @@ def brains():
     import story_ai
     out = []
     for key, name in sim_auto._provs():
-        if name == "OpenRouter":
+        if story_ai.base_for(key) == story_ai.CF_API:                                     # sabse pehle: poori kahani deta hai, limit kam lagti hai
+            out = [(f"Cloudflare {m.split('/')[-1]}", key, m) for m in story_ai.CF_MODELS] + out
+        elif name == "OpenRouter":
             out += [(m.split("/")[1].split(":")[0], key, m) for m in OR_MODELS]
         else:
             out.append((name, key, story_ai.pick_model(key, task="story")))
@@ -304,6 +306,8 @@ def ask(txt, order, tries=6):
             body = {"model": model, "messages": [{"role": "user", "content": txt}], "temperature": .9}
             if name in ("GitHub Models", "Cerebras"):
                 body["response_format"] = {"type": "json_object"}
+            if name.startswith("Cloudflare"):
+                body["max_tokens"] = 9000
             return _json(story_ai._req("/chat/completions", body, key=key, timeout=150)["choices"][0]["message"]["content"]), name
         except Exception as e:  # noqa: BLE001
             code = getattr(e, "code", 0)
