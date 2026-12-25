@@ -217,14 +217,14 @@ def make(old, seed, want=2, floor=7.5):
     except Exception as e:  # noqa: BLE001
         print("   (AI list:", str(e)[:80], ")")
         bs = []
-    got, t0 = [], time.time()
-    for k in range(want + 1):
+    got, tried, t0 = [], [], time.time()
+    for k in range(want + 3):
         if len(got) >= want or not bs or time.time() - t0 > 480:
             break
-        used = {g[2] for g in got}
-        raw, who = AI.ask(prompt(seed * 31 + k, seen), [b for b in bs if b[0] not in used] + [b for b in bs if b[0] in used])
-        if not raw:
+        raw, who = AI.ask(prompt(seed * 31 + k, seen), sorted(bs, key=lambda b: tried.count(b[0])))      # nakal/galti ke baad bhi agli baari doosre AI ki
+        if who is None:
             break
+        tried.append(who)
         try:
             s = finish(raw, who, seed)
             if copied(s["title"]):
