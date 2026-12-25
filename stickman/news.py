@@ -156,8 +156,11 @@ def make_news(key, model, old_jokes, seed):
         if any(x["segment"] == it["segment"] and len(items) < 4 for x in items) and len(raw["items"]) > 3:
             pass
         items.append(it)
-    if len(items) < 2:
-        raise RuntimeError(f"sirf {len(items)} nayi khabrein mili")
+    if not items:
+        raise RuntimeError("ek bhi nayi khabar nahi mili")
+    if len(items) < 3:                                         # AI ki kam padi -> baaki haath ki likhi, jo chali nahi
+        print(f"   ➕ AI ki {len(items)} khabar + bank se {3 - len(items)}")
+        items += from_bank(old_jokes, seed, 3 - len(items), items)
     ranked = rank(items, key, model)
     pick = [it for it in ranked if it["_len"] <= 150][:3]      # ~42s ki video: kul lambai seemit
     if len(pick) < 3:
@@ -185,6 +188,41 @@ def rank(items, key, model):
     except Exception as e:  # noqa: BLE001
         print(f"   (judge fail: {str(e)[:80]})")
     return items
+
+
+def from_bank(old_jokes, seed, n=3, have=()):
+    """Haath ki likhi khabrein: pehle wo jo kabhi nahi chali; sab chal chuki ho to sabse purani. Ek bulletin mein alag segment."""
+    from news_bank import ITEMS
+    last = {}
+    for k, j in enumerate(old_jokes):
+        last[j.get("summary")] = k
+        last[j.get("headline")] = k
+    rnd = random.Random(seed)
+    pool = [clean_item(dict(it), rnd) for it in ITEMS]
+    rnd.shuffle(pool)
+    pool.sort(key=lambda it: max(last.get(it["summary"], -1), last.get(it["headline"], -1)))
+    out, segs, ppl = [], {x["segment"] for x in have}, {x["person"] for x in have}
+    fresh = [it for it in pool if it["summary"] not in last and it["headline"] not in last] or pool
+    if len(fresh) < n:
+        fresh = pool
+    for strict in (True, False):
+        for it in fresh:
+            if len(out) < n and it not in out and not (strict and (it["segment"] in segs or it["person"] in ppl)):
+                out.append(it)
+                segs.add(it["segment"])
+                ppl.add(it["person"])
+    return out
+
+
+def bank_news(old_jokes, seed):
+    """AI bilkul na chale to poora bulletin bank se — har baar alag khabrein, alag title, alag patti."""
+    from news_bank import TICKER
+    items = from_bank(old_jokes, seed)
+    head = items[0]["headline"].rstrip("!")
+    return {"title": f"बकवास बुलेटिन: {head}! 😱😂 #shorts",
+            "description": f"{items[0]['headline']} और भी बकवास खबरें! कौनसी खबर सबसे फनी? कमेंट करो!\n"
+                           "#shorts #comedy #funnynews #hindicomedy #desicomedy #stickman #bakwaasbulletin",
+            "tags": FALLBACK["tags"], "ticker": random.Random(seed).sample(TICKER, 3), "items": items}
 
 
 FALLBACK = {

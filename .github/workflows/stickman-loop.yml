@@ -35,10 +35,11 @@ jobs:
         if: vars.STICKMAN_AUTO != 'false' && hashFiles('STOP') == ''
         run: |
           for i in 1 2 3; do                       # network ki ek-baar ki gadbad se loop na ruke
-            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0 > /dev/null && break
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0 libegl1 libgl1 fontconfig > /dev/null && break
             echo "apt retry $i"; sleep 20
           done
           pip install -r stickman/requirements.txt
+          pip install -r stickman/requirements-toon.txt || echo "toon tools nahi bane, news purane roop mein"
           python -c "from PIL import features; assert features.check('raqm'), 'raqm missing (Hindi text)'"
 
       - name: Cache Parler awaaz model

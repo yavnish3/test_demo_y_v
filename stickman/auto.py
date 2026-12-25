@@ -54,14 +54,40 @@ def pick_mode(seed):
     return "fact" if r.random() < num("STORY_MIX", "0.5") else "comedy"
 
 
+OR_NEWS = ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free", "google/gemma-4-26b-a4b-it:free"]
+_DASH = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2015": "-", "\u2212": "-", "\u00a0": " ", "\u202f": " ", "\u2009": " ", "\u200b": None, "\ufeff": None})
+
+
+def safe_text(x):
+    """AI ke ajeeb dash/space jo Hindi font mein nahi (dabba bante the, QC rok deta tha) -> saade."""
+    if isinstance(x, str):
+        return x.translate(_DASH)
+    if isinstance(x, list):
+        return [safe_text(v) for v in x]
+    if isinstance(x, dict):
+        return {k: safe_text(v) for k, v in x.items()}
+    return x
+
+
 def get_news(used_keys, seed, lib):
     """Bakwaas Bulletin: AI se 3 nayi khabrein (purane jokes se alag), na mile toh backup bulletin."""
     import news as N
     _, old = N.load_jokes(lib) if lib is not None else (None, [])
     print(f"📺 Mode: Bakwaas Bulletin (pichhle {len(old)} jokes se alag)")
+    try:                                                      # naya cartoon roop: ek khabar, lambi hansi wali kahani
+        import toon_news
+        st = toon_news.make(old, seed)
+        return st, f"toon-news:{st['source']}"
+    except Exception as e:  # noqa: BLE001
+        print(f"⚠️  toon news fail: {str(e)[:160]} — purane roop mein")
+    order = []
     for key, base in story_ai.providers():
+        model = story_ai.pick_model(key)
+        order.append((key, model))
+        if base == story_ai.OR_API:                           # ek free model band/busy ho to doosre
+            order += [(key, m) for m in OR_NEWS if m != model]
+    for key, model in order:
         try:
-            model = story_ai.pick_model(key)
             print(f"🤖 AI ({model}) se khabrein...")
             raw = N.make_news(key, model, old, seed)
             st = N.to_story(raw)
@@ -72,7 +98,9 @@ def get_news(used_keys, seed, lib):
             return st, f"news:{model}"
         except Exception as e:  # noqa: BLE001
             print(f"⚠️  news fail: {str(e)[:160]}")
-    return N.to_story(N.FALLBACK), "news:fallback"
+    raw = N.bank_news(old, seed)
+    print("↩️  AI nahi chala — bank se nayi khabrein:", " | ".join(it["headline"] for it in raw["items"]))
+    return N.to_story(raw), "news:bank"
 
 
 def get_story(recent_titles, used_keys, seed, lib=None):
@@ -156,7 +184,7 @@ def build_meta(story, title):
     cta = ("📺 रोज़ की बकवास खबरों के लिए Follow करो — खबर कम, बकवास ज़्यादा!" if is_news else
            "🤯 ऐसे ही मज़ेदार facts के लिए Follow करो!" if is_fact else
            "😂 ऐसी ही रोज़ की मज़ेदार कहानियों के लिए Follow करो!")
-    ask = "कौनसी खबर सबसे फनी — 1, 2 या 3?" if is_news else "आपके साथ भी ऐसा हुआ है?"
+    ask = story["end_text"] if story.get("toon") else "कौनसी खबर सबसे फनी — 1, 2 या 3?" if is_news else "आपके साथ भी ऐसा हुआ है?"
     desc = (f"{teaser}\n\n{cta}\n💬 कमेंट में बताओ — {ask}\n\n"
             f"{' '.join(uniq[:22])}")[:4800]                      # OpenMoji credit video ke andar hai
     tags = [str(t).strip() for t in story_tags if str(t).strip()][:25]
@@ -230,6 +258,7 @@ def main():
         story, src = json.loads(Path(args.story).read_text()), "file"
     else:
         story, src = get_story(recent, used, seed, lib)
+    story = safe_text(story)
     title = unique_title(story.get("title"), used, vid_id)
     desc, tags = build_meta(story, title)
     print(f"🎬 {vid_id} ({src}): {title}")
@@ -240,7 +269,11 @@ def main():
     (out_dir / f"{vid_id}_story.json").write_text(json.dumps(story, ensure_ascii=False, indent=1))
     import qc
     qc.track_text()
-    duration = engine.render(story, mp4)
+    if story.get("toon"):
+        import toon_news
+        duration = toon_news.render(story, mp4, seed)
+    else:
+        duration = engine.render(story, mp4)
     problems = qc.check_video(mp4, min_dur=8, max_dur=90) + qc.check_text()
     if engine.TTS_USED["fail"]:
         problems.append(f"{engine.TTS_USED['fail']} line ki awaaz bani hi nahi (chup dialogue)")

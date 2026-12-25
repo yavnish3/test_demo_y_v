@@ -64,7 +64,9 @@ def overlay(kind):
 SKIN = {"white": [(250, 250, 253)], "warm": [(255, 224, 196), (250, 208, 172), (236, 184, 146)], "tan": [(240, 190, 150), (214, 156, 116), (186, 126, 92), (250, 210, 176)]}
 VOICE = {"man": "m", "woman": "f", "boy": "kid_m", "girl": "kid_f", "oldman": "old_m", "oldwoman": "old_f"}
 HAIRC = [(48, 32, 36), (72, 46, 36), (40, 30, 50), (96, 58, 40)]
-ROLE = {"police": dict(hair="police", fit="police", top=(190, 160, 110), bot=(190, 160, 110), stache=True), "doctor": dict(fit="coat", glasses=True),
+ROLE = {"anchor": dict(hair="side", hc=(40, 30, 40), fit="tee", tie=(214, 50, 56), top=(44, 66, 140), bot=(36, 44, 80), stache=True),
+        "reporter": dict(hair="pony", hc=(52, 34, 40), fit="dress", top=(240, 70, 140), bot=(240, 70, 140), scarf=(255, 214, 60), cap=(255, 214, 60)),
+        "police": dict(hair="police", fit="police", top=(190, 160, 110), bot=(190, 160, 110), stache=True), "doctor": dict(fit="coat", glasses=True),
         "chef": dict(hair="chef", fit="apron"), "boss": dict(tie=(214, 60, 60), glasses=True, fat=1.25, hair="bald", fit="tee", stache=True, top=(56, 66, 104), bot=(44, 50, 80)), "teacher": dict(glasses=True),
         "groom": dict(fit="kurta", top=(236, 206, 130)), "ghost": dict(hair="messy", hc=(150, 176, 214), fit="kurta", stache=False, beard=False, skin=(214, 236, 255), top=(176, 206, 240), bot=(176, 206, 240)),
         "alien": dict(skin=(150, 226, 140), hair="none", top=(110, 80, 170), bot=(80, 60, 130), antenna=True),
@@ -100,6 +102,8 @@ def make_look(typ, role, rnd, st, used):
         if ov:
             lk.pop("saree", 0) if "saree" not in ov else 0
     lk.update(ov)
+    if role in ("anchor", "reporter"):                                                    # news ke pakke kirdaar: har video mein wahi
+        lk.update(size=1.0, fat=1, beard=False, glasses=role == "anchor", saree=None, bindi=role == "reporter", ear=role == "reporter")
     if lk.get("fit") == "coat" or lk.get("tie"):
         lk["beard"] = False
     used["hair"].add(lk["hair"])
@@ -176,7 +180,7 @@ class ToonFilm(K.Film):
         self.S, self.rnd = STYLES[self.sname], rnd
         used = dict(hair=set(), col=set())
         self.look = {n: make_look(c.get("type"), c.get("role"), rnd, self.S, used) for n, c in story["cast"].items()}
-        self.vo = {n: VOICE.get(c.get("type"), "m") for n, c in story["cast"].items()}
+        self.vo = {n: c.get("voice") or VOICE.get(c.get("type"), "m") for n, c in story["cast"].items()}
         nv = "f" if story.get("narrator") == "f" else "m"
         self.shots, t, last = [], 0.0, None
         cams = ["push", "two", "low", "drift", "close"]
@@ -354,8 +358,8 @@ class ToonFilm(K.Film):
         mid = (sl[0][0] + sl[-1][0]) / 2
         fly = 190 if any(w["do"] == "float" or (s["then"].get("do") or {}).get(w["id"]) == "float" for w in who) else 0
         big = any(w["do"] == "grow" or (s["then"].get("do") or {}).get(w["id"]) == "grow" for w in who)
-        cam, y0 = s["cam"], 1000 if s["i"] == 0 else 820
-        zc = 1.42 if n == 1 else 1.10 if n == 2 else 1.02
+        cam, y0 = s["cam"], s.get("y0") or (1000 if s["i"] == 0 else 820)
+        zc = s["zoom"] if s.get("zoom") else 1.42 if n == 1 else 1.10 if n == 2 else 1.02
         if n == 2 and cam == "close" and (s["then"] or not s["by"] or any(w["fx"] and w["id"] != s["by"] for w in who)):
             cam = "push"
         if n > 2:
@@ -367,7 +371,7 @@ class ToonFilm(K.Film):
         if n == 2 and cam in ("low", "drift"):
             A = ((mid - 24, 960, 1.02), (mid + 24, 950, 1.04))
         pts = [(x, hy + (960 - y0) / z if y is None else y, z) for x, y, z in A]
-        if s["i"] == 0:
+        if s["i"] == 0 and not s.get("zoom"):
             pts = [(mid, hy + (960 - 1010) / z, z) for z in ((1.1, 1.24) if n == 1 else (1.0, 1.04) if n == 2 else (1.0, 1.0))]
         hard = any(d in ("fall", "jump") for d in (s["then"].get("do") or {}).values()) or s["then"].get("sfx") in ("vineboom", "thud", "splat")
         c.save()

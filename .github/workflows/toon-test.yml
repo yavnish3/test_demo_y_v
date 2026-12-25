@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       story:
-        description: "ai, ya bank ki kahani ka number (0-25)"
+        description: "ai, bank ka number (0-25), news, ya news0-news9"
         default: "ai"
       seed:
         description: "seed (khali = random)"

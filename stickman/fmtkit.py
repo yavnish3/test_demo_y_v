@@ -343,6 +343,10 @@ class Film:
         self.seed, self.dur = seed, 20.0
         self.voice, self.sfx, self.caps = [], [], []       # (t, wav) / (t, naam, gain) / (t0, t1, text)
 
+    def bed(self):
+        """peeche ka music"""
+        return E.music(self.dur, self.seed)
+
     def say(self, t, line, emo="excited"):
         """Awaaz banao, caption lagao; lautata hai: khatam hone ka time."""
         E.STYLE = {"chars": {"a": {"voice": self.voice_key}}}
@@ -420,7 +424,7 @@ def mix(film):
         if 0 <= i < n:
             s = s[: len(fx) - i]
             fx[i:i + len(s)] += s * g
-    bed = E.music(film.dur, film.seed)[:n]
+    bed = film.bed()[:n]
     bed = np.pad(bed, (0, n - len(bed)))
     # ducking: awaaz aate hi music dheema, ruke to wapas (100ms / 450ms)
     hop = SR // 100

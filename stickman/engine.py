@@ -23,6 +23,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 import props as PR
 
 ROOT = Path(__file__).resolve().parent
+
 OUT = ROOT / "out"
 CACHE = ROOT / "cache"
 W, H, FPS, S = 1080, 1920, 30, 2
@@ -1641,7 +1642,7 @@ class Director:
             SFX.append((a + 0.05, "newshit", 0.8))
         if isinstance(b.get("news_lt"), (list, tuple)) and len(b["news_lt"]) == 2:
             NEWS_LT[:] = [(x0, min(x1, a), lb, tx) for x0, x1, lb, tx in NEWS_LT]
-            NEWS_LT.append((a, 999, str(b["news_lt"][0])[:18], strip_emoji(b["news_lt"][1])[:40]))
+            NEWS_LT.append((a, 999, str(b["news_lt"][0])[:24], strip_emoji(b["news_lt"][1])[:40]))
         if b.get("new_look", True) and self.seg_count > 0:
             LOOKS.append((a, "a", random.Random(txt).choice(list(COLORS.values())[:8])))
         self.seg_count += 1
@@ -3174,8 +3175,9 @@ def draw_news_overlay(d, t):
     d.text((x, 1865), tick, font=font(42), fill=(30, 20, 40), anchor="lm")
     d.rectangle([0, 1830, 250, 1900], fill=(200, 20, 30))
     d.text((125, 1865), "BAKWAAS", font=font(38), fill=(255, 255, 255), anchor="mm")
-    d.text((W - 20, 1815), "Comedy News — सब काल्पनिक", font=font(26), fill=(230, 230, 240), anchor="rs",
-           stroke_width=2, stroke_fill=(20, 20, 30))
+    if t < end:                                             # aakhir mein yahan "कमेंट करो!" aata hai
+        d.text((W - 20, 1815), "Comedy News — सब काल्पनिक", font=font(26), fill=(230, 230, 240), anchor="rs",
+               stroke_width=2, stroke_fill=(20, 20, 30))
 
 
 def draw_frame(bg, p, t):
@@ -3313,6 +3315,9 @@ def draw_frame(bg, p, t):
     z = max(1.0, p["cz"]) * (1 + 0.012 * math.sin(t * 0.8))       # halki saans jaisi camera drift
     if p["shake"] > 0.01:
         z = max(z, 1.05)
+    studio = STYLE.get("news") and scene_at(t) == "studio"
+    if studio:
+        z = min(z, 1.2)                                        # anchor aur board dono poore dikhein
     cw, ch_ = W * S / z, H * S / z
     cx, cy = (W - p["cx"] if STYLE.get("mirror") else p["cx"]) * S + 10 * S * math.sin(t * 0.5), p["cy"] * S
     if p["shake"] > 0.01:
@@ -3321,6 +3326,8 @@ def draw_frame(bg, p, t):
     if STYLE.get("news") and scene_at(t) != "studio":          # field: haath mein camera jaisa halka hilna
         cx += 6 * S * math.sin(t * 2.1) + 3 * S * math.sin(t * 5.3)
         cy += 5 * S * math.sin(t * 2.9 + 1.0)
+    if studio:
+        cx = min(max(cx, 1010 * S - cw / 2), 130 * S + cw / 2)
     cx = min(max(cx, cw / 2), W * S - cw / 2)
     cy = min(max(cy, ch_ / 2), H * S - ch_ / 2)
     out = img.resize((W, H), Image.LANCZOS, box=(cx - cw / 2, cy - ch_ / 2, cx + cw / 2, cy + ch_ / 2))

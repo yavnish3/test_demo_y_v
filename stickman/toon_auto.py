@@ -26,7 +26,12 @@ def main():
     pick = (os.environ.get("TOON_STORY") or "ai").strip()
     rec = WORK / "recent.json"
     recent = [str(r.get("title") if isinstance(r, dict) else r) for r in json.loads(rec.read_text())] if rec.exists() else []
-    if pick.isdigit():
+    news = pick.startswith("news")                                        # "news" = AI/bank, "news3" = bank ki number 3
+    if news:
+        import toon_news as N
+        st = N.finish(N.NEWS[int(pick[4:]) % len(N.NEWS)], "bank", seed) if pick[4:].isdigit() else N.make([], seed)
+        who = st["source"]
+    elif pick.isdigit():
         st, who = toon_ai.normal(toon_ai.BANK[int(pick) % len(toon_ai.BANK)]), "bank"
     else:
         st, who = toon_ai.write(seed, recent)
@@ -35,7 +40,7 @@ def main():
 
     qc.track_text()
     t0 = time.time()
-    film = toon_play.ToonFilm(st, seed, os.environ.get("TOON_STYLE") or None)
+    film = (N.NewsFilm if news else toon_play.ToonFilm)(st, seed, os.environ.get("TOON_STYLE") or None)
     print(f"🎙️  awaaz {time.time() - t0:.0f}s  {E.TTS_USED}  style={film.sname}  {film.dur:.1f}s", flush=True)
     bad = []
     if os.environ.get("GITHUB_ACTIONS") and os.environ.get("TTS_ENGINE") != "edge" and E.TTS_USED["edge"]:
@@ -46,7 +51,7 @@ def main():
     print(f"🎬 render {time.time() - t0:.0f}s", flush=True)
     toon_play.stills(film, str(WORK / "dekho.png"), 2)
     txt = qc.check_text()
-    bad += txt + qc.check_video(mp4, 15, 59)
+    bad += txt + qc.check_video(mp4, 15, 90 if news else 59)
     tags = list(dict.fromkeys(st.get("tags") or []))[:12]
     (WORK / "meta.json").write_text(json.dumps({
         "concept": "toon", "title": st["title"], "tags": tags, "source": who, "seed": seed, "style": film.sname, "duration": round(film.dur, 1),
