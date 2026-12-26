@@ -1,0 +1,47 @@
+name: Omni Test
+
+# OmniVoice ki APNI awaaz (Parler ke bina). Haath se chalta hai, kuch upload NAHI hota. Kirdaar 4 machine par baante hain taaki jaldi ho.
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "quality (16 tez, 32 poori)"
+        default: "32"
+
+permissions:
+  contents: read
+
+jobs:
+  omni:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: a, who: "खबरीलाल" }
+          - { id: b, who: "चुटकी" }
+          - { id: c, who: "नीरज" }
+          - { id: d, who: "मम्मी,मुर्ग़ा" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: OmniVoice tools
+        run: |
+          df -h / | tail -1
+          pip install -q "torch==2.8.0" "torchaudio==2.8.0" --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "omnivoice==0.2.1"
+          df -h / | tail -1
+      - env:
+          WHO: ${{ matrix.who }}
+          STEPS: ${{ inputs.steps }}
+        run: python stickman/voice_test.py own out "$STEPS" "$WHO"
+      - run: df -h / | tail -1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: own-${{ matrix.id }}
+          path: out
+          retention-days: 3

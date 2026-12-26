@@ -3,6 +3,7 @@
     python stickman/voice_test.py lines                    # sirf lines dikhao
     python stickman/voice_test.py parler OUT               # asli channel wali awaaz + time
     python stickman/voice_test.py omni OUT REF STEPS       # REF = parler wala folder (namoona awaaz wahi se)
+    python stickman/voice_test.py own OUT STEPS NAAM,NAAM  # OmniVoice ki APNI awaaz, Parler ke bina (har kirdaar alag)
     python stickman/voice_test.py check FOLDER...          # Whisper se sunkar dekho shabd sahi bole ya nahi
 OmniVoice ka model CC-BY-NC hai (kamai wale kaam ke liye nahi) — sirf tulna ke liye.
 """
@@ -34,15 +35,17 @@ def save(p, a):
         w.writeframes((np.clip(a, -1, 1) * 32767).astype("<i2").tobytes())
 
 
-def run(out, name, load, say):
+def run(out, name, load, say, only=None):
     out.mkdir(parents=True, exist_ok=True)
     t = time.time()
     load()
     rep = dict(name=name, load_s=round(time.time() - t, 1), cpu=os.cpu_count(), lines=[])
     for i, (who, vk, emo, txt) in enumerate(lines()):
+        if only and who not in only:
+            continue
         t = time.time()
         try:
-            a = np.asarray(say(txt, vk, emo), dtype=np.float32).squeeze()
+            a = np.asarray(say(txt, vk, emo, who), dtype=np.float32).squeeze()
             a = a / max(float(np.abs(a).max()), 1e-6) * .85
             save(out / f"{i:02d}.wav", a)
             row = dict(i=i, who=who, voice=vk, emo=emo, text=txt, gen_s=round(time.time() - t, 1), audio_s=round(len(a) / SR, 2))
@@ -61,21 +64,25 @@ def run(out, name, load, say):
 
 def parler(out):
     import parler_voice as PV
-    run(out, "Parler", PV._load, lambda x, vk, emo: PV.synth(x, vk, emo, SR))
+    run(out, "Parler", PV._load, lambda x, vk, emo, who: PV.synth(x, vk, emo, SR))
+
+
+def omni_load():
+    import torch
+    from huggingface_hub import snapshot_download
+    from omnivoice import OmniVoice
+    torch.set_num_threads(os.cpu_count() or 2)
+    torch.manual_seed(7)
+    p = snapshot_download("k2-fsa/OmniVoice", revision="3fc979d1cd72492cd679c5ac2611e0d7ac047ba1")
+    print("model GB", round(sum(f.stat().st_size for f in Path(p).rglob("*") if f.is_file()) / 1e9, 2), flush=True)
+    return OmniVoice.from_pretrained(p, device_map="cpu", dtype=torch.float32)
 
 
 def omni(out, ref, steps):
     m, prompts = {}, {}
 
     def load():
-        import torch
-        from huggingface_hub import snapshot_download
-        from omnivoice import OmniVoice
-        torch.set_num_threads(os.cpu_count() or 2)
-        torch.manual_seed(7)
-        p = snapshot_download("k2-fsa/OmniVoice", revision="3fc979d1cd72492cd679c5ac2611e0d7ac047ba1")
-        print("model GB", round(sum(f.stat().st_size for f in Path(p).rglob("*") if f.is_file()) / 1e9, 2), flush=True)
-        m["x"] = OmniVoice.from_pretrained(p, device_map="cpu", dtype=torch.float32)
+        m["x"] = omni_load()
         rows = [r for r in json.loads((ref / "report.json").read_text())["lines"] if "audio_s" in r]
         for vk in {r["voice"] for r in rows}:                                             # har awaaz ka ~5s namoona (Parler ki apni banayi awaaz, kisi asli insaan ki nahi)
             r = min((r for r in rows if r["voice"] == vk), key=lambda r: abs(r["audio_s"] - 5))
@@ -83,7 +90,34 @@ def omni(out, ref, steps):
             prompts[vk] = m["x"].create_voice_clone_prompt(ref_audio=str(ref / f"{r['i']:02d}.wav"), ref_text=r["text"])
 
     run(out, f"OmniVoice {steps} step", load,
-        lambda x, vk, emo: m["x"].generate(text=x, language="hi", voice_clone_prompt=prompts[vk], num_step=steps)[0])
+        lambda x, vk, emo, who: m["x"].generate(text=x, language="hi", voice_clone_prompt=prompts[vk], num_step=steps)[0])
+
+
+# kirdaar -> (OmniVoice ko awaaz ka vivran, namoone ki line)
+OWN = {
+    "खबरीलाल": ("male, middle-aged, low pitch", "नमस्कार! मैं हूँ खबरीलाल! और आज की सबसे बड़ी ख़बर सुनकर आप हैरान रह जाएँगे!"),
+    "चुटकी": ("female, young adult, high pitch", "जी हाँ! मैं हूँ चुटकी! और मैं इस वक़्त बिल्कुल मौक़े पर मौजूद हूँ!"),
+    "नीरज": ("male, young adult, moderate pitch", "अरे भाई! आज तो मैंने कमाल ही कर दिया! देखना, अब सब बदल जाएगा!"),
+    "मम्मी": ("female, middle-aged, moderate pitch", "हे भगवान! ये लड़का कभी नहीं सुधरेगा! मैं तो इससे तंग आ गई हूँ!"),
+    "मुर्ग़ा": ("male, elderly, high pitch", "अरे साहब! मेरी भी तो कोई सुनो! इतने साल से यही काम कर रहा हूँ!"),
+}
+
+
+def own(out, steps, only):
+    m, prompts = {}, {}
+
+    def load():
+        m["x"] = omni_load()
+        for who in only:                                                                  # pehle awaaz gadho, phir usi namoone se saari lines (warna har line mein awaaz badlegi)
+            t, (ins, txt) = time.time(), OWN[who]
+            a = np.asarray(m["x"].generate(text=txt, language="hi", instruct=ins, num_step=steps)[0], dtype=np.float32).squeeze()
+            f = out / f"namoona-{list(OWN).index(who)}.wav"
+            save(f, a / max(float(np.abs(a).max()), 1e-6) * .85)
+            prompts[who] = m["x"].create_voice_clone_prompt(ref_audio=str(f), ref_text=txt)
+            print("awaaz bani", who, ins, round(len(a) / SR, 1), "s,", round(time.time() - t), "s lage", flush=True)
+
+    run(out, f"OmniVoice apni awaaz {steps} step", load,
+        lambda x, vk, emo, who: m["x"].generate(text=x, language="hi", voice_clone_prompt=prompts[who], num_step=steps)[0], only)
 
 
 def check(dirs):
@@ -114,5 +148,7 @@ if __name__ == "__main__":
         parler(Path(a[1]))
     elif a[0] == "omni":
         omni(Path(a[1]), Path(a[2]), int(a[3]))
+    elif a[0] == "own":
+        own(Path(a[1]), int(a[2]), a[3].split(","))
     else:
         check([Path(x) for x in a[1:]])
