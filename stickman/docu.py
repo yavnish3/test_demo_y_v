@@ -283,6 +283,10 @@ class Dive(K.Film):
     def __init__(self, seed=1, script=SEA):
         super().__init__(seed)
         self.r, self.L, t = random.Random(seed), [], .25
+        self.ready = {}
+        if os.environ.get("DOCU_VOICE") == "gemini" and not self.mute:                      # poori script ek hi request mein
+            import gemini_voice as G
+            self.ready = G.narrate([x[0] for x in script], SR)
         for say, emo, gap in script:
             e = self.say(t, say, emo)
             self.L.append((t, e))
@@ -310,6 +314,15 @@ class Dive(K.Film):
         for tt, n, g in [(.55, "whoosh", .7), (1.0, "thud", 1.0), (1.02, "whoosh", .8), (L[1][0], "whoosh", .5), (L[3][1] + .2, "whoosh", .6), (L[4][1] + .2, "whoosh", .8),
                          (L[6][1] + .1, "whoosh", .7), (self.land, "thud", .9), (L[8][0], "whoosh", .4), (self.bagt, "thud", .7)]:
             self.hit(tt, n, g)
+
+    def say(self, t, line, emo="docu"):
+        if line not in self.ready:
+            return super().say(t, line, emo)
+        wav = self.ready[line]
+        e = t + len(wav) / SR
+        self.voice.append((t, wav))
+        self.caps.append((t, e, K.clean(line)))
+        return e
 
     def at(self, t):
         return float(np.interp(t, self.ts, self.dd))
