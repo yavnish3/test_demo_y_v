@@ -3639,7 +3639,7 @@ def tts_wav(text, who, emo=None):
 
 def _edge_wav(text, who, emo=None):
     import edge_tts
-    voice, pitch = VOICES.get(STYLE["chars"][who].get("voice", "m"), VOICES["m"])
+    voice, pitch = VOICES.get(str(STYLE["chars"][who].get("voice", "m")).partition("|")[0], VOICES["m"])
     r_, p_, v_ = EMO_VOICE.get(emo, (12, 0, 5))
     if STYLE.get("tv"):                           # TV show: sab tez bolte hain
         r_ = max(r_, 0) + 15

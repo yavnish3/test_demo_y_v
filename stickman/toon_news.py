@@ -15,6 +15,7 @@ import skia
 
 import engine as E
 import fmtkit as K
+import parler_voice as PV
 import toon_ai as AI
 import toon_play as TP
 import toon_world as TW
@@ -166,7 +167,9 @@ def finish(raw, src, seed):
     n["spot"] = dev(raw.get("spot"), "मौक़े", 20)
     v = raw.get("voice") if isinstance(raw.get("voice"), dict) else {}
     for k, c in n["cast"].items():                                                        # gawah ki awaaz anchor se alag
-        c["voice"] = v.get(k) if v.get(k) in E.VOICES else "old_m" if c["type"] == "man" and k != KH else None
+        c["voice"] = v.get(k) if v.get(k) in E.VOICES else None
+    for k, x in PV.assign(n["cast"]).items():                                              # umar/kaam dekhkar, sabki alag
+        n["cast"][k]["voice"] = x
     n["ticker"] = random.Random(seed).sample(TICKER, 4)
     return dict(n, title=f"{n['title']} #shorts", hair=raw.get("hair") if isinstance(raw.get("hair"), dict) and src == "bank" else {}, news=True, toon=True, source=src, end_text=n["end"],
                 description=f"{n['headline']} देखिए बकवास बुलेटिन, खबर कम, बकवास ज़्यादा!\n{n['end']} कमेंट करो!\n#shorts #comedy #funnynews #hindicomedy #desicomedy #bakwaasbulletin\n\nसब काल्पनिक, सिर्फ़ हँसी के लिए। Icons: OpenMoji (CC BY-SA 4.0)",

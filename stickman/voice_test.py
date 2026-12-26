@@ -135,13 +135,14 @@ def audition(out, names):
     import torch
     PV._load()
     for n in names:
-        d = out / n
+        d = out / n.replace("|", "-")                                                     # "kid_m|Sanjay" = kirdaar wale andaaz mein
         d.mkdir(parents=True, exist_ok=True)
         PV.SPEAKERS["aud"], rows = (n, "a moderate pitch"), []
+        vk = n if "|" in n else "aud"
         torch.manual_seed(11)
-        for i, (emo, txt) in enumerate(AUD_F if n in WOMEN else AUD_M):
+        for i, (emo, txt) in enumerate(AUD_F if n in WOMEN or n.split("|")[0] in ("f", "kid_f", "old_f") else AUD_M):
             t = time.time()
-            a = PV.synth(txt, "aud", emo, SR)
+            a = PV.synth(txt, vk, emo, SR)
             save(d / f"{i:02d}.wav", a)
             rows.append(dict(i=i, who=n, voice=n, emo=emo, text=txt, gen_s=round(time.time() - t, 1), audio_s=round(len(a) / SR, 2)))
             print(rows[-1], flush=True)
