@@ -217,10 +217,15 @@ def upload_to_drive(lib, mp4, vid_id, title, desc, duration, tags=()):
     api = lib.drive.api
     folder = os.environ["DRIVE_FOLDER_ID"].strip()
     fname = f"{vid_id}_stickman.mp4"
-    print(f"☁️  Drive pe upload: {fname}")
-    api.files().create(body={"name": fname, "parents": [folder]},
-                       media_body=MediaFileUpload(str(mp4), mimetype="video/mp4", resumable=True),
-                       fields="id", supportsAllDrives=True).execute()
+    there = api.files().list(q=f"name = '{fname}' and '{folder}' in parents and trashed = false", fields="files(id, size)",
+                             supportsAllDrives=True, includeItemsFromAllDrives=True).execute().get("files", [])
+    if any(int(f.get("size") or 0) == os.path.getsize(mp4) for f in there):       # pichhli koshish mein file pahunch chuki thi
+        print(f"☁️  Drive pe pehle se hai: {fname}")
+    else:
+        print(f"☁️  Drive pe upload: {fname}")
+        api.files().create(body={"name": fname, "parents": [folder]},
+                           media_body=MediaFileUpload(str(mp4), mimetype="video/mp4", resumable=True),
+                           fields="id", supportsAllDrives=True).execute()
     # CSV mein row (video pehle, row baad mein — taaki uploader ko adhoori row na mile)
     mf = lib.meta_file
     if mf["mimeType"] == "application/vnd.google-apps.spreadsheet":
@@ -228,6 +233,9 @@ def upload_to_drive(lib, mp4, vid_id, title, desc, duration, tags=()):
     raw = lib.drive.read_bytes(mf["id"]).decode("utf-8-sig")
     rows = list(csv.reader(io.StringIO(raw)))
     header = [h.strip() for h in rows[0]]
+    if any(fname in r for r in rows[1:]):
+        print(f"📝 CSV mein row pehle se hai: {vid_id}")
+        return
     vals = {"Unique ID": vid_id, "File Name": fname, "Title": title, "Description": desc,
             "Duration (seconds)": f"{duration:.0f}", "Tags": ", ".join(tags)}
     buf = io.StringIO()
@@ -247,6 +255,21 @@ def upload_to_drive(lib, mp4, vid_id, title, desc, duration, tags=()):
                                                                       mimetype="text/csv"),
                        supportsAllDrives=True).execute()
     print(f"📝 CSV mein row judi: {vid_id} — {title}")
+
+
+def send(mp4, vid_id, title, desc, duration, tags, tries=5):
+    """Drive se NAYA connection (video banne mein 10+ min lagte hain, purana band ho jaata hai) + fail pe dobara. -> lib"""
+    import uploader as U
+    for k in range(tries):
+        try:
+            lib = U.Library(U.Drive(U.credentials("drive")))
+            upload_to_drive(lib, mp4, vid_id, title, desc, duration, tags)
+            return lib
+        except (Exception, SystemExit) as e:  # noqa: BLE001 — uploader ka die() bhi (Library net error pe yahi karta hai)
+            if k == tries - 1:
+                raise
+            print(f"⚠️  Drive upload fail ({e.__class__.__name__}: {str(e)[:120]}) — dobara {k + 2}/{tries}", flush=True)
+            time.sleep(5 * 2 ** k)
 
 
 def main():
@@ -301,7 +324,7 @@ def main():
         return
     if not ok and os.environ.get("QC_STRICT", "1") != "0":
         raise SystemExit(f"🚫 {vid_id} upload nahi hui (QC fail) — agle run mein nayi video banegi")
-    upload_to_drive(lib, mp4, vid_id, title, desc, duration, tags)
+    lib = send(mp4, vid_id, title, desc, duration, tags)
     if story.get("news") and story.get("news_items"):
         try:
             import news as N
