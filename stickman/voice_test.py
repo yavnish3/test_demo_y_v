@@ -4,6 +4,7 @@
     python stickman/voice_test.py parler OUT               # asli channel wali awaaz + time
     python stickman/voice_test.py omni OUT REF STEPS       # REF = parler wala folder (namoona awaaz wahi se)
     python stickman/voice_test.py own OUT STEPS NAAM,NAAM  # OmniVoice ki APNI awaaz, Parler ke bina (har kirdaar alag)
+    python stickman/voice_test.py audition OUT NAAM,NAAM   # Parler ke alag speaker, sab wahi 5 lines bolte hain
     python stickman/voice_test.py check FOLDER...          # Whisper se sunkar dekho shabd sahi bole ya nahi
 OmniVoice ka model CC-BY-NC hai (kamai wale kaam ke liye nahi) — sirf tulna ke liye.
 """
@@ -120,6 +121,42 @@ def own(out, steps, only):
         lambda x, vk, emo, who: m["x"].generate(text=x, language="hi", voice_clone_prompt=prompts[who], num_step=steps)[0], only)
 
 
+AUD_F = [("excited", "नीरज जी, आपकी तैयारी कैसी है?"), ("excited", "अब दिन के ग्यारह बजे हैं! देखते हैं, इनकी नई ज़िंदगी कैसी है!"),
+         ("scared", "चोर! चोर! घर में कोई अंधेरे में घूम रहा है!"), ("sarcastic", "अब ये सीधा परसों उठेगा! मुर्ग़ा भी साथ में सो गया है!"),
+         ("funny", "नमस्कार! आज की ताज़ा ख़बर, हमारे एंकर सोते हुए पाए गए!")]
+AUD_M = [("excited", "बारह अलार्म! तीन बोतल पानी! और रात दो बजे तक प्रेरणा वाले वीडियो!"), ("angry", "साहब, इसने तो मुझे उठाया! तीस साल की नौकरी में पहली बार!"),
+         (None, "इतिहास रचा गया! एक युवक ने कहा, कल से सुबह पाँच बजे उठूँगा!"), ("lazy", "मैं सो नहीं रहा! मैं आँखें बंद करके मेहनत कर रहा हूँ!"),
+         ("proud", "कल से मैं भी पाँच बजे उठूँगा! और बुलेटिन सुबह छह बजे होगा!")]
+WOMEN = "Divya Rani Champa Sunita Radha Isha Neha Amrita Maya Aditi".split()
+
+
+def audition(out, names):
+    import parler_voice as PV
+    import torch
+    PV._load()
+    for n in names:
+        d = out / n
+        d.mkdir(parents=True, exist_ok=True)
+        PV.SPEAKERS["aud"], rows = (n, "a moderate pitch"), []
+        torch.manual_seed(11)
+        for i, (emo, txt) in enumerate(AUD_F if n in WOMEN else AUD_M):
+            t = time.time()
+            a = PV.synth(txt, "aud", emo, SR)
+            save(d / f"{i:02d}.wav", a)
+            rows.append(dict(i=i, who=n, voice=n, emo=emo, text=txt, gen_s=round(time.time() - t, 1), audio_s=round(len(a) / SR, 2)))
+            print(rows[-1], flush=True)
+        (d / "report.json").write_text(json.dumps(dict(name=n, lines=rows, gen_s=round(sum(r["gen_s"] for r in rows), 1),
+                                                       audio_s=round(sum(r["audio_s"] for r in rows), 1)), ensure_ascii=False, indent=1))
+
+
+def wav16(p):
+    """24k wav -> 16k float (Whisper seedha array leta hai, av ka jhanjhat nahi)"""
+    with wave.open(str(p)) as w:
+        a = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32) / 32768
+    a = np.convolve(a, np.ones(2) / 2, "same")
+    return np.interp(np.arange(0, len(a), SR / 16000), np.arange(len(a)), a).astype(np.float32)
+
+
 def check(dirs):
     import re
     import unicodedata
@@ -131,7 +168,7 @@ def check(dirs):
         rep = json.loads((d / "report.json").read_text())
         for r in rep["lines"]:
             if "audio_s" in r:
-                r["heard"] = " ".join(s.text.strip() for s in w.transcribe(str(d / f"{r['i']:02d}.wav"), language="hi", beam_size=5)[0])
+                r["heard"] = " ".join(s.text.strip() for s in w.transcribe(wav16(d / f"{r['i']:02d}.wav"), language="hi", beam_size=5)[0])
                 r["match"] = round(SequenceMatcher(None, norm(r["text"]), norm(r["heard"]), autojunk=False).ratio(), 2)
                 print(rep["name"], r["i"], r["match"], "|", r["text"], "|", r["heard"], flush=True)
         ok = [r["match"] for r in rep["lines"] if "match" in r]
@@ -148,6 +185,8 @@ if __name__ == "__main__":
         parler(Path(a[1]))
     elif a[0] == "omni":
         omni(Path(a[1]), Path(a[2]), int(a[3]))
+    elif a[0] == "audition":
+        audition(Path(a[1]), a[2].split(","))
     elif a[0] == "own":
         own(Path(a[1]), int(a[2]), a[3].split(","))
     else:
