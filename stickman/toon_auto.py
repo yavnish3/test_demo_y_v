@@ -25,6 +25,16 @@ def main():
     seed = int(os.environ.get("TOON_SEED") or random.randrange(1, 10 ** 8))
     pick = (os.environ.get("TOON_STORY") or "ai").strip()
     rec = WORK / "recent.json"
+    if pick == "docu":                                                    # documentary ka test
+        import docu
+        film = docu.Dive(seed)
+        print(f"🎙️  awaaz {E.TTS_USED}  {film.dur:.1f}s", flush=True)
+        qc.track_text()
+        K.render(film, WORK / "final.mp4")
+        K.stills(film, [film.dur * (i + .5) / 20 for i in range(20)], str(WORK / "dekho.png"))
+        bad = qc.check_text() + qc.check_video(WORK / "final.mp4", 15, 90) + ([f"{E.TTS_USED['edge']} line robot awaaz"] if E.TTS_USED["edge"] else [])
+        (WORK / "meta.json").write_text(json.dumps({"title": docu.TITLE, "lines": film.L, "facts": docu.FACTS}, ensure_ascii=False, indent=1))
+        return 0 if qc.report(docu.TITLE, bad) else 1
     recent = [str(r.get("title") if isinstance(r, dict) else r) for r in json.loads(rec.read_text())] if rec.exists() else []
     news = pick.startswith("news")                                        # "news" = AI/bank, "news3" = bank ki number 3
     if news:

@@ -67,6 +67,7 @@ EMOTION = {
     "sneaky": ("a soft, whispering", "slow"), "shock": ("a surprised, shocked", "fast"), "lazy": ("a sleepy, tired", "slow"),
     "proud": ("a confident", "moderate"), "sarcastic": ("a mocking, sarcastic", "moderate"),
     "news": ("a loud, formal, dramatic, authoritative TV news-anchor", "very fast"),
+    "docu": ("a deep, serious, suspenseful storytelling", "slightly fast"),
     None: ("an expressive, conversational", "moderate"),
 }
 
