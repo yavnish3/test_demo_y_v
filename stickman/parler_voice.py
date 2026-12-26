@@ -105,11 +105,18 @@ def synth(text, voice_key, emo, sr_out):
     torch = m["torch"]
     d = m["dtok"](describe(voice_key, emo), return_tensors="pt")
     p = m["tok"](text, return_tensors="pt")
-    with torch.inference_mode():
-        gen = m["model"].generate(input_ids=d.input_ids, attention_mask=d.attention_mask,
-                                  prompt_input_ids=p.input_ids, prompt_attention_mask=p.attention_mask)
-    a = gen.cpu().numpy().squeeze().astype(np.float32)
     sr = int(m["model"].config.sampling_rate)
+    need = min(.35, .02 * len(text))                          # isse chhoti awaaz = model ne line boli hi nahi
+    for go in range(4):                                       # kabhi-kabhi khaali awaaz aati hai: wahi line dobara
+        with torch.inference_mode():
+            gen = m["model"].generate(input_ids=d.input_ids, attention_mask=d.attention_mask,
+                                      prompt_input_ids=p.input_ids, prompt_attention_mask=p.attention_mask)
+        a = np.atleast_1d(gen.cpu().numpy().squeeze()).astype(np.float32)
+        if (np.abs(a) > 0.01).sum() / sr >= need * .3 and len(a) / sr >= need:
+            break
+        print(f"   ↻ khaali awaaz ({len(a) / sr:.2f}s), dobara: {text[:30]}", flush=True)
+    else:
+        raise RuntimeError("4 baar khaali awaaz")
     if sr != sr_out and len(a):
         x = np.linspace(0, len(a) - 1, int(len(a) * sr_out / sr))
         a = np.interp(x, np.arange(len(a)), a).astype(np.float32)
