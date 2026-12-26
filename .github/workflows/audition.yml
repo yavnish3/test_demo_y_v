@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        names: ["kid_m|Sanjay,kid_m|Bhanu", "kid_m|Karan,kid_m|Isha", "kid_f|Champa,kid_f|Sunita", "old_m|Yash,old_m|Suresh", "old_f|Divya,old_f|Neha", "f|Neha,f|Rani"]
+        names: ["docu|Rohit", "docu|Aman", "docu|Varun", "docu|Suresh", "docu|Yash", "docu|Nikhil", "docu|Rani", "docu|Isha"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

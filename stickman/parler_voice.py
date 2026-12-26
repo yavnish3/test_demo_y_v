@@ -67,7 +67,6 @@ EMOTION = {
     "sneaky": ("a soft, whispering", "slow"), "shock": ("a surprised, shocked", "fast"), "lazy": ("a sleepy, tired", "slow"),
     "proud": ("a confident", "moderate"), "sarcastic": ("a mocking, sarcastic", "moderate"),
     "news": ("a loud, formal, dramatic, authoritative TV news-anchor", "very fast"),
-    "docu": ("a deep, serious, suspenseful storytelling", "slightly fast"),
     None: ("an expressive, conversational", "moderate"),
 }
 
@@ -90,10 +89,43 @@ def _load():
     return _M
 
 
+DOCU = {                                                   # documentary ke andaaz (model ke apne shabd: expressive, low-pitched, close up)
+    "docu": "{n}'s voice is deep, rich and captivating, narrating a suspenseful story in a very expressive and dramatic tone with a slightly low pitch and a moderate pace. "
+            "The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+    "docu2": "{n} speaks in a warm, very expressive and animated tone, full of wonder and curiosity, with a moderate pitch and a slightly fast pace. "
+             "The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+}
+
+
+def studio(a, sr):
+    """awaaz ko studio jaisa: neeche garmahat, upar saaf, dabaav barabar, zara si goonj"""
+    n = len(a)
+    if n < sr // 5:
+        return a
+    f = np.fft.rfftfreq(n + sr, 1 / sr)
+    db = 3.5 * np.exp(-((np.log2(np.maximum(f, 1) / 140)) ** 2) / .9) - 2.5 * np.exp(-((np.log2(np.maximum(f, 1) / 420)) ** 2) / .5)
+    db += 3.0 * np.exp(-((np.log2(np.maximum(f, 1) / 3600)) ** 2) / 1.1) + 1.5 * (f > 8000)
+    g = 10 ** (db / 20) * (1 / (1 + (62 / np.maximum(f, 1)) ** 6))
+    x = np.fft.irfft(np.fft.rfft(a, n + sr) * g, n + sr)[:n]
+    h = sr // 200
+    e = np.sqrt(np.convolve(x ** 2, np.ones(h * 6) / (h * 6), "same")) + 1e-5
+    x = x * np.minimum(3.0, (np.percentile(e, 90) / e) ** .38)                    # dheeme shabd upar
+    rng = np.random.default_rng(1)
+    m = int(.42 * sr)
+    ir = rng.normal(0, 1, m) * np.exp(-np.arange(m) / sr * 13)
+    ir[: int(.012 * sr)] = 0
+    w = np.fft.irfft(np.fft.rfft(x, n + m) * np.fft.rfft(ir / np.sqrt((ir ** 2).sum()), n + m), n + m)
+    out = np.concatenate([x, np.zeros(m)]) + .075 * w
+    out = out[: n + int(.18 * sr)]
+    return (np.tanh(out / np.abs(out).max() * 1.5) / np.tanh(1.5) * .85).astype(np.float32)
+
+
 def describe(voice_key, emo):
     base, _, sp = str(voice_key).partition("|")
     name, pitch = SPEAKERS.get(base, SPEAKERS["m"])
     name = sp or name
+    if emo in DOCU:
+        return DOCU[emo].format(n=name)
     tone, pace = EMOTION.get(emo, EMOTION[None])
     return (f"{name} speaks naturally like a real person in a casual conversation, in {tone} tone with {pitch} and "
             f"a {pace} pace, with natural pauses and genuine emotion, not overacting. "
@@ -118,4 +150,5 @@ def synth(text, voice_key, emo, sr_out):
     if len(nz):
         a = a[max(0, nz[0] - 800): nz[-1] + 2000]
     peak = float(np.abs(a).max() or 1)
-    return a / peak * 0.85
+    a = a / peak * 0.85
+    return studio(a, sr_out) if emo in DOCU else a

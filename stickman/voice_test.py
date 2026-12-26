@@ -127,6 +127,8 @@ AUD_F = [("excited", "नीरज जी, आपकी तैयारी क�
 AUD_M = [("excited", "बारह अलार्म! तीन बोतल पानी! और रात दो बजे तक प्रेरणा वाले वीडियो!"), ("angry", "साहब, इसने तो मुझे उठाया! तीस साल की नौकरी में पहली बार!"),
          (None, "इतिहास रचा गया! एक युवक ने कहा, कल से सुबह पाँच बजे उठूँगा!"), ("lazy", "मैं सो नहीं रहा! मैं आँखें बंद करके मेहनत कर रहा हूँ!"),
          ("proud", "कल से मैं भी पाँच बजे उठूँगा! और बुलेटिन सुबह छह बजे होगा!")]
+AUD_D = ["दुनिया का सबसे ऊँचा पहाड़, एवरेस्ट! इसे यहाँ डाल दो, तो पूरा डूब जाएगा!", "एक हज़ार मीटर... इससे नीचे, सूरज की रोशनी कभी नहीं पहुँचती।",
+         "और इसी खाई की तह में, वैज्ञानिकों को क्या दिखा? प्लास्टिक की एक थैली!"]
 WOMEN = "Divya Rani Champa Sunita Radha Isha Neha Amrita Maya Aditi".split()
 
 
@@ -134,6 +136,21 @@ def audition(out, names):
     import parler_voice as PV
     import torch
     PV._load()
+    if names[0].startswith("docu"):                                                       # documentary: har awaaz 3 line x 2 andaaz
+        for n in names:
+            for emo in ("docu", "docu2"):
+                d, sp, rows = out / f"{n}-{emo}".replace("|", "-"), n.split("|")[1], []
+                d.mkdir(parents=True, exist_ok=True)
+                torch.manual_seed(5)
+                for i, txt in enumerate(AUD_D):
+                    t = time.time()
+                    a = PV.synth(txt, f"m|{sp}", emo, SR)
+                    save(d / f"{i:02d}.wav", a)
+                    rows.append(dict(i=i, who=sp, voice=sp, emo=emo, text=txt, gen_s=round(time.time() - t, 1), audio_s=round(len(a) / SR, 2)))
+                    print(rows[-1], flush=True)
+                (d / "report.json").write_text(json.dumps(dict(name=f"{sp} {emo}", lines=rows, gen_s=round(sum(r["gen_s"] for r in rows), 1),
+                                                               audio_s=round(sum(r["audio_s"] for r in rows), 1)), ensure_ascii=False, indent=1))
+        return
     for n in names:
         d = out / n.replace("|", "-")                                                     # "kid_m|Sanjay" = kirdaar wale andaaz mein
         d.mkdir(parents=True, exist_ok=True)
