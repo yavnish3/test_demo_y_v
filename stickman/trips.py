@@ -1087,6 +1087,141 @@ def star(c, x, y, t, u):
     text(c, x + 210, y - 110, "1,500 गुना", 104, YEL, sw=12, a=clamp((u - .45) * 5))
 
 
+# insaan gayab
+def skyline(c, y, lit, seed=5):
+    """raat ka shahar; lit = 0..1 kitni khidkiyan jal rahi"""
+    r = random.Random(seed)
+    x = -30
+    while x < W + 30:
+        w, h = r.randint(120, 200), r.randint(260, 640)
+        c.drawRect(skia.Rect.MakeXYWH(x, y - h, w - 10, h + 500), fill((0, 0, 0), shader=lin((0, y - h), (0, y + 60), (44, 52, 92), (22, 26, 52))))
+        for i in range(int((w - 40) // 34)):
+            for j in range(int((h - 40) // 48)):
+                on = r.random()
+                c.drawRect(skia.Rect.MakeXYWH(x + 18 + i * 34, y - h + 26 + j * 48, 20, 28), fill((255, 220, 120) if on < lit else (30, 36, 66), .95))
+        x += w
+
+
+def gone(c, x, y, t, u):
+    skyline(c, y + 170, .7)
+    c.drawRect(skia.Rect.MakeXYWH(-10, y + 170, W + 20, 420), fill((44, 46, 60)))
+    for k in range(6):
+        q = clamp((u - .12 - .07 * k) / .12)
+        px = 190 + 155 * k
+        K.icon(c, ("1F9CD-1F3FD", "1F9CD-1F3FE-200D-2640-FE0F")[k % 2], px, y + 330, 300, anchor="b", by="h", a=1 - q)
+        if 0 < q < 1:
+            for j in range(12):
+                g = j * .52
+                c.drawCircle(px + 150 * q * math.cos(g), y + 180 + 190 * q * math.sin(g), 9 * (1 - q) + 2, fill((255, 236, 170), 1 - q))
+
+
+def blackout(c, x, y, t, u):
+    q = .75 * (1 - clamp((u - .3) / .5))
+    skyline(c, y + 290, q, 8)
+    glow(c, x, y - 40, 420, (255, 214, 110), q)
+    K.icon(c, "1F4A1", x, y - 190, 260, a=.45 + .55 * (q > .05 and math.sin(t * 40) > -.6))
+    if u > .82:
+        K.icon(c, "274C", x, y - 190, 210 * out3((u - .82) / .12))
+
+
+def metro(c, x, y, t, u):
+    c.drawRect(skia.Rect.MakeXYWH(-10, y - 480, W + 20, 960), fill((54, 56, 70)))
+    rocks(c, y - 460, y + 460, 7, (76, 78, 94))
+    c.drawPath(path(("m", 90, y + 330), ("l", 90, y - 60), ("c", 90, y - 400, 1040, y - 400, 1040, y - 60), ("l", 1040, y + 330)), fill((18, 20, 32)))
+    K.icon(c, "1F687", x - 20, y + 90 + 6 * math.sin(t * 1.4), 400)
+    lv = y + 330 - 430 * smooth(u * 1.15)
+    P = [("m", 90, y + 330), ("l", 90, lv)] + [("l", 90 + k * 38, lv + 13 * math.sin(k * .8 + t * 4)) for k in range(26)] + [("l", 1040, y + 330)]
+    c.drawPath(path(*P), fill((50, 140, 210), .72))
+    for k in range(3):
+        px = (250, 620, 900)[k]
+        c.drawLine(px, y - 290, px, lv, stroke((130, 206, 250), 26, .85))
+
+
+def cracks(c, x, y, t, u):
+    c.drawRect(skia.Rect.MakeXYWH(-10, y - 480, W + 20, 960), fill((74, 78, 92)))
+    for k in range(6):
+        c.drawRect(skia.Rect.MakeXYWH(x - 14, y - 460 + k * 170, 28, 96), fill((236, 220, 150), .8))
+    r = random.Random(9)
+    for k in range(9):
+        px, py = r.uniform(180, 1000), y - 330 + 88 * k
+        P = [(px - 150, py)]
+        for j in range(6):
+            P.append((P[-1][0] + 52, py + r.uniform(-34, 34)))
+        n = 2 + int(5 * clamp(u * 2))
+        c.drawPath(K.poly(P[:n], False), stroke((30, 32, 42), 15))
+        g = out3(clamp(u * 1.9 - .1 * k))
+        if g > 0:
+            K.icon(c, ("1F33F", "1F331", "1F333", "1F33C")[k % 4], px, py + 20, (150 + 90 * (k % 3)) * g, anchor="b", rot=4 * math.sin(t * 2 + k))
+
+
+def wild(c, x, y, t, u):
+    glow(c, x, y - 80, 620, (170, 240, 150), .35)
+    for k in range(6):
+        K.icon(c, ("1F332", "1F333")[k % 2], 90 + 190 * k, y + 170 + 24 * (k % 2), 400 + 60 * (k % 3), anchor="b", by="h", rot=1.6 * math.sin(t + k))
+    ground(c, y + 170, (78, 132, 62), (30, 62, 36))
+    n = 2 + int(4.9 * clamp((u - .25) / .6))
+    for k, (hx, px, py, sz) in enumerate((("1F43A", 330, 250, 240), ("1F98C", 720, 230, 290), ("1F417", 520, 380, 210), ("1F98A", 900, 370, 190), ("1F98C", 210, 400, 220), ("1F43A", 760, 420, 200))[:n]):
+        K.icon(c, hx, px + 16 * math.sin(t * .8 + k), y + py - 9 * abs(math.sin(t * 4 + k)), sz, anchor="b")
+
+
+def ruin(c, x, y, t, u):
+    ground(c, y + 210, (84, 112, 66), (34, 50, 34))
+    glow(c, x, y, 560, (200, 220, 170), .35)
+    q = smooth((u - .35) * 2)
+    K.icon(c, "1F3E0", x, y + 250, 600, anchor="b", a=1 - q, rot=-3 * q)
+    K.icon(c, "1F3DA", x, y + 250, 600, anchor="b", a=q)
+    for k in range(7):
+        g = out3(clamp(u * 1.6 - .1 * k))
+        K.icon(c, ("1F33F", "1F331")[k % 2], x - 300 + 100 * k, y + 280, 190 * g, anchor="b", rot=5 * math.sin(t * 1.7 + k))
+    for k in range(8):
+        a = (t * .7 + k * .37) % 1
+        c.drawCircle(x - 200 + 60 * k, y + 220 - 120 * a, 34 + 50 * a, fill((200, 196, 180), .4 * (1 - a) * q, 16))
+
+
+def bridge(c, x, y, t, u):
+    q = smooth((u - .4) * 1.9)
+    c.drawRect(skia.Rect.MakeXYWH(-10, y + 190, W + 20, 300), fill((0, 0, 0), shader=lin((0, y + 190), (0, y + 490), (60, 140, 190), (20, 60, 110))))
+    red, dk = (178, 82, 54), (112, 50, 38)
+    for px in (330, 850):
+        c.drawRect(skia.Rect.MakeXYWH(px - 22, y - 330, 44, 640), fill(red))
+        for k in range(4):
+            c.drawRect(skia.Rect.MakeXYWH(px - 34, y - 300 + 120 * k, 68, 16), fill(dk))
+    for side in (-1, 1):                                           # do aadhe hisse, beech se tootkar girte hain
+        c.save()
+        px = 330 if side < 0 else 850
+        c.translate(px, y + 60)
+        c.rotate(side * -34 * q)
+        L = 262 * -side
+        c.drawRect(skia.Rect.MakeLTRB(min(0, L), -17, max(0, L), 17), fill(dk))
+        for k in range(1, 6):
+            c.drawLine(L * k / 6, -16, L * k / 6, -(330 * (1 - k / 6) ** 2 + 40), stroke(red, 6, 1 - q))
+        c.restore()
+        c.drawRect(skia.Rect.MakeLTRB(-10 if side < 0 else 850, y + 43, 330 if side < 0 else W + 10, y + 77), fill(dk))
+        c.drawLine(px, y - 326, -20 if side < 0 else W + 20, y - 40, stroke(red, 12))
+        c.drawPath(path(("m", px, y - 326), ("q", px - side * 60, y + 20 + 200 * q, px - side * 262, y + 20 + 260 * q), close=False), stroke(red, 12))
+    if q > 0:
+        for k in range(12):
+            g = -math.pi * (k + .5) / 12
+            c.drawCircle(x + 210 * q * math.cos(g), y + 210 + 170 * q * math.sin(g) + 130 * q * q, 17, fill((190, 230, 250), .9 * (1 - q) + .1))
+
+
+def plastic(c, x, y, t, u):
+    ground(c, y + 150, (206, 176, 116), (120, 96, 66))
+    glow(c, x, y, 540, (150, 220, 255), .4)
+    for k, (dx, dy, sz, ro) in enumerate(((0, 0, 520, 14), (-270, 190, 300, -64), (270, 210, 310, 72), (-60, 300, 250, 96))):
+        K.icon(c, "E0CC", x + dx, y + dy, sz, rot=ro + 1.5 * math.sin(t * 1.5 + k))
+
+
+def bronze(c, x, y, t, u):
+    glow(c, x, y - 80, 600, (255, 190, 100), .5)
+    ground(c, y + 270, (96, 112, 76), (40, 54, 40))
+    K.icon(c, "1F40E", x, y + 90, 520, anchor="b")
+    K.rrect(c, x - 250, y + 80, 500, 56, 8, fill((150, 146, 140)))
+    K.rrect(c, x - 205, y + 134, 410, 170, 4, fill((0, 0, 0), shader=lin((x - 205, 0), (x + 205, 0), (170, 166, 158), (104, 100, 98))))
+    for k in range(9):
+        K.icon(c, "1F33F", x - 330 + 82 * k, y + 330, 130 + 30 * (k % 3), anchor="b", rot=5 * math.sin(t * 1.6 + k))
+
+
 # ───────────── sawariyan
 def c_rocket(c, x, y, t):
     for k in range(7):
@@ -1170,6 +1305,12 @@ def ago(v):
 
 def nano(v):
     return (f"{v / 1e6:.1f} मिलीमीटर" if v >= 9.9e4 else f"{v / 1e3:.0f} माइक्रोमीटर" if v >= 1000 else f"{v:.0f} नैनोमीटर" if v >= 3 else f"{v:.1f} नैनोमीटर")
+
+
+def later(v):
+    if v < .9:
+        return f"{v * 365:.0f} दिन" if v * 365 >= .5 else "आज"
+    return "करोड़ों साल" if v > 1.4e7 else f"{v / 1e7:.0f} करोड़ साल" if v >= 9.5e6 else f"{v / 1e5:.0f} लाख साल" if v >= 1e5 else f"{ind(v)} साल"
 
 
 SPACE = ((6, 8, 26), (10, 14, 44))
@@ -1319,6 +1460,23 @@ TOPICS = {
                ("और मैग्मा बनता कहाँ है? अक्सर, क़रीब सौ किलोमीटर नीचे!", .6, 100, flow(), None),
                ("दुनिया के क़रीब दो तिहाई ज्वालामुखी, प्रशांत महासागर के किनारे हैं!", .6, 100, ring, "आग का घेरा"),
                ("पर यही ज्वालामुखी, नई ज़मीन भी बनाते हैं! पूरा हवाई द्वीप, लावा से बना है!", 2.3, 0, isle, None)]),
+    "gayab": dict(
+        title="इंसान ग़ायब हो जाएँ तो क्या होगा? (अंदाज़ा) 😱🌍 #shorts", hook=("इंसान ग़ायब हो जाएँ", "तो क्या होगा?"), ask=("आपका", "क्या अंदाज़ा है?"),
+        guess=5, note="ध्यान दें: यह वैज्ञानिकों और जानकारों का अंदाज़ा है, पक्का fact नहीं। सिर्फ़ चेर्नोबिल वाली बात असली गिनती पर है।",
+        unit="बाद", fmt=later, way=1, craft=c_clock, dust="time", tags=["world without humans", "earth without people", "what if", "future", "documentary hindi", "science hindi"],
+        marks=[(0, "आज"), (.0055, "बिजली बंद"), (10, "जानवर"), (50, "घर"), (300, "पुल"), (5e5, "प्लास्टिक"), (1e7, "मूर्तियाँ"), (5e7, "चाँद")],
+        sky=[(0, (22, 26, 66), (90, 70, 110)), (.0055, (8, 10, 30), (26, 30, 60)), (10, (110, 180, 220), (216, 232, 200)), (300, (80, 130, 180), (230, 200, 160)), (5e5, (70, 110, 150), (236, 190, 130)), (1e7, (90, 60, 100), (240, 160, 100)), (5e7, *SPACE)],
+        src="Alan Weisman, The World Without Us (Scientific American, NPR, Discover); Current Biology 2015 (Chernobyl wildlife); BBC Science Focus; Space.com (Apollo footprints)",
+        lines=[("अगर सारे इंसान ग़ायब हो जाएँ, तो क्या होगा? पक्का कोई नहीं जानता! यह वैज्ञानिकों का अंदाज़ा है!", .5, 0, soft(gone, -560, 560, 170), None),
+               ("पहले कुछ ही दिनों में, बिजलीघर रुकने लगेंगे! और शहर, अंधेरे में डूब जाएँगे!", .5, .003, soft(blackout, -560, 560, 170), None),
+               ("क़रीब दो दिन! पानी निकालने वाले पंप बंद! और न्यूयॉर्क की मेट्रो, पानी से भर जाएगी!", .6, .0055, soft(metro), None),
+               ("फिर दरारों से पौधे निकलेंगे! और सड़कें, धीरे धीरे जंगल बन जाएँगी!", .6, 5, soft(cracks), None),
+               ("यह वाली बात पक्की है! चेर्नोबिल से इंसान गए, तो दस साल में, जानवर दोगुने हो गए!", .6, 10, wild, None),
+               ("पचास साल! ज़्यादातर घर, गिर चुके होंगे!", .5, 50, ruin, None),
+               ("कुछ सौ साल! लोहे के बड़े बड़े पुल भी, टूटकर नदी में गिर जाएँगे!", .6, 300, soft(bridge, -560, 520, 120), None),
+               ("पर प्लास्टिक? उसे ख़त्म होने में, लाखों साल लग सकते हैं!", .6, 5e5, plastic, None),
+               ("एक करोड़ साल! काँसे की मूर्तियाँ, शायद तब भी पहचानी जा सकें!", .6, 1e7, bronze, None),
+               ("और चाँद पर, हमारे क़दमों के निशान? वो शायद, करोड़ों साल तक रहेंगे!", 2.3, 5e7, photo("foot"), None)]),
 }
 
 
@@ -1339,7 +1497,7 @@ def about(key):
     T = TOPICS[key]
     tags = ["#shorts", "#documentary", "#facts", "#hindifacts", "#science", "#knowledge", "#amazingfacts", "#didyouknow"] + ["#" + x.replace(" ", "") for x in T["tags"]]
     return (f"{T['lines'][0][0]}\n\n🎬 रोज़ एक नया सफ़र — Follow करो!\n💬 {' '.join(T['ask'])} कमेंट में बताओ!\n\n{' '.join(dict.fromkeys(tags))}\n\n"
-            f"Facts: {T['src']}\nPhotos: NASA (public domain) | Icons: OpenMoji (openmoji.org, CC BY-SA 4.0)")
+            f"{T['note'] + chr(10) if 'note' in T else ''}Sources: {T['src']}\nPhotos: NASA (public domain) | Icons: OpenMoji (openmoji.org, CC BY-SA 4.0)")
 
 
 def make(key, mp4, seed=7):
@@ -1411,7 +1569,7 @@ class Trip(K.Film):
         """gehra sangeet: drone + dheemi dhadkan + ooncha tara"""
         n = int(self.dur * SR)
         t = np.arange(n) / SR
-        k = 2 ** ({"chand": 0, "dharti": -2, "sharir": 1, "suraj": 2, "everest": 3, "dinosaur": -1, "chhota": 4, "antariksh": -3, "jwalamukhi": -2}.get(self.key, 0) / 12)
+        k = 2 ** ({"chand": 0, "dharti": -2, "sharir": 1, "suraj": 2, "everest": 3, "dinosaur": -1, "chhota": 4, "antariksh": -3, "jwalamukhi": -2, "gayab": -4}.get(self.key, 0) / 12)
         out = np.zeros(n)
         for f, a in ((55, .5), (82.41, .34), (110, .24), (130.81, .16), (164.81, .11)):
             for dt in (-.17, .21):
@@ -1490,6 +1648,11 @@ class Trip(K.Film):
             text(c, W / 2, 880, T["ask"][0], 96, WHT, sw=12, a=end, scale=.85 + .15 * end)
             text(c, W / 2, 1000, T["ask"][1], K.fit(T["ask"][1], 116, 940), YEL, sw=13, a=end, scale=.85 + .15 * end)
         self.meter(c, t, p, go)
+        if "guess" in T:                                          # andaaza hai to saaf likho; guess = wo line jo pakki hai
+            i = max(k for k, x in enumerate(L) if k == 0 or t >= x[0] - .1)
+            sure = i == T["guess"] - 1
+            K.rrect(c, 340, 334 if go > .5 else 392, 400, 58, 29, fill((30, 130, 70) if sure else (206, 84, 20), .92))
+            text(c, 540, 364 if go > .5 else 422, "पक्की जानकारी" if sure else "सिर्फ़ अंदाज़ा", 36, WHT)
         K.captions(c, self.caps, t, y=1450, size=76)
 
     def meter(self, c, t, p, a):
@@ -1504,7 +1667,7 @@ class Trip(K.Film):
         K.rrect(c, 230, 158, 620, 158, 34, stroke((120, 214, 255), 4, .8 * a))
         s = T["fmt"](self.val(p))
         text(c, 540, 216, s, K.fit(s, 100, 570), WHT, a=a)
-        text(c, 540, 287, T["unit"] if s != "आज" else "अभी भी", 38, (140, 220, 255), a=a)
+        text(c, 540, 287, T["unit"] if s != "आज" else "अभी भी" if self.key == "dinosaur" else "पहला दिन", 38, (140, 220, 255), a=a)
         x, y0, y1 = 58, 420, 1330
         if T["way"] < 0:
             y0, y1 = y1, y0
