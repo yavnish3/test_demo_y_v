@@ -684,7 +684,7 @@ def boil(c, x, y, t, u):
     for k in range(7):
         q = (t * .6 + k / 7) % 1
         c.drawCircle(x + 90 * math.sin(k * 2 + q * 3), y - 210 - 230 * q, 26 + 46 * q, fill(WHT, .4 * (1 - q), 14))
-    text(c, x - 190, y - 290, "71°C", 120, YEL, sw=12)
+    text(c, x + 270, y + 230, "71°C", 112, YEL, sw=12)
 
 
 def peak(flag=False):
@@ -1127,7 +1127,7 @@ def c_climb(c, x, y, t):
     pb.addCircle(x, y, 104)
     c.clipPath(pb.detach(), True)
     c.drawRect(skia.Rect.MakeXYWH(x - 110, y - 110, 220, 220), fill((0, 0, 0), shader=lin((0, y - 104), (0, y + 104), (96, 170, 236), (214, 236, 250))))
-    K.icon(c, "1F9D7-200D-2642-FE0F", x - 22, y + 8 * abs(math.sin(t * 3)), 250)
+    K.icon(c, "1F9D7-200D-2642-FE0F", x - 4, y + 8 * abs(math.sin(t * 3)), 178)
     c.restore()
     c.drawCircle(x, y, 104, stroke(WHT, 9))
 
@@ -1252,8 +1252,8 @@ TOPICS = {
                ("आठ हज़ार मीटर! इससे ऊपर, इंसान का शरीर हार मानने लगता है!", .5, 8000, soft(storm, -520, 620, 260), None),
                ("यहाँ ऑक्सीजन, नीचे के मुक़ाबले, सिर्फ़ एक तिहाई है!", .6, 8300, third, None),
                ("ऊपर पानी भी, सिर्फ़ इकहत्तर डिग्री पर उबल जाता है!", .6, 8600, boil, None),
-               ("आठ हज़ार आठ सौ उनचास मीटर! यही है, दुनिया की सबसे ऊँची चोटी!", .5, 8849, soft(peak(), -520, 620, 260), None),
-               ("उन्नीस सौ तिरपन में, पहली बार दो इंसान यहाँ पहुँचे!", .6, 8849, soft(peak(True), -520, 620, 260), "29 मई 1953"),
+               ("आठ हज़ार आठ सौ उनचास मीटर! यही है, दुनिया की सबसे ऊँची चोटी!", .5, 8849, soft(peak(), -900, 620, 260), None),
+               ("उन्नीस सौ तिरपन में, पहली बार दो इंसान यहाँ पहुँचे!", .6, 8849, soft(peak(True), -900, 620, 260), "29 मई 1953"),
                ("और वो समुद्री जीव? करोड़ों साल पहले, यही चट्टान समंदर के नीचे थी!", 2.3, 8849, soft(sea), None)]),
     "dinosaur": dict(
         title="डायनासोर आज भी ज़िंदा हैं? 😱🦖 #shorts", hook=("डायनासोर", "आज भी ज़िंदा हैं?"), ask=("अगली बार चिड़िया को", "ग़ौर से देखना!"),
@@ -1320,6 +1320,34 @@ TOPICS = {
                ("दुनिया के क़रीब दो तिहाई ज्वालामुखी, प्रशांत महासागर के किनारे हैं!", .6, 100, ring, "आग का घेरा"),
                ("पर यही ज्वालामुखी, नई ज़मीन भी बनाते हैं! पूरा हवाई द्वीप, लावा से बना है!", 2.3, 0, isle, None)]),
 }
+
+
+# ───────────── roz ka chunaav
+def pick(used):
+    """agla topic jo abhi tak nahi bana. used = purane titles (chhote akshar, ek space)"""
+    return next((k for k, T in TOPICS.items() if " ".join(T["title"].lower().split()) not in used), None)
+
+
+def story(key):
+    """auto.py ke liye: naam, tags aur description"""
+    T = TOPICS[key]
+    return {"trip": key, "title": T["title"], "tags": T["tags"], "description": T["lines"][0][0], "end_text": " ".join(T["ask"]), "beats": []}
+
+
+def about(key):
+    """description: jhalak + sawaal + sources + credit"""
+    T = TOPICS[key]
+    tags = ["#shorts", "#documentary", "#facts", "#hindifacts", "#science", "#knowledge", "#amazingfacts", "#didyouknow"] + ["#" + x.replace(" ", "") for x in T["tags"]]
+    return (f"{T['lines'][0][0]}\n\n🎬 रोज़ एक नया सफ़र — Follow करो!\n💬 {' '.join(T['ask'])} कमेंट में बताओ!\n\n{' '.join(dict.fromkeys(tags))}\n\n"
+            f"Facts: {T['src']}\nPhotos: NASA (public domain) | Icons: OpenMoji (openmoji.org, CC BY-SA 4.0)")
+
+
+def make(key, mp4, seed=7):
+    """poori video. Gemini ki awaaz na bane to error — robot/doosri awaaz mein documentary kabhi nahi"""
+    os.environ["DOCU_VOICE"] = "gemini"
+    f = Trip(key, seed)
+    K.render(f, mp4)
+    return f.dur
 
 
 # ───────────── film
@@ -1476,7 +1504,7 @@ class Trip(K.Film):
         K.rrect(c, 230, 158, 620, 158, 34, stroke((120, 214, 255), 4, .8 * a))
         s = T["fmt"](self.val(p))
         text(c, 540, 216, s, K.fit(s, 100, 570), WHT, a=a)
-        text(c, 540, 287, T["unit"] if s != "आज" else "2026 में भी", 38, (140, 220, 255), a=a)
+        text(c, 540, 287, T["unit"] if s != "आज" else "अभी भी", 38, (140, 220, 255), a=a)
         x, y0, y1 = 58, 420, 1330
         if T["way"] < 0:
             y0, y1 = y1, y0

@@ -272,6 +272,43 @@ def send(mp4, vid_id, title, desc, duration, tags, tries=5):
             time.sleep(5 * 2 ** k)
 
 
+def get_trip(used, meta=None):
+    """Raat wali video = documentary (haath se likhe topic, stickman/trips.py). Din mein, ya topic khatam: None"""
+    import gemini_voice as G
+    if os.environ.get("DOCU_AUTO", "true") == "false" or not os.environ.get("GEMINI_API_KEY", "").strip() or not G.night():
+        return None
+    import trips
+    ids = sorted((i for i in meta or {} if re.fullmatch(rf"{PREFIX}\d+", i)), key=lambda i: int(i[len(PREFIX):]))
+    if ids and title_key(meta[ids[-1]].get("Title", "")) in {title_key(T["title"]) for T in trips.TOPICS.values()}:
+        print("🎞️  Aaj ki documentary ban chuki — Gemini din mein ek hi baar")
+        return None
+    key = trips.pick(used)
+    left = sum(title_key(T["title"]) not in used for T in trips.TOPICS.values())
+    print(f"🎞️  Documentary: {key or 'saare topic ban chuke'} (bache topic: {left})")
+    return trips.story(key) if key else None
+
+
+def film_trip(story, mp4, seed, vid_id, used, lib):
+    """documentary banao, jaancho, Drive par bhejo -> True. Kharab ho to error (main phir normal video banata hai)"""
+    import qc
+    import trips
+    title = unique_title(story["title"], used, vid_id)
+    print(f"🎬 {vid_id} (documentary:{story['trip']}): {title}", flush=True)
+    qc.track_text()
+    dur = trips.make(story["trip"], mp4, seed)
+    if not qc.report(vid_id, qc.check_video(mp4, min_dur=25, max_dur=90) + qc.check_text()):
+        raise RuntimeError("QC fail")
+    if lib is None:
+        print("✅ Local video:", mp4)
+        return True
+    try:
+        send(mp4, vid_id, title, trips.about(story["trip"]), dur, story["tags"])
+    except (Exception, SystemExit) as e:  # noqa: BLE001 — Drive hi band hai, doosri video banane se fayda nahi
+        raise SystemExit(f"🚫 documentary bani par Drive par nahi gayi: {e}")
+    print("✅ Ho gaya")
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--local", action="store_true", help="Drive pe mat bhejo, sirf stickman/out/ mein banao")
@@ -292,15 +329,26 @@ def main():
     if args.story:
         story, src = json.loads(Path(args.story).read_text()), "file"
     else:
+        story = src = None
+    out_dir = engine.OUT if args.local else Path(tempfile.mkdtemp())
+    out_dir.mkdir(parents=True, exist_ok=True)
+    mp4 = out_dir / f"{vid_id}_stickman.mp4"
+    if story is None:
+        try:
+            trip = get_trip(used, meta)
+            if trip and film_trip(trip, mp4, seed, vid_id, used, lib):
+                return
+        except Exception as e:  # noqa: BLE001 — documentary na bane to roz jaisi stickman video
+            print(f"⚠️  documentary nahi bani ({e.__class__.__name__}: {str(e)[:200]}) — normal stickman video", flush=True)
+            engine.TTS_USED.update(dict.fromkeys(engine.TTS_USED, 0))
+            import qc
+            qc._SEEN.clear()                                      # agli video ki jaanch saaf shuru ho
         story, src = get_story(recent, used, seed, lib)
     story = safe_text(story)
     title = unique_title(story.get("title"), used, vid_id)
     desc, tags = build_meta(story, title)
     print(f"🎬 {vid_id} ({src}): {title}")
 
-    out_dir = engine.OUT if args.local else Path(tempfile.mkdtemp())
-    out_dir.mkdir(parents=True, exist_ok=True)
-    mp4 = out_dir / f"{vid_id}_stickman.mp4"
     (out_dir / f"{vid_id}_story.json").write_text(json.dumps(story, ensure_ascii=False, indent=1))
     import qc
     qc.track_text()

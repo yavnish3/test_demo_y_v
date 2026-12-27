@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       story:
-        description: "ai, bank ka number (0-25), news, ya news0-news9"
+        description: "ai, bank ka number (0-25), news, news0-news9, docu, ya trip:chand (trips.py ka topic)"
         default: "ai"
       seed:
         description: "seed (khali = random)"
@@ -28,6 +28,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Gemini key ki jaanch (sirf model ki list, awaaz nahi banti)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          code=$(curl -s -o /tmp/m.json -w '%{http_code}' -H "x-goog-api-key: $GEMINI_API_KEY" "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts")
+          echo "Gemini TTS model: HTTP $code"; python3 -c "import json;d=json.load(open('/tmp/m.json'));print(d.get('name') or d.get('error',{}).get('status'))"
       - name: Tools
         run: |
           for i in 1 2 3; do

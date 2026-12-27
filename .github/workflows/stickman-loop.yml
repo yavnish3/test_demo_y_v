@@ -79,6 +79,8 @@ jobs:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
           AI_MODEL: ${{ vars.AI_MODEL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}    # sirf raat ki documentary ki awaaz, din mein EK request
+          DOCU_AUTO: ${{ vars.DOCU_AUTO || 'true' }}       # false = documentary band
         run: python stickman/auto.py
 
       - name: Save new AI props

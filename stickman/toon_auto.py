@@ -35,6 +35,15 @@ def main():
         bad = qc.check_text() + qc.check_video(WORK / "final.mp4", 15, 90) + ([f"{E.TTS_USED['edge']} line robot awaaz"] if E.TTS_USED["edge"] else [])
         (WORK / "meta.json").write_text(json.dumps({"title": docu.TITLE, "lines": film.L, "facts": docu.FACTS}, ensure_ascii=False, indent=1))
         return 0 if qc.report(docu.TITLE, bad) else 1
+    if pick.startswith("trip:"):                                          # trips.py ka topic, bina Gemini (Parler awaaz)
+        import trips
+        key = pick[5:]
+        qc.track_text()
+        film = trips.Trip(key, seed)
+        K.render(film, WORK / "final.mp4")
+        K.stills(film, [film.dur * (i + .5) / 20 for i in range(20)], str(WORK / "dekho.png"))
+        (WORK / "meta.json").write_text(json.dumps({**trips.story(key), "description": trips.about(key)}, ensure_ascii=False, indent=1))
+        return 0 if qc.report(trips.TOPICS[key]["title"], qc.check_text() + qc.check_video(WORK / "final.mp4", 25, 90)) else 1
     recent = [str(r.get("title") if isinstance(r, dict) else r) for r in json.loads(rec.read_text())] if rec.exists() else []
     news = pick.startswith("news")                                        # "news" = AI/bank, "news3" = bank ki number 3
     if news:
