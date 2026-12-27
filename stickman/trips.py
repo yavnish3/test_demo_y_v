@@ -123,12 +123,82 @@ def thirty(c, x, y, t, u):
         text(c, 760, 1130, "धरतियाँ", 66, WHT, sw=8)
 
 
+def jet(c, x, y, s, rot, t):
+    """apna banaya hawai jahaz, naak daayin taraf; s = lambai"""
+    c.save()
+    c.translate(x, y)
+    c.rotate(rot)
+    c.scale(s / 1000, s / 1000)
+    W1, W2, BL, DK = (250, 252, 255), (168, 184, 208), (34, 104, 214), (20, 48, 104)
+    # door wala pankh aur pichhla pankh
+    c.drawPath(path(("m", 40, -60), ("l", -70, -250), ("l", -130, -250), ("l", -110, -60)), fill((0, 0, 0), shader=lin((0, -250), (0, -60), (150, 168, 196), (110, 130, 164))))
+    c.drawPath(path(("m", -395, -40), ("l", -470, -120), ("l", -510, -120), ("l", -480, -30)), fill((120, 140, 174)))
+    # poonchh
+    c.drawPath(path(("m", -300, -70), ("q", -400, -110, -450, -290), ("l", -535, -290), ("q", -520, -150, -490, -40)), fill((0, 0, 0), shader=lin((-540, -290), (-320, -60), (70, 150, 250), DK)))
+    c.drawLine(-452, -240, -520, -240, stroke((255, 206, 60), 20))
+    # dhad
+    body = path(("m", 500, 8), ("q", 470, -74, 340, -84), ("l", -300, -84), ("q", -440, -80, -520, -44), ("q", -528, -30, -510, -18), ("q", -360, 70, -220, 82), ("l", 330, 82), ("q", 480, 74, 500, 8))
+    c.drawPath(body, fill((0, 0, 0), shader=skia.GradientShader.MakeLinear([skia.Point(0, -84), skia.Point(0, 82)], [K.col(W1), K.col((236, 241, 250)), K.col(W2)], [0, .55, 1])))
+    c.save()
+    c.clipPath(body, True)
+    c.drawPath(path(("m", 520, 26), ("l", -300, 26), ("q", -420, 10, -540, -40), ("l", -540, -14), ("q", -400, 50, -300, 48), ("l", 520, 48)), fill(BL))
+    c.drawPath(path(("m", 395, -90), ("l", 520, -90), ("l", 520, -12), ("l", 420, -22), ("q", 392, -30, 395, -90)), fill(DK))
+    c.drawPath(path(("m", 408, -72), ("l", 440, -72), ("l", 470, -30), ("l", 424, -34)), fill((150, 214, 255)))
+    c.restore()
+    for k in range(13):
+        K.rrect(c, -290 + 50 * k, -42, 24, 32, 11, fill((44, 84, 140)))
+        K.rrect(c, -286 + 50 * k, -38, 9, 14, 4, fill((190, 226, 255), .9))
+    K.rrect(c, 350, -48, 30, 66, 8, stroke((150, 166, 190), 4))
+    # engine aur paas wala pankh
+    K.rrect(c, -20, 92, 170, 82, 38, fill((0, 0, 0), shader=lin((0, 92), (0, 174), (244, 247, 252), (128, 146, 176))))
+    K.rrect(c, 118, 92, 34, 82, 16, fill(DK))
+    c.drawPath(path(("m", 130, 30), ("l", -190, 262), ("q", -230, 274, -262, 262), ("l", -120, 34)), fill((0, 0, 0), shader=lin((0, 30), (-60, 262), (226, 234, 246), (120, 140, 174))))
+    c.drawPath(path(("m", -190, 262), ("q", -230, 274, -262, 262), ("l", -246, 236), ("l", -156, 236)), fill(BL))
+    c.drawPath(path(("m", -350, -10), ("l", -500, 62), ("l", -548, 62), ("l", -470, -14)), fill((0, 0, 0), shader=lin((0, -10), (0, 62), (214, 224, 240), (120, 140, 174))))
+    if math.sin(t * 7) > .3:
+        glow(c, -230, 262, 60, (255, 70, 60), .9)
+    c.restore()
+
+
+def sat(c, x, y, s, rot, t):
+    """apna banaya satellite: sone jaisa dibba, neele panel, dish"""
+    c.save()
+    c.translate(x, y)
+    c.rotate(rot)
+    c.scale(s / 400, s / 400)
+    for d in (-1, 1):
+        c.drawLine(0, 0, d * 90, 0, stroke((206, 214, 226), 12))
+        x0 = 78 if d > 0 else -208
+        K.rrect(c, x0, -52, 130, 104, 8, fill((0, 0, 0), shader=lin((x0, -52), (x0 + 130, 52), (74, 150, 255), (18, 46, 130))))
+        for k in range(1, 4):
+            c.drawLine(x0 + 32.5 * k, -52, x0 + 32.5 * k, 52, stroke((176, 212, 255), 3, .8))
+        c.drawLine(x0, 0, x0 + 130, 0, stroke((176, 212, 255), 3, .8))
+        K.rrect(c, x0, -52, 130, 104, 8, stroke((226, 234, 246), 6))
+        q = (t * .5 + (d > 0) * .4) % 1.6
+        if q < 1:
+            c.drawLine(x0 + 110 * q, -44, x0 + 20 + 104 * q, 44, stroke(WHT, 9, .5 * math.sin(math.pi * q)))
+    K.rrect(c, -46, -62, 92, 124, 14, fill((0, 0, 0), shader=lin((-46, -62), (46, 62), (255, 224, 120), (190, 118, 30))))
+    for a, b in ((-46, -20), (-46, 22)):
+        c.drawLine(a + 6, b, 40, b + 6, stroke((140, 84, 20), 4, .6))
+    K.rrect(c, -46, -62, 92, 124, 14, stroke((255, 240, 190), 5))
+    c.drawLine(0, 62, 0, 92, stroke((206, 214, 226), 10))
+    c.drawPath(path(("m", -58, 116), ("q", 0, 46, 58, 116)), fill((0, 0, 0), shader=lin((-58, 0), (58, 0), (255, 255, 255), (150, 164, 188))))
+    c.drawOval(skia.Rect.MakeXYWH(-58, 104, 116, 26), fill((196, 206, 224)))
+    c.drawLine(0, 116, 0, 146, stroke((230, 236, 246), 6))
+    c.drawCircle(0, 148, 9, fill((255, 80, 70)))
+    c.drawLine(-20, -62, -34, -108, stroke((206, 214, 226), 6))
+    c.drawCircle(-34, -110, 9, fill((255, 80, 70)))
+    if math.sin(t * 6) > 0:
+        glow(c, -34, -110, 44, (255, 80, 70), .9)
+    c.restore()
+
+
 def plane(c, x, y, t, u):
     for k in range(6):
         px = (k * 230 + 60 * t * (1 + k % 3)) % (W + 400) - 200
         c.drawOval(skia.Rect.MakeXYWH(px, y + 190 + 46 * (k % 3), 330, 84), fill(WHT, .5, 20))
-    c.drawLine(-20, y + 60, x - 180, y + 10, stroke(WHT, 16, .35))
-    K.icon(c, "2708", x + 40 * (u - .5), y - 20 + 8 * math.sin(t * 2), 430, rot=40)
+    c.drawLine(-20, y + 118, x - 330, y + 78, stroke(WHT, 14, .35))
+    jet(c, x + 10 + 40 * (u - .5), y - 40 + 8 * math.sin(t * 2), 800, -7 + math.sin(t * 1.3), t)
 
 
 def limb(c, x, y, t, u):
@@ -148,16 +218,16 @@ def limb(c, x, y, t, u):
         c.restore()
 
 
-def orbit(hx, n, r=330, size=170, speed=.35, still=False):
+def orbit(n, r=330, size=170, speed=.35, still=False):
     def f(c, x, y, t, u):
         globe("earth", 150, grow=0)(c, x, y, t, u)
         c.drawOval(skia.Rect.MakeXYWH(x - r, y - r * .86, 2 * r, 1.72 * r), stroke((140, 210, 255), 4, .6, dash=(16, 14)))
         for k in range(n):
-            g = -1.2 + k * 2 * math.pi / n + (0 if still else t * speed)
+            g = (.35 if n == 1 else -1.2) + k * 2 * math.pi / n + (0 if still else t * speed)
             sx, sy = x + r * math.cos(g), y + r * .86 * math.sin(g)
             q = (t * .9 + k * .3) % 1
             c.drawLine(sx, sy, lerp(sx, x, q), lerp(sy, y, q), stroke(YEL, 4, .5 * (1 - q)))
-            K.icon(c, hx, sx, sy, size, rot=math.degrees(g) + 90)
+            sat(c, sx, sy, size * 1.25, -18 + 8 * math.sin(t + k), t + k)
     return f
 
 
@@ -1224,10 +1294,31 @@ def bronze(c, x, y, t, u):
 
 # ───────────── sawariyan
 def c_rocket(c, x, y, t):
+    """apna banaya rocket: safed dhad, laal naak aur pankh, neeli khidki, asli jaisi lapat"""
+    c.save()
+    c.translate(x + 2 * math.sin(t * 31), y - 6 + 6 * math.sin(t * 2))
+    glow(c, 0, 120, 120, (255, 150, 50), .7)
     for k in range(7):
         q = (t * 2.4 + k / 7) % 1
-        c.drawCircle(x + 12 * math.sin(k * 3 + t * 9), y + 96 + 130 * q, 25 * (1 - q) + 5, fill((255, 210 - int(120 * q), 70), 1 - q))
-    K.icon(c, "1F680", x + 3 * math.sin(t * 31), y + 6 * math.sin(t * 2), 210, rot=-45)
+        c.drawCircle(12 * math.sin(k * 3 + t * 9), 120 + 120 * q, 22 * (1 - q) + 5, fill((220, 226, 236), .4 * (1 - q), 4))
+    h = 1 + .16 * math.sin(t * 27) + .08 * math.sin(t * 41)
+    for w, l, cl in ((30, 104, (255, 110, 30)), (21, 74, (255, 190, 50)), (11, 44, (255, 250, 214))):
+        c.drawPath(path(("m", -w, 92), ("q", -w * 1.1, 92 + l * .5 * h, 0, 92 + l * h), ("q", w * 1.1, 92 + l * .5 * h, w, 92)), fill(cl))
+    for d in (-1, 1):
+        c.drawPath(path(("m", d * 36, 26), ("q", d * 84, 52, d * 80, 112), ("q", d * 58, 84, d * 32, 84)), fill((0, 0, 0), shader=lin((0, 26), (0, 112), (244, 74, 58), (150, 20, 30))))
+    K.rrect(c, -27, 76, 54, 20, 6, fill((0, 0, 0), shader=lin((-27, 0), (27, 0), (120, 132, 150), (54, 62, 80))))
+    body = path(("m", 0, -128), ("q", 50, -72, 46, 0), ("q", 44, 52, 30, 82), ("l", -30, 82), ("q", -44, 52, -46, 0), ("q", -50, -72, 0, -128))
+    c.drawPath(body, fill((0, 0, 0), shader=skia.GradientShader.MakeLinear([skia.Point(-46, 0), skia.Point(46, 0)], [K.col((206, 216, 232)), K.col((255, 255, 255)), K.col((150, 164, 190))], [0, .36, 1])))
+    c.save()
+    c.clipPath(body, True)
+    c.drawRect(skia.Rect.MakeLTRB(-60, -130, 60, -70), fill((0, 0, 0), shader=lin((-46, 0), (46, 0), (255, 98, 78), (176, 24, 34))))
+    c.drawRect(skia.Rect.MakeLTRB(-60, 46, 60, 58), fill((236, 62, 52)))
+    c.restore()
+    c.drawCircle(0, -24, 25, fill((0, 0, 0), shader=lin((0, -50), (0, 2), (255, 208, 84), (196, 122, 26))))
+    c.drawCircle(0, -24, 17, fill((0, 0, 0), shader=K.rgrad(-6, -30, 26, [(0, (190, 236, 255)), (1, (26, 88, 170))])))
+    c.drawPath(path(("m", -10, -28), ("q", -8, -37, 2, -37), close=False), stroke(WHT, 4, .9))
+    c.drawPath(path(("m", 0, 26), ("l", 7, 60), ("l", 0, 108), ("l", -7, 60)), fill((206, 40, 44)))
+    c.restore()
 
 
 def c_sub(c, x, y, t):
@@ -1326,8 +1417,8 @@ TOPICS = {
                ("चलिए सीधे ऊपर! दस किलोमीटर, यहाँ यात्री विमान उड़ते हैं!", .6, 10, plane, None),
                ("सौ किलोमीटर! यहाँ से अंतरिक्ष शुरू माना जाता है!", .6, 100, limb, "अंतरिक्ष शुरू"),
                ("चार सौ किलोमीटर! यह है स्पेस स्टेशन, जो डेढ़ घंटे में पूरी धरती घूम लेता है!", .7, 400, screen("iss", 1150), "असली तस्वीर"),
-               ("बीस हज़ार किलोमीटर! आपके फ़ोन का मैप, यहीं के सैटेलाइट से चलता है!", .6, 20200, orbit("1F6F0", 3), None),
-               ("छत्तीस हज़ार किलोमीटर! टीवी के सैटेलाइट, यहाँ एक ही जगह टिके दिखते हैं!", .7, 35786, orbit("1F6F0", 1, 370, 210, still=True), None),
+               ("बीस हज़ार किलोमीटर! आपके फ़ोन का मैप, यहीं के सैटेलाइट से चलता है!", .6, 20200, orbit(3), None),
+               ("छत्तीस हज़ार किलोमीटर! टीवी के सैटेलाइट, यहाँ एक ही जगह टिके दिखते हैं!", .7, 35786, orbit(1, 370, 210, still=True), None),
                ("अब आगे सिर्फ़ ख़ाली अंधेरा! और पीछे धरती, छोटी होती जा रही है!", .8, 210000, lonely, None),
                ("तीन लाख चौरासी हज़ार किलोमीटर! पहुँच गए चाँद पर!", .7, 384400, globe("moon", 400, (220, 226, 255)), None),
                ("यहाँ आज तक सिर्फ़ बारह इंसान चले हैं! और निशान मिटाने वाली हवा, यहाँ है ही नहीं!", .6, 384400, photo("foot"), None),
