@@ -63,7 +63,7 @@ def split(a, sr, lines):
         hush[s:t] = 1
     said = np.cumsum(1 - hush) / sr
     want = np.cumsum([len(x) for x in lines])[:-1] / sum(map(len, lines)) * said[-1]
-    cost = np.array([[abs(said[s] - w) - .8 * min((t - s) / sr, 1.2) for s, t in gaps] for w in want]).reshape(k, len(gaps))
+    cost = np.array([[abs(said[s] - w) - 2.0 * min((t - s) / sr, .7) for s, t in gaps] for w in want]).reshape(k, len(gaps))
     best, back = np.full((k + 1, len(gaps) + 1), np.inf), {}
     best[0, :] = 0
     for i in range(1, k + 1):
