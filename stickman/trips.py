@@ -29,6 +29,87 @@ def img(name):
     return skia.Image.open(str(DATA / f"{name}.webp"))
 
 
+@lru_cache(maxsize=48)
+def cutout(name):
+    """asli tasveer ka kata hua hissa (data/docu/pic). "digest:0:.35" = us tasveer ka upar ka 35%"""
+    n, *cr = name.split(":")
+    im = skia.Image.open(str(DATA / "pic" / f"{n}.webp"))
+    if cr:
+        a, b = (int(float(v) * im.height()) for v in cr)
+        im = im.makeSubset(skia.IRect.MakeLTRB(0, a, im.width(), b))
+    return im.withDefaultMipmaps()
+
+
+def pic(c, name, cx, cy, size, a=1.0, rot=0, flip=False, anchor="m", by="max", tint=None, blend=None):
+    """asli tasveer lagao. by/anchor K.icon jaise; tint = ek rang ki parchhai"""
+    im = cutout(name)
+    w, h = im.width(), im.height()
+    k = size / (h if by == "h" else max(w, h))
+    pt = skia.Paint(Alphaf=clamp(a))
+    if tint:
+        pt.setColorFilter(skia.ColorFilters.Blend(col(tint), BM.kSrcIn))
+    if blend:
+        pt.setBlendMode(blend)
+    c.save()
+    c.translate(cx, cy)
+    if rot:
+        c.rotate(rot)
+    c.scale(-k if flip else k, k)
+    c.drawImage(im, -w / 2, -h if anchor == "b" else -h / 2, skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear), pt)
+    c.restore()
+
+
+def flame(c, x, y, size, t):
+    """asli aag; y = neeche ka kinara"""
+    glow(c, x, y - size * .35, size * 1.1, (255, 140, 40), .55 + .1 * math.sin(t * 11))
+    pic(c, "fire", x + 3 * math.sin(t * 9), y, size * (1 + .03 * math.sin(t * 13)), anchor="b", flip=int(t * 7) % 2 == 1, blend=BM.kScreen)
+
+
+def cross(c, x, y, s):
+    for d in (-1, 1):
+        for w, cl in ((.30, (255, 255, 255)), (.20, (226, 40, 40))):
+            c.drawLine(x - d * s * .36, y - s * .36, x + d * s * .36, y + s * .36, stroke(cl, s * w))
+
+
+def cube(c, x, y, s, rot, a):
+    """barf ka tukda"""
+    c.save()
+    c.translate(x, y)
+    c.rotate(rot)
+    P = [(s * .5 * math.cos(math.pi / 6 + k * math.pi / 3), s * .5 * math.sin(math.pi / 6 + k * math.pi / 3)) for k in range(6)]
+    for tri, cl in (((4, 5, 0), (226, 246, 255)), ((0, 1, 2), (120, 190, 232)), ((2, 3, 4), (172, 220, 246))):
+        c.drawPath(K.poly([(0, 0)] + [P[i] for i in tri]), fill(cl, .82 * a))
+    c.drawPath(K.poly(P), stroke((240, 252, 255), 4, a))
+    c.drawLine(-s * .22, s * .02, -s * .22, s * .2, stroke(WHT, s * .06, .8 * a))
+    c.restore()
+
+
+def cone(c, x, y, s, t):
+    """chhota jwalamukhi"""
+    glow(c, x, y - s * .4, s * .7, (255, 120, 30), .8)
+    c.drawPath(path(("m", x - s * .55, y + s * .4), ("q", x - s * .2, y + s * .1, x - s * .13, y - s * .28), ("l", x + s * .13, y - s * .28), ("q", x + s * .2, y + s * .1, x + s * .55, y + s * .4)), fill((0, 0, 0), shader=lin((0, y - s * .3), (0, y + s * .4), (150, 80, 60), (54, 34, 44))))
+    c.drawPath(path(("m", x, y - s * .28), ("q", x + s * .08, y, x - s * .02, y + s * .34), close=False), stroke((255, 140, 30), s * .08))
+    for k in range(4):
+        q = (t * .8 + k / 4) % 1
+        c.drawCircle(x + s * .16 * math.sin(k * 2.4), y - s * .3 - s * .5 * q, s * .07 * (1 - q) + 1.5, fill((255, 190, 70), 1 - q))
+
+
+def jhanda(c, x, y, h, t):
+    c.drawLine(x, y, x, y - h, stroke((230, 232, 238), 9))
+    n = 14
+    up = [(x + h * .62 * k / n, y - h + h * .05 * math.sin(k * .7 - t * 7) * k / n) for k in range(n + 1)]
+    c.drawPath(K.poly(up + [(a, b + h * .4) for a, b in up[::-1]]), fill((0, 0, 0), shader=lin((x, 0), (x + h * .62, 0), (236, 56, 46), (170, 20, 24))))
+
+
+def pickaxe(c, x, y, s, rot):
+    c.save()
+    c.translate(x, y)
+    c.rotate(rot)
+    c.drawLine(0, -s * .42, 0, s * .5, stroke((134, 88, 48), s * .08))
+    c.drawPath(path(("m", -s * .46, -s * .2), ("q", 0, -s * .62, s * .46, -s * .2), ("q", 0, -s * .42, -s * .46, -s * .2)), fill((0, 0, 0), shader=lin((0, -s * .5), (0, -s * .2), (232, 238, 246), (110, 120, 138))))
+    c.restore()
+
+
 # ───────────── drishya ke tukde: har ek (c, x, y, t, u) -> x,y beech, t = line shuru hone se samay, u = 0..1 line kitni hui
 def globe(name, r=330, halo=(120, 180, 255), tilt=0, grow=.05):
     dark = name in ("jupiter", "neptune", "uranus")               # andheri taraf aasmaan mein ghul jaaye
@@ -58,24 +139,18 @@ def screen(name, w=900, dy=0, rot=0):
     return f
 
 
-def photo(name, w=1240):
+def photo(name, w=1240, dx=0, dy=0):
     """asli photo, upar-neeche ghulti hui, dheere zoom"""
     def f(c, x, y, t, u):
-        im = img(name)
-        ww = w * (1 + .07 * u)
+        im = img(name) if (DATA / f"{name}.webp").exists() else cutout(name)
+        k = 1 + .07 * u
+        ww, y = w * k, y + dy
         h = ww * im.height() / im.width()
-        r = skia.Rect.MakeXYWH(W / 2 - ww / 2, y - h / 2, ww, h)
+        r = skia.Rect.MakeXYWH(W / 2 + dx * k - ww / 2, y - h / 2, ww, h)
         c.saveLayer(skia.Rect.MakeLTRB(-10, r.top(), W + 10, r.bottom()))
         c.drawImageRect(im, r, SMP)
         c.drawRect(skia.Rect.MakeLTRB(-10, r.top(), W + 10, r.bottom()), skia.Paint(BlendMode=BM.kDstIn, Shader=lin((0, r.top()), (0, r.bottom()), (0, 0, 0, 0), (0, 0, 0, 1), (0, 0, 0, 1), (0, 0, 0, 0))))
         c.restore()
-    return f
-
-
-def ico(hx, size=520, halo=(255, 220, 150), rot=0, sway=3, flip=False, dy=0):
-    def f(c, x, y, t, u):
-        glow(c, x, y + dy, size * .95, halo, .45)
-        K.icon(c, hx, x, y + dy + 10 * math.sin(t * 2), size * (1 + .05 * u), rot=rot + sway * math.sin(t * 1.6), flip=flip)
     return f
 
 
@@ -127,8 +202,8 @@ def plane(c, x, y, t, u):
     for k in range(6):
         px = (k * 230 + 60 * t * (1 + k % 3)) % (W + 400) - 200
         c.drawOval(skia.Rect.MakeXYWH(px, y + 190 + 46 * (k % 3), 330, 84), fill(WHT, .5, 20))
-    c.drawLine(-20, y + 60, x - 180, y + 10, stroke(WHT, 16, .35))
-    K.icon(c, "2708", x + 40 * (u - .5), y - 20 + 8 * math.sin(t * 2), 430, rot=40)
+    c.drawLine(-20, y + 130, x - 150, y + 66, stroke(WHT, 13, .3))
+    pic(c, "plane", x + 10 + 40 * (u - .5), y - 20 + 8 * math.sin(t * 2), 800, rot=-7 + math.sin(t))
 
 
 def limb(c, x, y, t, u):
@@ -148,7 +223,7 @@ def limb(c, x, y, t, u):
         c.restore()
 
 
-def orbit(hx, n, r=330, size=170, speed=.35, still=False):
+def orbit(hx, n, r=330, size=200, speed=.35, still=False):
     def f(c, x, y, t, u):
         globe("earth", 150, grow=0)(c, x, y, t, u)
         c.drawOval(skia.Rect.MakeXYWH(x - r, y - r * .86, 2 * r, 1.72 * r), stroke((140, 210, 255), 4, .6, dash=(16, 14)))
@@ -157,7 +232,7 @@ def orbit(hx, n, r=330, size=170, speed=.35, still=False):
             sx, sy = x + r * math.cos(g), y + r * .86 * math.sin(g)
             q = (t * .9 + k * .3) % 1
             c.drawLine(sx, sy, lerp(sx, x, q), lerp(sy, y, q), stroke(YEL, 4, .5 * (1 - q)))
-            K.icon(c, hx, sx, sy, size, rot=math.degrees(g) + 90)
+            pic(c, hx, sx, sy, size, rot=8 * math.sin(t + k))
     return f
 
 
@@ -210,7 +285,7 @@ def mine(c, x, y, t, u):
     for k in range(40):
         gx, gy = r.uniform(140, W), y + r.choice([-1, 1]) * r.uniform(225, 320)
         c.drawCircle(gx, gy, r.uniform(4, 10), fill((255, 206, 60), .6 + .4 * math.sin(t * 4 + k)))
-    K.icon(c, "26CF", x + 90, y + 70, 240, rot=-14 + 26 * math.sin(t * 6))
+    pickaxe(c, x + 90, y + 70, 250, rot=-14 + 26 * math.sin(t * 6))
 
 
 def icy(c, x, y, t, u):
@@ -218,7 +293,7 @@ def icy(c, x, y, t, u):
     thermo(c, x - 130, y - 20, t, clamp(u * 2) * .62, "60°C")
     for k in range(9):
         q = (t * .55 + k / 9) % 1
-        K.icon(c, "1F9CA", x + 150 + 110 * math.sin(k * 2.4), y - 330 + 560 * q, 104, a=clamp(4 * q) * clamp(5 * (1 - q)), rot=90 * q + 40 * k)
+        cube(c, x + 150 + 110 * math.sin(k * 2.4), y - 330 + 560 * q, 112, 90 * q + 40 * k, clamp(4 * q) * clamp(5 * (1 - q)))
 
 
 def thermo(c, x, y, t, lv, s, cl=(255, 70, 50), h=430):
@@ -243,7 +318,7 @@ def bore(c, x, y, t, u):
     glow(c, x, d + 20, 200, (255, 110, 40), .9)
     thermo(c, x + 300, y - 10, t, .3 + .5 * clamp(u * 1.6), "180°C", h=330)
     if u > .72:
-        K.icon(c, "274C", x, d - 10, 150 * out3((u - .72) / .12))
+        cross(c, x, d - 10, 170 * out3((u - .72) / .12))
 
 
 def crust(c, x, y, t, u):
@@ -347,7 +422,7 @@ def pulse(hx, size, bpm=72, halo=(255, 80, 90)):
         q = (t * bpm / 60) % 1
         k = 1 + .10 * math.exp(-((q - .12) / .07) ** 2) + .05 * math.exp(-((q - .36) / .07) ** 2)
         glow(c, x, y, size * k, halo, .7)
-        K.icon(c, hx, x, y, size * k)
+        pic(c, hx, x, y, size * k)
         pts = [(140 + i * 9, y + 420 - (95 * math.exp(-(((i * 9 / 230 - t * 1.2) % 1 - .5) / .035) ** 2) - 34 * math.exp(-(((i * 9 / 230 - t * 1.2) % 1 - .62) / .04) ** 2))) for i in range(104)]
         c.drawPath(K.poly(pts, False), stroke((255, 120, 120), 8, .9))
     return f
@@ -356,7 +431,7 @@ def pulse(hx, size, bpm=72, halo=(255, 80, 90)):
 def lungs(c, x, y, t, u):
     b = 1 + .05 * math.sin(t * 2.4)
     glow(c, x, y - 40, 560, (255, 150, 170), .5)
-    K.icon(c, "1FAC1", x, y - 40, 620 * b)
+    pic(c, "lungs", x, y - 40, 700 * b)
     for k in range(16):
         q = (t * .5 + k / 16) % 1
         g = k * 2.4
@@ -366,7 +441,7 @@ def lungs(c, x, y, t, u):
 
 def stomach(c, x, y, t, u):
     glow(c, x, y, 540, (180, 230, 60), .45)
-    K.icon(c, "E313", x, y - 20, 600, rot=2 * math.sin(t * 3))
+    pic(c, "stomach", x, y - 10, 620, rot=2 * math.sin(t * 3))
     for k in range(18):
         q = (t * .7 + k * .37) % 1
         c.drawCircle(x - 40 + 170 * math.sin(k * 2.1), y + 220 - 250 * q, 10 + 14 * (k % 3) / 2, stroke((214, 255, 90), 5, 1 - q))
@@ -374,7 +449,7 @@ def stomach(c, x, y, t, u):
 
 def gut(c, x, y, t, u):
     """aant khul kar lambi: do manzil ka ghar"""
-    K.icon(c, "E315", x - 190, y - 10, 400, rot=2 * math.sin(t * 2))
+    pic(c, "gut", x - 170, y + 20, 560, rot=2 * math.sin(t * 2))
     k = out3(u * 1.5)
     c.drawLine(x + 110, y + 330, x + 110, y + 330 - 660 * k, stroke((240, 130, 130), 44))
     c.drawLine(x + 104, y + 330, x + 104, y + 330 - 660 * k, stroke((255, 180, 176), 10))
@@ -388,7 +463,7 @@ def gut(c, x, y, t, u):
 
 
 def bone(c, x, y, t, u):
-    K.icon(c, "1F9B4", x, y, 640, rot=-20)
+    pic(c, "bone", x, y, 780, rot=24)
     glow(c, x, y, 380, (255, 90, 80), .7)
     r = random.Random(2)
     for k in range(20):
@@ -422,7 +497,7 @@ def nerve(c, x, y, t, u):
 
 def brain(c, x, y, t, u):
     glow(c, x, y - 30, 560, (255, 170, 210), .6 + .2 * math.sin(t * 5))
-    K.icon(c, "1F9E0", x, y - 30, 600)
+    pic(c, "brain", x, y - 30, 660)
     r = random.Random(4)
     for k in range(12):
         a = clamp(math.sin(t * 5 + k * 1.9)) ** 3
@@ -430,10 +505,15 @@ def brain(c, x, y, t, u):
 
 
 def human(c, x, y, t, u):
-    glow(c, x, y, 620, (255, 120, 120), .45)
-    K.icon(c, "1F9CD-1F3FD", x, y, 760)
+    """sheeshe jaisa shareer, andar asli ang"""
+    glow(c, x, y, 640, (120, 200, 255), .4)
+    pic(c, "human", x, y, 880, tint=(130, 205, 255), a=.34)
+    b = 1 + .04 * math.sin(t * 2.4)
     q = 1 + .12 * math.exp(-(((t * 1.2) % 1 - .15) / .08) ** 2)
-    K.icon(c, "2764", x + 14, y - 100, 88 * q)
+    pic(c, "digest:.02:1", x - 6, y - 50, 250)
+    pic(c, "lungs", x - 4, y - 220, 215 * b, a=.96)
+    pic(c, "heart", x + 12, y - 192, 96 * q)
+    pic(c, "brain", x + 6, y - 398, 82)
 
 
 # suraj
@@ -625,46 +705,12 @@ FAR = [(-40, 160), (120, -60), (240, 60), (420, -170), (600, 40), (760, -110), (
 NEAR = [(-40, 330), (180, 130), (330, 260), (640, -250), (860, 120), (960, 40), (1120, 260)]
 
 
-def camp(c, x, y, t, u):
-    ridge(c, y - 60, NEAR, (150, 176, 214), (60, 84, 130))
-    c.drawRect(skia.Rect.MakeXYWH(-10, y + 200, W + 20, 460), fill((0, 0, 0), shader=lin((0, y + 200), (0, y + 560), (226, 236, 248), (150, 176, 210))))
-    for k, (px, s) in enumerate(((300, 190), (560, 260), (840, 200))):
-        K.icon(c, "26FA", px, y + 250 + 14 * (k % 2), s)
-
-
-def icefall(c, x, y, t, u):
-    r = random.Random(12)
-    for k in range(34):
-        yy = (r.uniform(0, 860) + t * 16) % 860 - 430
-        px, s = r.uniform(120, W), r.uniform(70, 170)
-        h = s * r.uniform(.8, 1.5)
-        c.save()
-        c.translate(px, y + yy)
-        c.rotate(r.uniform(-14, 14))
-        c.drawPath(K.poly([(-s / 2, h / 2), (-s * .42, -h * .4), (-s * .05, -h / 2), (s * .46, -h * .34), (s / 2, h / 2)]), fill((0, 0, 0), shader=lin((0, -h / 2), (0, h / 2), (240, 250, 255), (112, 178, 222))))
-        c.drawPath(K.poly([(s * .1, -h * .47), (s * .46, -h * .34), (s / 2, h / 2), (s * .2, h / 2)]), fill((70, 130, 190), .5))
-        c.restore()
-
-
-def ladder(c, x, y, t, u):
-    for s in (-1, 1):
-        e = [(x + s * (150 + 26 * math.sin(k * 1.3)), y - 480 + k * 120) for k in range(9)]
-        edge = -20 if s < 0 else W + 20
-        c.drawPath(K.poly([(edge, y - 480)] + e + [(edge, y + 480)]), fill((0, 0, 0), shader=lin((edge, 0), (x + s * 150, 0), (236, 246, 255), (126, 186, 226))))
-    c.drawRect(skia.Rect.MakeXYWH(x - 128, y - 520, 256, 1040), fill((4, 16, 44), .55, 20))
-    for d in (-34, 34):
-        c.drawLine(x - 250, y + d, x + 250, y + d, stroke((206, 212, 222), 13))
-    for k in range(11):
-        c.drawLine(x - 240 + k * 48, y - 34, x - 240 + k * 48, y + 34, stroke((170, 178, 192), 9))
-    K.icon(c, "1F97E", x - 200 + 330 * u, y - 70 - 26 * abs(math.sin(t * 4)), 130)
-
-
 def storm(c, x, y, t, u):
-    ridge(c, y + 60, NEAR, (120, 140, 186), (36, 50, 92))
-    for k in range(46):
+    photo("peak", 2300, dx=430, dy=150)(c, x, y, t, u)
+    for k in range(60):
         q = (t * 1.7 + k * .377) % 1
-        yy = y - 400 + (k * 97) % 800
-        c.drawLine(W * (1.15 - 1.4 * q), yy, W * (1.15 - 1.4 * q) + 130, yy - 22, stroke(WHT, 5, .6))
+        yy = y - 430 + (k * 97) % 860
+        c.drawLine(W * (1.15 - 1.4 * q), yy, W * (1.15 - 1.4 * q) + 150, yy - 22, stroke(WHT, 5, .7))
 
 
 def third(c, x, y, t, u):
@@ -678,9 +724,8 @@ def third(c, x, y, t, u):
 
 
 def boil(c, x, y, t, u):
-    glow(c, x, y + 160, 420, (255, 140, 50), .7)
-    K.icon(c, "1F525", x, y + 230, 260 + 14 * math.sin(t * 12))
-    K.icon(c, "1FAD6", x, y - 30, 420, rot=2 * math.sin(t * 14))
+    flame(c, x, y + 360, 400, t)
+    pic(c, "kettle", x, y - 20, 420, rot=1.6 * math.sin(t * 14))
     for k in range(7):
         q = (t * .6 + k / 7) % 1
         c.drawCircle(x + 90 * math.sin(k * 2 + q * 3), y - 210 - 230 * q, 26 + 46 * q, fill(WHT, .4 * (1 - q), 14))
@@ -693,9 +738,9 @@ def peak(flag=False):
         ridge(c, y + 160, FAR, (150, 170, 214), (70, 92, 146))
         ridge(c, y + 40, [(-40, 420), (250, 170), (420, 60), (640, -300), (820, 60), (980, 240), (1120, 380)], (190, 210, 240), (56, 78, 126))
         if flag:
-            K.icon(c, "1F6A9", 716, y - 236, 190, anchor="b", by="h", rot=3 * math.sin(t * 5))
+            jhanda(c, 700, y - 236, 150, t)
             for dx in (-66, 14):
-                K.icon(c, "1F9CD-1F3FD", 640 + dx, y - 236, 190, anchor="b", by="h")
+                pic(c, "human", 640 + dx, y - 230, 190, anchor="b", by="h", tint=(20, 24, 44))
     return f
 
 
@@ -716,13 +761,13 @@ def sea(c, x, y, t, u):
 def pigeon(c, x, y, t, u):
     glow(c, x, y, 540, (255, 220, 150), .5)
     c.drawLine(x - 420, y + 210, x + 420, y + 210, stroke((60, 50, 50), 16))
-    K.icon(c, "1F426", x, y + 216 - 26 * abs(math.sin(t * 5)), 420, anchor="b", flip=int(t * .7) % 2 == 1)
+    pic(c, "pigeon", x, y + 222 - 16 * abs(math.sin(t * 5)), 560, anchor="b", flip=int(t * .7) % 2 == 0)
     if u > .55:
-        K.icon(c, "1F996", x + 10, y - 230, 330 * out3((u - .55) / .2), a=.75)
+        pic(c, "trex", x + 20, y - 300, 430 * out3((u - .55) / .2), a=.92)
 
 
 def snowy(c, x, y, t, u):
-    K.icon(c, "1F9A3", x + 30 * (u - .5), y - 10 + 6 * math.sin(t * 4), 640)
+    pic(c, "mammoth", x + 40 * (u - .5), y + 4 * math.sin(t * 3), 740)
     r = random.Random(1)
     for k in range(60):
         c.drawCircle((r.uniform(0, W) + 60 * t) % W, y - 430 + (r.uniform(0, 860) + 150 * t) % 860, r.uniform(3, 9), fill(WHT, .85))
@@ -748,9 +793,9 @@ def giza(c, x, y, t, u):
 def cave(c, x, y, t, u):
     ground(c, y + 210, (92, 70, 54), (40, 30, 26))
     glow(c, x, y + 120, 560 + 20 * math.sin(t * 11), (255, 150, 50), .9)
-    K.icon(c, "1F525", x, y + 250, 250 + 12 * math.sin(t * 13), anchor="b")
-    K.icon(c, "1F9CD-1F3FE", x - 260, y + 260, 430, anchor="b", by="h")
-    K.icon(c, "1F9CD-1F3FE-200D-2640-FE0F", x + 260, y + 260, 400, anchor="b", by="h")
+    flame(c, x, y + 290, 380, t)
+    pic(c, "human", x - 260, y + 270, 500, anchor="b", by="h", tint=(38, 22, 20), flip=True)
+    pic(c, "human", x + 260, y + 270, 450, anchor="b", by="h", tint=(38, 22, 20))
 
 
 def comet(c, x, y, t, u):
@@ -766,29 +811,63 @@ def comet(c, x, y, t, u):
 
 def ashes(c, x, y, t, u):
     glow(c, x, y + 60, 640, (255, 80, 30), .6 + .2 * math.sin(t * 5))
-    ground(c, y + 230, (60, 30, 26), (20, 10, 10))
-    for k, (hx, dx, s) in enumerate((("1F995", -150, 470), ("1F996", 200, 360))):
-        K.icon(c, hx, x + dx, y + 250, s * (1 - .1 * u), anchor="b", a=1 - .6 * u)
+    for k, (hx, dx, dy, s) in enumerate((("apato", -40, 210, 860), ("trex2", 210, 300, 400))):
+        pic(c, hx, x + dx, y + dy, s, anchor="b", tint=(34, 14, 14), a=1 - .75 * smooth(u * 1.3 - .3))
+    ground(c, y + 200, (60, 30, 26), (20, 10, 10))
     r = random.Random(2)
     for k in range(50):
         c.drawCircle((r.uniform(0, W) + 30 * math.sin(t + k)) % W, y - 430 + (r.uniform(0, 800) + 110 * t) % 800, r.uniform(4, 12), fill((255, 150, 70) if k % 3 else (150, 140, 140), .8))
 
 
-def jungle(hx, size, shake=0):
+def jungle(who):
     def f(c, x, y, t, u):
         glow(c, x, y - 60, 620, (170, 240, 130), .4)
-        for k, (px, s) in enumerate(((60, 460), (1010, 520), (300, 330))):
-            K.icon(c, "1F334", px, y + 260, s, anchor="b", rot=3 * math.sin(t + k), by="h")
-        ground(c, y + 230, (66, 120, 52), (24, 52, 30))
-        st = abs(math.sin(t * 3.2))
-        K.icon(c, hx, x + 40 - 60 * u, y + 262 - 18 * st + shake * math.sin(t * 60) * (st < .15), size, anchor="b")
+        for k, (px, s) in enumerate(((120, 620), (990, 700), (430, 480))):
+            pic(c, "palm", px, y + 290, s, anchor="b", rot=2 * math.sin(t + k), by="h", flip=k == 1)
+        if who == "trex":                                         # jhaadiyon ke peeche se sar nikalta hai, dahadta hai
+            q = out3(u * 2.4)
+            r = 6 * math.sin(t * 50) * (.35 < u < .8)
+            pic(c, "trex", x + 60 * (1 - q) + r, y + 40 + 420 * (1 - q), 800, rot=-4 + 3 * math.sin(t * 1.8))
+            ground(c, y + 250, (58, 104, 48), (20, 44, 28))
+        else:
+            ground(c, y + 190, (66, 120, 52), (24, 52, 30))
+            pic(c, "apato", x - 110 + 40 * u, y + 262 - 5 * abs(math.sin(t * 2.6)), 860, anchor="b", rot=.8 * math.sin(t * 1.3))
+        for k, (px, s) in enumerate(((60, 330), (330, 240), (800, 260), (1040, 350))):
+            pic(c, "cycad", px, y + 400, s, anchor="b", rot=2 * math.sin(t * 1.4 + k), flip=k % 2 == 1)
     return f
 
 
+def nest(c, x, y, t, u):
+    """dharti par ande, ek mein daraar"""
+    glow(c, x, y, 540, (255, 220, 150), .5)
+    ground(c, y + 150, (170, 122, 76), (110, 70, 44))
+    r = random.Random(4)
+    for k in range(5):
+        pic(c, "cycad", 130 + 220 * k, y + 170, 270, anchor="b", rot=2 * math.sin(t + k), flip=k % 2 == 1)
+    for _ in range(90):
+        g = r.uniform(0, 6.28)
+        a, b = x + 330 * math.cos(g) * r.uniform(.8, 1.05), y + 230 + 100 * math.sin(g) * r.uniform(.8, 1.1)
+        h = r.uniform(-.7, .7)
+        c.drawLine(a - 46 * math.cos(h), b - 46 * math.sin(h), a + 46 * math.cos(h), b + 46 * math.sin(h), stroke(r.choice([(120, 84, 48), (158, 114, 66), (92, 62, 38)]), 9))
+    for i, (dx, dy, s) in enumerate(((-150, 150, 1), (150, 150, 1), (0, 200, 1.15))):
+        c.save()
+        c.translate(x + dx, y + dy)
+        c.rotate((-9, 11, 0)[i] + (3 * math.sin(t * 22) * (u > .4) if i == 2 else 0))
+        c.scale(s, s)
+        e = skia.Rect.MakeXYWH(-88, -120, 176, 240)
+        c.drawOval(e, fill((0, 0, 0), shader=K.rgrad(-30, -50, 210, [(0, (250, 240, 214)), (.6, (222, 200, 158)), (1, (140, 112, 78))])))
+        for _ in range(26):
+            g, d = r.uniform(0, 6.28), math.sqrt(r.random()) * .86
+            c.drawCircle(88 * d * math.cos(g), 120 * d * math.sin(g), r.uniform(2, 7), fill((120, 88, 60), .5))
+        if i == 2 and u > .5:
+            c.drawPath(K.poly([(-60, -40), (-34, -16), (-12, -44), (14, -12), (36, -42), (62, -22)][: 2 + int(5 * clamp((u - .5) * 2.6))], False), stroke((60, 38, 26), 7))
+        c.restore()
+
+
 def bird(c, x, y, t, u):
-    for k, (px, py, s) in enumerate(((x + 30, y - 60, 460), (x - 190, y + 260, 190), (x + 290, y + 240, 220))):
+    for k, (px, py, s) in enumerate(((x + 20, y - 40, 620), (x - 130, y + 300, 300), (x - 110, y - 350, 400))):
         glow(c, px, py, s, (255, 230, 160), .4)
-        K.icon(c, ("1F426", "1F54A", "1F985")[k], px, py + 18 * math.sin(t * 3 + k), s)
+        pic(c, ("sparrow", "pigeon", "eagle")[k], px, py + 12 * math.sin(t * 3 + k), s)
 
 
 # chhoti duniya
@@ -878,7 +957,7 @@ def helix(stretch=False):
             c.drawPath(K.poly([(p[s], p[2]) for p in pts], False), stroke((120, 140, 255) if s else (190, 130, 255), lerp(26, 13, q)))
             c.drawPath(K.poly([(p[s] - 5, p[2]) for p in pts], False), stroke(WHT, lerp(6, 3, q), .5))
         if stretch:
-            K.icon(c, "1F9CD-1F3FD", x + 150, y + 430, 690, anchor="b", by="h", a=clamp(u * 4 - .6))
+            pic(c, "human", x + 150, y + 430, 690, anchor="b", by="h", a=.9 * clamp(u * 4 - .6), tint=(150, 200, 255))
             text(c, x - 10, y - 385, "2 मीटर", 96, YEL, sw=12, a=clamp((u - .3) * 5))
     return f
 
@@ -1027,7 +1106,7 @@ def ring(c, x, y, t, u):
         g = 2.0 + k * 5.2 / n
         px, py = x + 350 * math.cos(g), y + 385 * math.sin(g)
         glow(c, px, py, 110, (255, 100, 30), .7 + .3 * math.sin(t * 6 + k))
-        K.icon(c, "1F30B", px, py, 118)
+        cone(c, px, py, 120, t + k)
 
 
 def isle(c, x, y, t, u):
@@ -1038,7 +1117,7 @@ def isle(c, x, y, t, u):
     c.drawPath(path(("m", x - 470, y + 260), ("c", x - 250, y + 200, x - 130, top + 30, x - 40, top), ("l", x + 60, top), ("c", x + 170, top + 40, x + 290, y + 190, x + 470, y + 260)), fill((0, 0, 0), shader=lin((0, top), (0, y + 260), (110, 70, 60), (60, 140, 70))))
     c.drawPath(path(("m", x, top), ("c", x + 40, top + 90, x - 60, y + 120, x - 30, y + 260), close=False), stroke((255, 130, 30), 26))
     for k in range(3):
-        K.icon(c, "1F334", x - 250 + 230 * k, y + 250, 190 * q, anchor="b")
+        pic(c, "palm", x - 250 + 230 * k, y + 256, 230 * q, anchor="b", rot=2 * math.sin(t * 1.4 + k))
     c.drawRect(skia.Rect.MakeXYWH(-10, y + 240, W + 20, 230), fill((0, 0, 0), shader=lin((0, y + 240), (0, y + 470), (40, 150, 200), (10, 60, 110, 0))))
     for k in range(6):
         c.drawCircle(x - 30 + 40 * math.sin(k * 2), y + 230 - 160 * ((t * .5 + k / 6) % 1), 40, fill(WHT, .3, 14))
@@ -1108,7 +1187,7 @@ def gone(c, x, y, t, u):
     for k in range(6):
         q = clamp((u - .12 - .07 * k) / .12)
         px = 190 + 155 * k
-        K.icon(c, ("1F9CD-1F3FD", "1F9CD-1F3FE-200D-2640-FE0F")[k % 2], px, y + 330, 300, anchor="b", by="h", a=1 - q)
+        pic(c, "human", px, y + 340, (330, 300, 345)[k % 3], anchor="b", by="h", a=1 - q, tint=(226, 214, 200), flip=k % 2 == 1)
         if 0 < q < 1:
             for j in range(12):
                 g = j * .52
@@ -1119,22 +1198,21 @@ def blackout(c, x, y, t, u):
     q = .75 * (1 - clamp((u - .3) / .5))
     skyline(c, y + 290, q, 8)
     glow(c, x, y - 40, 420, (255, 214, 110), q)
-    K.icon(c, "1F4A1", x, y - 190, 260, a=.45 + .55 * (q > .05 and math.sin(t * 40) > -.6))
+    pic(c, "bulb", x, y - 110, 560, a=.22 + .78 * (q > .05 and math.sin(t * 40) > -.6))
     if u > .82:
-        K.icon(c, "274C", x, y - 190, 210 * out3((u - .82) / .12))
+        cross(c, x, y - 210, 230 * out3((u - .82) / .12))
 
 
 def metro(c, x, y, t, u):
-    c.drawRect(skia.Rect.MakeXYWH(-10, y - 480, W + 20, 960), fill((54, 56, 70)))
-    rocks(c, y - 460, y + 460, 7, (76, 78, 94))
-    c.drawPath(path(("m", 90, y + 330), ("l", 90, y - 60), ("c", 90, y - 400, 1040, y - 400, 1040, y - 60), ("l", 1040, y + 330)), fill((18, 20, 32)))
-    K.icon(c, "1F687", x - 20, y + 90 + 6 * math.sin(t * 1.4), 400)
-    lv = y + 330 - 430 * smooth(u * 1.15)
-    P = [("m", 90, y + 330), ("l", 90, lv)] + [("l", 90 + k * 38, lv + 13 * math.sin(k * .8 + t * 4)) for k in range(26)] + [("l", 1040, y + 330)]
-    c.drawPath(path(*P), fill((50, 140, 210), .72))
-    for k in range(3):
-        px = (250, 620, 900)[k]
-        c.drawLine(px, y - 290, px, lv, stroke((130, 206, 250), 26, .85))
+    """New York metro ki asli photo mein paani chadhta hai"""
+    photo("metro", 1330, dx=30)(c, x, y, t, 0)
+    lv = y + 440 - 560 * smooth(u * 1.1)
+    P = [("m", -20, y + 500)] + [("l", -20 + k * 40, lv + 12 * math.sin(k * .8 + t * 4) + 6 * math.sin(k * 1.9 - t * 3)) for k in range(29)] + [("l", W + 20, y + 500)]
+    c.drawPath(path(*P), fill((0, 0, 0), shader=lin((0, lv), (0, y + 500), (70, 150, 180, .72), (14, 50, 80, .9))))
+    c.drawPath(path(("m", P[1][1], P[1][2]), *P[2:-1], close=False), stroke((214, 240, 250), 6, .8))
+    for k in range(9):
+        q = (t * .4 + k * .27) % 1
+        c.drawCircle(90 + k * 118, lerp(y + 440, lv + 16, q), 6 + 4 * (k % 3), stroke((220, 244, 255), 3, .7 * (1 - q)))
 
 
 def cracks(c, x, y, t, u):
@@ -1151,31 +1229,30 @@ def cracks(c, x, y, t, u):
         c.drawPath(K.poly(P[:n], False), stroke((30, 32, 42), 15))
         g = out3(clamp(u * 1.9 - .1 * k))
         if g > 0:
-            K.icon(c, ("1F33F", "1F331", "1F333", "1F33C")[k % 4], px, py + 20, (150 + 90 * (k % 3)) * g, anchor="b", rot=4 * math.sin(t * 2 + k))
+            pic(c, ("fern2", "dand", "dand")[k % 3], px, py + 30, (230 + 80 * (k % 3)) * g, anchor="b", rot=3 * math.sin(t * 2 + k))
 
 
 def wild(c, x, y, t, u):
-    glow(c, x, y - 80, 620, (170, 240, 150), .35)
-    for k in range(6):
-        K.icon(c, ("1F332", "1F333")[k % 2], 90 + 190 * k, y + 170 + 24 * (k % 2), 400 + 60 * (k % 3), anchor="b", by="h", rot=1.6 * math.sin(t + k))
-    ground(c, y + 170, (78, 132, 62), (30, 62, 36))
+    photo("forest", 1150, dy=-120)(c, x, y, t, 0)
+    ground(c, y + 190, (70, 104, 50), (30, 54, 34))
     n = 2 + int(4.9 * clamp((u - .25) / .6))
-    for k, (hx, px, py, sz) in enumerate((("1F43A", 330, 250, 240), ("1F98C", 720, 230, 290), ("1F417", 520, 380, 210), ("1F98A", 900, 370, 190), ("1F98C", 210, 400, 220), ("1F43A", 760, 420, 200))[:n]):
-        K.icon(c, hx, px + 16 * math.sin(t * .8 + k), y + py - 9 * abs(math.sin(t * 4 + k)), sz, anchor="b")
+    for k, (hx, px, py, sz, fl) in enumerate((("wolf", 380, 270, 430, False), ("deer", 790, 230, 430, False), ("boar", 640, 390, 330, False), ("fox", 920, 420, 270, True), ("deer2", 230, 330, 270, True), ("wolf2", 420, 450, 260, True))[:n]):
+        pic(c, hx, px + 14 * math.sin(t * .8 + k), y + py - 6 * abs(math.sin(t * 3 + k)), sz, anchor="b", flip=fl)
 
 
 def ruin(c, x, y, t, u):
-    ground(c, y + 210, (84, 112, 66), (34, 50, 34))
-    glow(c, x, y, 560, (200, 220, 170), .35)
-    q = smooth((u - .35) * 2)
-    K.icon(c, "1F3E0", x, y + 250, 600, anchor="b", a=1 - q, rot=-3 * q)
-    K.icon(c, "1F3DA", x, y + 250, 600, anchor="b", a=q)
-    for k in range(7):
-        g = out3(clamp(u * 1.6 - .1 * k))
-        K.icon(c, ("1F33F", "1F331")[k % 2], x - 300 + 100 * k, y + 280, 190 * g, anchor="b", rot=5 * math.sin(t * 1.7 + k))
-    for k in range(8):
+    q = smooth((u - .42) * 2.4)                                    # khada ghar -> dhool -> khandhar
+    photo("houseb", 1500, dy=40)(c, x, y, t, 1)
+    if q < 1:
+        c.saveLayerAlpha(None, int(255 * (1 - q)))
+        c.drawRect(skia.Rect.MakeXYWH(-10, y - 520, W + 20, 1040), fill((0, 0, 0), shader=lin((0, y - 520), (0, y + 520), (120, 150, 170, 0), (150, 170, 176, 1), (110, 124, 96, 1), (80, 96, 70, 0))))
+        ground(c, y + 230, (84, 112, 66), (34, 50, 34))
+        pic(c, "house", x, y + 300 + 120 * q, 760, anchor="b", rot=-7 * smooth(u * 2 - .3))
+        c.restore()
+    d = math.sin(math.pi * clamp((u - .3) / .5))
+    for k in range(14):
         a = (t * .7 + k * .37) % 1
-        c.drawCircle(x - 200 + 60 * k, y + 220 - 120 * a, 34 + 50 * a, fill((200, 196, 180), .4 * (1 - a) * q, 16))
+        c.drawCircle(120 + 70 * k, y + 280 - 300 * a, 70 + 110 * a, fill((206, 200, 184), .5 * (1 - a) * d, 26))
 
 
 def bridge(c, x, y, t, u):
@@ -1208,26 +1285,26 @@ def bridge(c, x, y, t, u):
 def plastic(c, x, y, t, u):
     ground(c, y + 150, (206, 176, 116), (120, 96, 66))
     glow(c, x, y, 540, (150, 220, 255), .4)
-    for k, (dx, dy, sz, ro) in enumerate(((0, 0, 520, 14), (-270, 190, 300, -64), (270, 210, 310, 72), (-60, 300, 250, 96))):
-        K.icon(c, "E0CC", x + dx, y + dy, sz, rot=ro + 1.5 * math.sin(t * 1.5 + k))
+    for k, (dx, dy, sz, ro) in enumerate(((60, -170, 560, 2), (-190, 90, 400, 34), (230, 170, 440, 8), (-60, 320, 340, 26))):
+        pic(c, "bottleb", x + dx, y + dy, sz, flip=k % 2 == 1, rot=ro - 20 + 1.5 * math.sin(t * 1.5 + k))
 
 
 def bronze(c, x, y, t, u):
     glow(c, x, y - 80, 600, (255, 190, 100), .5)
     ground(c, y + 270, (96, 112, 76), (40, 54, 40))
-    K.icon(c, "1F40E", x, y + 90, 520, anchor="b")
+    pic(c, "horse2", x, y + 92, 600, anchor="b")
     K.rrect(c, x - 250, y + 80, 500, 56, 8, fill((150, 146, 140)))
     K.rrect(c, x - 205, y + 134, 410, 170, 4, fill((0, 0, 0), shader=lin((x - 205, 0), (x + 205, 0), (170, 166, 158), (104, 100, 98))))
     for k in range(9):
-        K.icon(c, "1F33F", x - 330 + 82 * k, y + 330, 130 + 30 * (k % 3), anchor="b", rot=5 * math.sin(t * 1.6 + k))
+        pic(c, ("fern2", "dand")[k % 2], x - 330 + 82 * k, y + 340, 190 + 50 * (k % 3), anchor="b", rot=5 * math.sin(t * 1.6 + k))
 
 
 # ───────────── sawariyan
 def c_rocket(c, x, y, t):
     for k in range(7):
         q = (t * 2.4 + k / 7) % 1
-        c.drawCircle(x + 12 * math.sin(k * 3 + t * 9), y + 96 + 130 * q, 25 * (1 - q) + 5, fill((255, 210 - int(120 * q), 70), 1 - q))
-    K.icon(c, "1F680", x + 3 * math.sin(t * 31), y + 6 * math.sin(t * 2), 210, rot=-45)
+        c.drawCircle(x + 12 * math.sin(k * 3 + t * 9), y + 150 + 130 * q, 25 * (1 - q) + 5, fill((255, 210 - int(120 * q), 70), 1 - q))
+    pic(c, "rocket", x + 2 * math.sin(t * 31), y - 10 + 6 * math.sin(t * 2), 330)
 
 
 def c_sub(c, x, y, t):
@@ -1262,7 +1339,7 @@ def c_climb(c, x, y, t):
     pb.addCircle(x, y, 104)
     c.clipPath(pb.detach(), True)
     c.drawRect(skia.Rect.MakeXYWH(x - 110, y - 110, 220, 220), fill((0, 0, 0), shader=lin((0, y - 104), (0, y + 104), (96, 170, 236), (214, 236, 250))))
-    K.icon(c, "1F9D7-200D-2642-FE0F", x - 4, y + 8 * abs(math.sin(t * 3)), 178)
+    pic(c, "boot", x, y + 12 - 14 * abs(math.sin(t * 3)), 176, rot=-14 * abs(math.sin(t * 3)))
     c.restore()
     c.drawCircle(x, y, 104, stroke(WHT, 9))
 
@@ -1326,8 +1403,8 @@ TOPICS = {
                ("चलिए सीधे ऊपर! दस किलोमीटर, यहाँ यात्री विमान उड़ते हैं!", .6, 10, plane, None),
                ("सौ किलोमीटर! यहाँ से अंतरिक्ष शुरू माना जाता है!", .6, 100, limb, "अंतरिक्ष शुरू"),
                ("चार सौ किलोमीटर! यह है स्पेस स्टेशन, जो डेढ़ घंटे में पूरी धरती घूम लेता है!", .7, 400, screen("iss", 1150), "असली तस्वीर"),
-               ("बीस हज़ार किलोमीटर! आपके फ़ोन का मैप, यहीं के सैटेलाइट से चलता है!", .6, 20200, orbit("1F6F0", 3), None),
-               ("छत्तीस हज़ार किलोमीटर! टीवी के सैटेलाइट, यहाँ एक ही जगह टिके दिखते हैं!", .7, 35786, orbit("1F6F0", 1, 370, 210, still=True), None),
+               ("बीस हज़ार किलोमीटर! आपके फ़ोन का मैप, यहीं के सैटेलाइट से चलता है!", .6, 20200, orbit("sat", 3), None),
+               ("छत्तीस हज़ार किलोमीटर! टीवी के सैटेलाइट, यहाँ एक ही जगह टिके दिखते हैं!", .7, 35786, orbit("sat", 1, 370, 270, still=True), None),
                ("अब आगे सिर्फ़ ख़ाली अंधेरा! और पीछे धरती, छोटी होती जा रही है!", .8, 210000, lonely, None),
                ("तीन लाख चौरासी हज़ार किलोमीटर! पहुँच गए चाँद पर!", .7, 384400, globe("moon", 400, (220, 226, 255)), None),
                ("यहाँ आज तक सिर्फ़ बारह इंसान चले हैं! और निशान मिटाने वाली हवा, यहाँ है ही नहीं!", .6, 384400, photo("foot"), None),
@@ -1355,7 +1432,7 @@ TOPICS = {
         sky=[(1, (120, 14, 30), (54, 4, 18)), (2, (150, 50, 70), (70, 14, 34)), (3, (130, 14, 28), (56, 4, 16)), (4, (96, 84, 20), (44, 34, 8)), (5, (140, 60, 50), (64, 20, 20)), (6, (110, 60, 56), (48, 18, 22)), (7, (24, 30, 92), (10, 10, 44)), (8, (84, 30, 96), (34, 8, 48))],
         src="Wikipedia: Red blood cell, Small intestine, Gastric acid, Nerve conduction velocity; Ochs 2004 (alveoli); Cleveland Clinic",
         lines=[("आपका ख़ून, क़रीब एक मिनट में, पूरे शरीर का चक्कर लगा लेता है!", .5, 1, both(cells(18), human), None),
-               ("चलिए, ख़ून के साथ चलते हैं! यह है दिल! दिन में क़रीब एक लाख बार धड़कता है!", .6, 1, pulse("1FAC0", 560), None),
+               ("चलिए, ख़ून के साथ चलते हैं! यह है दिल! दिन में क़रीब एक लाख बार धड़कता है!", .6, 1, pulse("heart", 640), None),
                ("अब फेफड़े! इनमें हवा की करोड़ों नन्ही थैलियाँ हैं! यहीं ख़ून में ऑक्सीजन भरती है!", .6, 2, lungs, None),
                ("यह हैं ख़ून की लाल कोशिकाएँ! आपके अंदर, बीस लाख करोड़ से भी ज़्यादा!", .6, 3, cells(34, 1.35, 6), "20 लाख करोड़+"),
                ("अब पेट! यहाँ का तेज़ाब, खाने को गलाकर सूप बना देता है!", .6, 4, stomach, None),
@@ -1385,15 +1462,16 @@ TOPICS = {
         unit="मीटर ऊपर", fmt=ind, way=-1, craft=c_climb, dust="snow", tags=["everest", "mount everest", "himalaya", "mountain facts", "documentary hindi", "science hindi"],
         marks=[(0, "समंदर"), (5364, "बेस कैंप"), (8000, "ख़तरनाक इलाक़ा"), (8849, "चोटी")],
         sky=[(0, (120, 190, 236), (210, 232, 246)), (5364, (70, 140, 210), (170, 206, 238)), (8000, (24, 60, 130), (90, 140, 200)), (8849, (12, 30, 84), (60, 104, 176))],
+        credit=" | Everest: Vyacheslav Argenberg, Dilare Polat (CC BY 4.0), Uwe Gille (CC BY 2.5), Wikimedia Commons, cropped",
         src="Wikipedia: Mount Everest, Everest base camps, Khumbu Icefall, Effects of high altitude on humans, Boiling point",
         lines=[("एवरेस्ट की चोटी के पास, समुद्री जीवों के निशान मिले हैं! पर कैसे?", .5, 0, ammonite, None),
-               ("चलिए ऊपर! पाँच हज़ार तीन सौ मीटर पर बेस कैंप! यहाँ ऑक्सीजन, आधी रह जाती है!", .6, 5364, soft(camp, -520, 620, 260), None),
-               ("अब बर्फ़ का झरना! जो हर दिन, क़रीब एक मीटर नीचे खिसकता है!", .5, 5700, icefall, None),
-               ("बीच में गहरी दरारें! जिन्हें सीढ़ियाँ बिछाकर पार करते हैं!", .6, 6000, soft(ladder), None),
-               ("आठ हज़ार मीटर! इससे ऊपर, इंसान का शरीर हार मानने लगता है!", .5, 8000, soft(storm, -520, 620, 260), None),
+               ("चलिए ऊपर! पाँच हज़ार तीन सौ मीटर पर बेस कैंप! यहाँ ऑक्सीजन, आधी रह जाती है!", .6, 5364, photo("camp", 1560, dx=-60), None),
+               ("अब बर्फ़ का झरना! जो हर दिन, क़रीब एक मीटर नीचे खिसकता है!", .5, 5700, photo("khumbu", 1330), None),
+               ("बीच में गहरी दरारें! जिन्हें सीढ़ियाँ बिछाकर पार करते हैं!", .6, 6000, photo("ladder", 1300, dx=20), "असली तस्वीर"),
+               ("आठ हज़ार मीटर! इससे ऊपर, इंसान का शरीर हार मानने लगता है!", .5, 8000, storm, None),
                ("यहाँ ऑक्सीजन, नीचे के मुक़ाबले, सिर्फ़ एक तिहाई है!", .6, 8300, third, None),
                ("ऊपर पानी भी, सिर्फ़ इकहत्तर डिग्री पर उबल जाता है!", .6, 8600, boil, None),
-               ("आठ हज़ार आठ सौ उनचास मीटर! यही है, दुनिया की सबसे ऊँची चोटी!", .5, 8849, soft(peak(), -900, 620, 260), None),
+               ("आठ हज़ार आठ सौ उनचास मीटर! यही है, दुनिया की सबसे ऊँची चोटी!", .5, 8849, photo("peak", 1700, dx=170, dy=60), None),
                ("उन्नीस सौ तिरपन में, पहली बार दो इंसान यहाँ पहुँचे!", .6, 8849, soft(peak(True), -900, 620, 260), "29 मई 1953"),
                ("और वो समुद्री जीव? करोड़ों साल पहले, यही चट्टान समंदर के नीचे थी!", 2.3, 8849, soft(sea), None)]),
     "dinosaur": dict(
@@ -1408,9 +1486,9 @@ TOPICS = {
                ("तीन लाख साल पहले! यहाँ थे, हमारे जैसे पहले इंसान!", .6, 3e5, cave, None),
                ("छह करोड़ साठ लाख साल! आसमान से गिरा, दस किलोमीटर चौड़ा पत्थर!", .5, 6.6e7, comet, None),
                ("और इसी के साथ, डायनासोर का राज ख़त्म हो गया!", .6, 6.6e7, ashes, None),
-               ("उससे ठीक पहले, यहाँ टी रेक्स घूमता था!", .6, 6.8e7, jungle("1F996", 600, 5), None),
-               ("पंद्रह करोड़ साल! लंबी गर्दन वाले डायनासोर! टी रेक्स इनसे ज़्यादा, हमारे समय के क़रीब था!", .6, 1.5e8, jungle("1F995", 740), None),
-               ("तेईस करोड़ साल! यहाँ से शुरू हुई, डायनासोर की कहानी!", .6, 2.3e8, both(at(ico("1FABA", 420, (255, 220, 150)), 0, 60)), None),
+               ("उससे ठीक पहले, यहाँ टी रेक्स घूमता था!", .6, 6.8e7, jungle("trex"), None),
+               ("पंद्रह करोड़ साल! लंबी गर्दन वाले डायनासोर! टी रेक्स इनसे ज़्यादा, हमारे समय के क़रीब था!", .6, 1.5e8, jungle("apato"), None),
+               ("तेईस करोड़ साल! यहाँ से शुरू हुई, डायनासोर की कहानी!", .6, 2.3e8, nest, None),
                ("और आज? हर चिड़िया, उन्हीं डायनासोर की वंशज है!", 2.3, 0, bird, None)]),
     "chhota": dict(
         title="दुनिया की सबसे छोटी चीज़ों का सफ़र 😱🔬 #shorts", hook=("इतना छोटा", "कि यक़ीन न हो!"), ask=("दिमाग़", "घूम गया ना?"),
@@ -1497,7 +1575,7 @@ def about(key):
     T = TOPICS[key]
     tags = ["#shorts", "#documentary", "#facts", "#hindifacts", "#science", "#knowledge", "#amazingfacts", "#didyouknow"] + ["#" + x.replace(" ", "") for x in T["tags"]]
     return (f"{T['lines'][0][0]}\n\n🎬 रोज़ एक नया सफ़र — Follow करो!\n💬 {' '.join(T['ask'])} कमेंट में बताओ!\n\n{' '.join(dict.fromkeys(tags))}\n\n"
-            f"{T['note'] + chr(10) if 'note' in T else ''}Sources: {T['src']}\nPhotos: NASA (public domain) | Icons: OpenMoji (openmoji.org, CC BY-SA 4.0)")
+            f"{T['note'] + chr(10) if 'note' in T else ''}Sources: {T['src']}\nPhotos: NASA, NIH BIOART, Wikimedia Commons, iNaturalist (public domain / CC0){T.get('credit', '')}")
 
 
 def make(key, mp4, seed=7):
