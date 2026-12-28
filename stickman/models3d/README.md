@@ -3,7 +3,7 @@
 Commercial use theek, credit zaroori nahi. Har folder mein uska LICENSE.txt hai.
 Format: GLB, ya GLTF + .bin + texture PNG.
 
-**Poori list (yahan ke + `3d-library` branch ke, sab 2707 cheezein): [LIST.csv](LIST.csv)**
+**Poori list (yahan ke + `3d-library` branch ke, sab 3306 cheezein): [LIST.csv](LIST.csv)**
 
 | Folder | Kya hai | Models | Source |
 |---|---|---|---|
