@@ -2,7 +2,8 @@
 
     python stickman/teend_play.py 0 out.mp4 [--stills out.png] [--mute]
 Kahani ka har "beat": who/say/emo, act {kaun: clip ya (clip, x, z)}, face {kaun: kaun|"cam"|degree}, at {kaun: (x, z, yaw[, y])} (seedha wahan),
-hold {kaun: prop|None}, cam ("wide" | "two" | "close:kaun" | "low:kaun" | "on:kaun,kaun"), mark {kaun: "!"|"?"|"dil"|"zzz"}, sfx, wait, set {jagah ki cheez: 0..1}.
+hold {kaun: prop|None|("list ka naam", size)}, cam ("wide" | "two" | "close:kaun" | "low:kaun" | "on:kaun,kaun"), mark {kaun: "!"|"?"|"dil"|"zzz"}, sfx, wait, set {jagah ki cheez: 0..1}.
+Scene mein "cheezein": LIST.csv ki koi bhi cheez (dhoondhna aur likhna: teend_list.py). Khaali jagah: "maidan" (ghaas), "gali" (kachchi zameen).
 """
 import math
 import sys
@@ -14,6 +15,7 @@ import skia
 import engine as E
 import fmtkit as K
 import teend as D
+import teend_list as L3
 from fmtkit import FPS, H, SR, W, back, clamp, lerp, smooth
 
 ROLE = {   # naam: model, bada-chhota, awaaz, caption ka rang
@@ -132,7 +134,12 @@ def barf(seed, t, st):
     return list(_snow(0)), (), dict(center=(0, 0, -1.5), reach=6.5)
 
 
-PLACES = {"sheher": sheher, "rasoi": rasoi, "ghar": ghar, "barf": barf}
+def _khula(col):
+    it = [B(90, .1, 70, col, y=-.1, z=-14)]
+    return lambda seed, t, st: (list(it), (), dict(center=(0, 0, -1.5), reach=7.5))
+
+
+PLACES = {"sheher": sheher, "rasoi": rasoi, "ghar": ghar, "barf": barf, "maidan": _khula((104, 156, 74)), "gali": _khula((158, 112, 70))}
 HOLD = {"burger": ("restaurant/food_burger", .23), "cheese": ("restaurant/food_ingredient_cheese", .26), "gajar": ("restaurant/food_ingredient_carrot", .3), "salad": ("restaurant/food_ingredient_lettuce", .26),
         "tamatar": ("restaurant/food_ingredient_tomato", .28)}
 
@@ -149,7 +156,7 @@ class Film3D(K.Film):
         self.L = []
         t = 0.0
         for sc in story["scenes"]:
-            self.scene.append((t, sc["place"], sc.get("light", "din")))
+            self.scene.append((t, sc["place"], sc.get("light", "din"), [L3.rakho(**c) for c in sc.get("cheezein", [])]))
             on = sc["on"]
             for w in self.who:
                 if w in on:
@@ -368,8 +375,9 @@ class Film3D(K.Film):
     def draw(self, c, t):
         if not hasattr(self, "stage"):
             self.stage = D.Stage(W, H)
-        _, pl, li = max((s for s in self.scene if s[0] <= t), key=lambda s: s[0])
+        _, pl, li, extra = max((s for s in self.scene if s[0] <= t), key=lambda s: s[0])
         it, lamps, kw = PLACES[pl](self.seed, t, self.states(t))
+        it += extra
         heads = {}
         for w in self.who:
             r = self.actor(w, t)
@@ -381,11 +389,11 @@ class Film3D(K.Film):
             heads[w] = hd[:3, 3]
             h = self.held(w, t)
             if h:
-                nm, s = HOLD[h]
+                nm, s = HOLD[h] if isinstance(h, str) else h
                 f = np.array([math.sin(math.radians(a["yaw"])), 0, math.cos(math.radians(a["yaw"]))])
                 side = np.array([f[2], 0, -f[0]])
                 p = np.array([a["x"], a["y"], a["z"]]) + f * .36 + side * .16
-                it.append(dict(m=D.model(nm), key=nm, M=D.place(p[0], p[1] + .0, p[2], a["yaw"] - 90, s)))
+                it.append(dict(m=D.model(nm), key=nm, M=D.place(p[0], p[1] + .0, p[2], a["yaw"] - 90, s)) if isinstance(h, str) else L3.rakho(nm, p[0], p[2], p[1], a["yaw"], bada=s))
         eye, at, fov = self.cam(t, heads)
         im = self.stage.frame(it, eye, at, fov, li, lamps=lamps, **kw)
         c.drawImage(skia.Image.fromarray(np.ascontiguousarray(im), colorType=skia.kRGBA_8888_ColorType, copy=False), 0, 0)

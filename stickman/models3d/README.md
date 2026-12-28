@@ -3,7 +3,15 @@
 Commercial use theek, credit zaroori nahi. Har folder mein uska LICENSE.txt hai.
 Format: GLB, ya GLTF + .bin + texture PNG.
 
-**Poori list (yahan ke + `3d-library` branch ke, sab 3306 cheezein): [LIST.csv](LIST.csv)**
+**Poori list (yahan ke + `3d-library` branch + release `mint-3d`, sab 11835 cheezein): [LIST.csv](LIST.csv)**
+
+## Kahani list se banti hai
+
+1. Dhoondho: `python stickman/teend_list.py chai thela`
+2. Jo naam mile use `teend_bank.py` ki kahani mein likho: `cheezein=[dict(n="indian-tea-stall", x=1, z=-1.3, h=1.75)]` ya haath mein `hold={"billi": ("ripe-mango", .26)}`
+3. Video bante waqt model khud utar aata hai. Jaanch: `python stickman/teend_list.py --kahani`
+
+"KAHANI MEIN NAHI" wali cheezein (dharm, hathiyar, mashhoor character jaise) code khud rok deta hai.
 
 | Folder | Kya hai | Models | Source |
 |---|---|---|---|

@@ -29,3 +29,6 @@ stickman/work/
 
 # local keys (kabhi commit nahi)
 .env
+
+# list se utre models (teend_list.py)
+stickman/models3d/_net/
