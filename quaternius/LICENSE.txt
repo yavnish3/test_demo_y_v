@@ -1,0 +1,3 @@
+Models: Quaternius (https://quaternius.com). License: CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/
+Har pack ke asli page par CC0 likha hai (jaanch: 2026-12-29). GLB files: https://github.com/trebeljahr/quaternius-showcase commit e47a86cdc6a7c57ea8c8e515602953da2e24c50e
+ultimate_space_pack ki files Draco se khol kar rakhi hain.
