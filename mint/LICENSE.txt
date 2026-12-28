@@ -1,0 +1,4 @@
+CC0 1.0 Universal (public domain)
+https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://github.com/mintdotgg/free-3d-models (mint.gg)
+Badlaav: normal/roughness texture hataye, rang wali photo 1024 tak.
