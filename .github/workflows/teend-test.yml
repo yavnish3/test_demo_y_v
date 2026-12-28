@@ -1,0 +1,54 @@
+name: 3D Test
+
+# 3D jaanwaron ki kahani ka TEST: sirf banata hai aur file artifact mein rakhta hai.
+# YouTube/Drive upload NAHI hota (unke secrets yahan diye hi nahi gaye).
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: "teend_bank.py ki kahani ka number"
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Tools
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0 libegl1 libgl1 libgl1-mesa-dri libegl-mesa0 fontconfig > /dev/null && break
+            echo "apt retry $i"; sleep 20
+          done
+          pip install -q -r stickman/requirements.txt -r stickman/requirements-3d.txt
+          python -c "import moderngl; print(moderngl.create_context(standalone=True, backend='egl', require=330).info['GL_RENDERER'])"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: indic-parler-tts-v1
+      - name: Parler awaaz tools
+        run: bash stickman/install_parler.sh
+      - name: 3D video
+        timeout-minutes: 55
+        env:
+          TEEND_STORY: ${{ inputs.story }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python stickman/teend_auto.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teend-${{ github.run_id }}
+          path: |
+            stickman/work/final.mp4
+            stickman/work/meta.json
+            stickman/work/dekho.png
+          retention-days: 5
+          if-no-files-found: ignore
