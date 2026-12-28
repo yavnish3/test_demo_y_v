@@ -47,5 +47,15 @@ Har pack ki photo `preview/` mein.
 | `quaternius/tank_pack` | 4 | 4 | 3.7 | [dekho](preview/quaternius_tank_pack.jpg) |
 | `quaternius/ultimate_space_pack` | 92 | 12 | 11.6 | [dekho](preview/quaternius_ultimate_space_pack.jpg) |
 | `vuena/mega-starter` | 40 | 6 | 12.5 | [dekho](preview/vuena_mega-starter.jpg) |
+| `aur/20-animation-log` | 5 | 5 | 12.3 | [dekho](preview/aur_20-animation-log.jpg) |
+| `aur/bada-sheher` | 226 | 19 | 13.4 | [dekho](preview/aur_bada-sheher.jpg) |
+| `aur/bandargah` | 9 | 0 | 0.8 | [dekho](preview/aur_bandargah.jpg) |
+| `aur/building-hisse` | 38 | 0 | 2.1 | [dekho](preview/aur_building-hisse.jpg) |
+| `aur/code-animation` | 7 | 7 | 6.7 | [dekho](preview/aur_code-animation.jpg) |
+| `aur/jungli-suar` | 1 | 1 | 3.4 | [dekho](preview/aur_jungli-suar.jpg) |
+| `aur/khet-jungle-gaon` | 30 | 0 | 2.9 | [dekho](preview/aur_khet-jungle-gaon.jpg) |
+| `aur/khulne-wale-saamaan` | 33 | 0 | 14.7 | [dekho](preview/aur_khulne-wale-saamaan.jpg) |
+| `aur/mila-jula` | 244 | 2 | 30.0 | [dekho](preview/aur_mila-jula.jpg) |
+| `aur/race-car` | 6 | 0 | 4.2 | [dekho](preview/aur_race-car.jpg) |
 
 Poly Haven: `polyhaven/textures` (57 tasveerein), `polyhaven/hdri` (14 aasmaan).
