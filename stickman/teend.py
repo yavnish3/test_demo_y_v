@@ -19,7 +19,7 @@ from PIL import Image
 LIB = Path(__file__).resolve().parent / "models3d"
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
-MAXJ = 32
+MAXJ = 56
 
 
 # ───────────── ganit (column vector, row-major numpy)
@@ -89,15 +89,16 @@ class Model:
         else:
             j = json.loads(raw)
         self.name, self.j, self.dir = name, j, f.parent
+        if "KHR_draco_mesh_compression" in j.get("extensionsRequired", []):
+            raise ValueError(f"{name}: Draco se dabi file, pehle kholo")
         self.bufs = [self._uri(b["uri"]) if b.get("uri") else self.bin for b in j["buffers"]]
         self.nodes = j["nodes"]
         self.par = {c: i for i, n in enumerate(self.nodes) for c in n.get("children", [])}
         self.idx = {n.get("name"): i for i, n in enumerate(self.nodes)}
         self.rest = [self._trs(n) for n in self.nodes]
         self.order = sorted(range(len(self.nodes)), key=self._depth)
-        sk = (j.get("skins") or [None])[0]
-        self.joints = sk["joints"] if sk else []
-        self.ibm = self.acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float) if sk else None
+        self.skins = [(k["joints"], self.acc(k["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)) for k in j.get("skins", [])]
+        self.joints = self.skins[0][0] if self.skins else []
         self.clips = {}
         for a in j.get("animations", []):
             ch = []
@@ -132,6 +133,8 @@ class Model:
 
     def acc(self, i):
         a = self.j["accessors"][i]
+        if "bufferView" not in a:                                    # khaali accessor = sab zero
+            return np.zeros((a["count"], NC[a["type"]]), CT[a["componentType"]])
         v = self.j["bufferViews"][a["bufferView"]]
         dt, n = np.dtype(CT[a["componentType"]]), NC[a["type"]]
         off, st = v.get("byteOffset", 0) + a.get("byteOffset", 0), v.get("byteStride") or dt.itemsize * n
@@ -178,6 +181,14 @@ class Model:
                 skin = "JOINTS_0" in A and "skin" in n
                 if skin:
                     jn, wt = self.acc(A["JOINTS_0"]).astype(np.float32), self.acc(A["WEIGHTS_0"]).astype(np.float32)
+                    bad = ~np.isfinite(wt).all(1) | (np.nan_to_num(wt).sum(1) < 1e-4)
+                    if bad.any() and not bad.all():                                                    # kuch files mein wazan NaN hai: paas wale bindu ka le lo
+                        ok = np.flatnonzero(~bad)
+                        near = [ok[np.argmin(((pos[ok] - pos[b]) ** 2).sum(1))] for b in np.flatnonzero(bad)]
+                        jn, wt = jn.copy(), wt.copy()
+                        jn[bad], wt[bad] = jn[near], wt[near]
+                    elif bad.all():
+                        wt = np.tile(np.array([1, 0, 0, 0], np.float32), (len(wt), 1))
                 else:                                                                                  # bina haddi: jagah pakki karo, ek hi haddi
                     m = glob[i]
                     pos = (pos @ m[:3, :3].T + m[:3, 3]).astype(np.float32)
@@ -188,7 +199,7 @@ class Model:
                 pb = mt.get("pbrMetallicRoughness", {})
                 tx = pb.get("baseColorTexture", {}).get("index")
                 em = mt.get("emissiveTexture", {}).get("index")
-                out.append(dict(pos=pos, nrm=nrm, uv=uv, jn=jn, wt=wt, idx=idx, skin=skin, node=i,
+                out.append(dict(pos=pos, nrm=nrm, uv=uv, jn=jn, wt=wt, idx=idx, skin=skin, sk=n.get("skin", 0), node=i,
                                 tex=self._img(tx) if tx is not None else None, etex=self._img(em) if em is not None else None,
                                 col=tuple(pb.get("baseColorFactor", (1, 1, 1, 1))), emi=tuple(mt.get("emissiveFactor", (0, 0, 0))),
                                 near=bool(self.j.get("samplers")) and self.j["samplers"][0].get("magFilter") == 9728))
@@ -232,7 +243,8 @@ class Model:
         return g
 
     def bones(self, glob):
-        return np.stack([glob[j] @ self.ibm[k] for k, j in enumerate(self.joints)])
+        """har skin (kapde, sir, pair alag ho sakte hain) ki haddiyan"""
+        return [np.stack([glob[j] @ ibm[k] for k, j in enumerate(js)]) for js, ibm in self.skins]
 
 
 @lru_cache(maxsize=256)
@@ -383,16 +395,17 @@ class Stage:
                 if k == 1 and not it.get("shadow", True):
                     continue
                 prog["M"].write(tb(it["M"]))
-                bn = it.get("bones")
-                if bn is not None:
-                    b = np.tile(np.eye(4), (MAXJ, 1, 1))
-                    b[:len(bn)] = bn
-                    prog["B"].write(b.transpose(0, 2, 1).astype("f4").tobytes())
+                bn, up = it.get("bones"), None
                 if k == 0:
                     prog["tint"].value = tuple(it.get("tint", (1, 1, 1)))
                     prog["flat_"].value = float(it.get("flat", 0))
                 for full, sh, tx, etx, p in ms:
-                    prog["skin"].value = int(p["skin"])
+                    prog["skin"].value = int(p["skin"] and bn is not None)
+                    if p["skin"] and bn is not None and up != p["sk"]:
+                        up = p["sk"]
+                        b = np.tile(np.eye(4), (MAXJ, 1, 1))
+                        b[:len(bn[up])] = bn[up]
+                        prog["B"].write(b.transpose(0, 2, 1).astype("f4").tobytes())
                     if k == 0:
                         tx.use(0)
                         (etx or self.white).use(1)
