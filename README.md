@@ -57,5 +57,10 @@ Har pack ki photo `preview/` mein.
 | `aur/khulne-wale-saamaan` | 33 | 0 | 14.7 | [dekho](preview/aur_khulne-wale-saamaan.jpg) |
 | `aur/mila-jula` | 244 | 2 | 30.0 | [dekho](preview/aur_mila-jula.jpg) |
 | `aur/race-car` | 6 | 0 | 4.2 | [dekho](preview/aur_race-car.jpg) |
+| `mint/desi` | 156 | 0 | 142 | [dekho](preview/mint_desi.jpg) |
+| `mint/cartoon` | 882 | 0 | 710 | [dekho-1](preview/mint_cartoon-1.jpg) [dekho-2](preview/mint_cartoon-2.jpg) [dekho-3](preview/mint_cartoon-3.jpg) [dekho-4](preview/mint_cartoon-4.jpg) [dekho-5](preview/mint_cartoon-5.jpg) |
+| `mint/low-poly` | 411 | 0 | 332 | [dekho-1](preview/mint_low-poly-1.jpg) [dekho-2](preview/mint_low-poly-2.jpg) [dekho-3](preview/mint_low-poly-3.jpg) |
+
+Mint ke **poore 8,529 models** (category ke hisaab se zip): [Release mint-3d](https://github.com/yavnish3/test_demo_y_v/releases/tag/mint-3d)
 
 Poly Haven: `polyhaven/textures` (57 tasveerein), `polyhaven/hdri` (14 aasmaan).
