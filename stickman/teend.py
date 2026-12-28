@@ -195,11 +195,15 @@ class Model:
                     nrm = (nrm @ np.linalg.inv(m[:3, :3])).astype(np.float32)
                     jn = np.zeros((len(pos), 4), np.float32)
                     wt = np.tile(np.array([1, 0, 0, 0], np.float32), (len(pos), 1))
+                mo = [np.zeros((len(pos), 3), np.float32) if "POSITION" not in t else self.acc(t["POSITION"]).astype(np.float32) for t in p.get("targets", [])]
+                if mo and not skin:
+                    mo = [(d @ glob[i][:3, :3].T).astype(np.float32) for d in mo]
+                mn = self.j["meshes"][n["mesh"]].get("extras", {}).get("targetNames") or [str(k) for k in range(len(mo))]
                 mt = self.j.get("materials", [{}])[p.get("material", 0)] if "material" in p else {}
                 pb = mt.get("pbrMetallicRoughness", {})
                 tx = pb.get("baseColorTexture", {}).get("index")
                 em = mt.get("emissiveTexture", {}).get("index")
-                out.append(dict(pos=pos, nrm=nrm, uv=uv, jn=jn, wt=wt, idx=idx, skin=skin, sk=n.get("skin", 0), node=i,
+                out.append(dict(pos=pos, nrm=nrm, uv=uv, jn=jn, wt=wt, idx=idx, skin=skin, sk=n.get("skin", 0), node=i, morph=dict(zip(mn, mo)),
                                 tex=self._img(tx) if tx is not None else None, etex=self._img(em) if em is not None else None,
                                 col=tuple(pb.get("baseColorFactor", (1, 1, 1, 1))), emi=tuple(mt.get("emissiveFactor", (0, 0, 0))),
                                 near=bool(self.j.get("samplers")) and self.j["samplers"][0].get("magFilter") == 9728))
@@ -376,12 +380,13 @@ class Stage:
                 ib = self.gl.buffer(p["idx"].tobytes())
                 full = self.gl.vertex_array(self.p, [(vb, "3f 3f 2f 4f 4f", "pos", "nrm", "uv", "jn", "wt")], ib)
                 sh = self.gl.vertex_array(self.ps, [(vb, "3f 12x 8x 4f 4f", "pos", "jn", "wt")], ib)
+                p = dict(p, vb=vb) if p.get("morph") else p
                 res.append((full, sh, self._tex(p["tex"], p["near"]), self._tex(p["etex"], p["near"]) if p["etex"] else None, p))
             self.cache[key] = res
         return self.cache[key]
 
     def frame(self, items, eye, at, fov=32, light="din", center=(0, 0, 0), reach=9.0, lamps=(), fog=(26, 70), sky=True, expo=None):
-        """items: [dict(m=Model ya prims, key, M=4x4, bones=None, tint=(1,1,1), flat=0, shadow=True)]"""
+        """items: [dict(m=Model ya prims, key, M=4x4, bones=None, tint=(1,1,1), flat=0, shadow=True, morph={"boca": 0..1})]"""
         g, lt = self.gl, LIGHTS[light]
         sd = np.array(lt["sun"], float)
         sd /= np.linalg.norm(sd)
@@ -389,6 +394,12 @@ class Stage:
         lvp = ortho(reach, .1, 60) @ look(ce + sd * 28, ce)
         tb = lambda m: np.asarray(m, "f4").T.tobytes()  # noqa: E731
         draw = [(self.mesh(it["m"].prims if isinstance(it["m"], Model) else it["m"], it["key"]), it) for it in items]
+
+        for ms, it in draw:                                          # muh, muskaan: shape ke hisaab se bindu khiskao
+            for *_, p in ms:
+                if p.get("morph"):
+                    pos = p["pos"] + sum((float(w) * p["morph"][n] for n, w in (it.get("morph") or {}).items() if n in p["morph"]), np.zeros(3, np.float32))
+                    p["vb"].write(np.hstack([pos, p["nrm"], p["uv"], p["jn"], p["wt"]]).astype("f4").tobytes())
 
         def go(prog, k, cull):
             for ms, it in draw:

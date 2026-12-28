@@ -16,6 +16,7 @@ import engine as E
 import fmtkit as K
 import teend as D
 import teend_list as L3
+import teend_putla as PT
 from fmtkit import FPS, H, SR, W, back, clamp, lerp, smooth
 
 ROLE = {   # naam: model, bada-chhota, awaaz, caption ka rang
@@ -23,6 +24,7 @@ ROLE = {   # naam: model, bada-chhota, awaaz, caption ka rang
     "lomdi": dict(m="jaanwar/animal_fox", s=1.08, voice="f|Neha", hi=(255, 146, 72)),
     "ullu": dict(m="jaanwar/animal_owl", s=1.0, voice="old_m|Yash", hi=(150, 214, 255)),
 }
+ROLE.update({k: dict(v, s=v["h"] / .75, putla=True) for k, v in PT.PUTLE.items()})      # LIST ke cartoon jo bolte hain: kisan, chhotu, munni, chacha, chachi, dadaji, daroga, chor, gaay, kutta, sher, haathi, panda
 ONCE = {"jump", "hit", "death", "attack", "call"}                  # ek hi baar chalne wale clip
 MOVE = {"walk": .62, "run": 1.7, "fly": 1.3}                       # raftaar (unit/s)
 CLIP_SFX = {"jump": "boing", "hit": "vineboom", "death": "thud"}
@@ -150,6 +152,8 @@ class Film3D(K.Film):
         super().__init__(seed)
         self.mute, self.st = mute, story
         self.who = story["cast"]
+        if len({ROLE[w]["voice"] for w in self.who}) < len(self.who):
+            raise ValueError(f"do kirdaar ki ek hi awaaz: {[(w, ROLE[w]['voice']) for w in self.who]}")
         self.seg = {w: [] for w in self.who}                        # (t0, t1, clip, p0, p1, yaw, y)
         self.pos = {w: (0.0, 0.0, 0.0, 0.0) for w in self.who}      # x, z, yaw, y
         self.shots, self.scene, self.holds, self.marks, self.state, self.lines = [], [], [], [], [], []
@@ -217,7 +221,7 @@ class Film3D(K.Film):
             else:
                 self._add(w, t, clip, p)
                 if clip in ONCE and clip != "death":                   # behosh = pada rahe
-                    self._add(w, t + D.model(ROLE[w]["m"]).clips[clip][0] - .1, "idle", p)
+                    self._add(w, t + (PT.DUR[clip] if ROLE[w].get("putla") else D.model(ROLE[w]["m"]).clips[clip][0]) - .1, "idle", p)
                 if clip in CLIP_SFX:
                     self.hit(t + .02, CLIP_SFX[clip], .6)
         for w, f in (b.get("face") or {}).items():
@@ -289,9 +293,16 @@ class Film3D(K.Film):
         if a is None:
             return None
         ro = ROLE[w]
-        m = D.model(ro["m"])
         i = int(t * FPS)
         amp = float(self.amp[w][min(i, len(self.amp[w]) - 1)])
+        if ro.get("putla"):
+            sq = 1.0
+            for t0, x, k in self.marks:
+                if x == w and k == "!" and 0 <= t - t0 < .4:
+                    sq *= 1 + .16 * math.sin((t - t0) / .4 * math.pi * 2) * (1 - (t - t0) / .4)
+            it, sir = PT.cheezein(w, a["x"], a["y"], a["z"], a["yaw"], a["clip"], a["ct"], t, amp, any(s <= t < e and x == w for s, e, x in self.lines), sq)
+            return it, a, sir
+        m = D.model(ro["m"])
         s0 = m.sample(a["clip"], a["ct"], a["clip"] not in ONCE)
         s1 = m.sample(a["prev"][2], t - a["prev"][0], a["prev"][2] not in ONCE) if a["pu"] > 0 else None
         ph = sum(map(ord, w))
@@ -347,11 +358,16 @@ class Film3D(K.Film):
             if a:
                 P.append((a["x"], a["y"], a["z"], ROLE[w]["s"], a["yaw"]))
         P = np.array(P or [(0, 0, 0, 1, 0)], float)
-        c = np.array([(P[:, 0].min() + P[:, 0].max()) / 2, P[:, 1].mean() + .33, P[:, 2].mean()])
+        big = max([1.0] + [ROLE[w]["s"] for w in who if ROLE[w].get("putla") and self.where(w, ref)])       # billi se kitna uncha
+        c = np.array([(P[:, 0].min() + P[:, 0].max()) / 2, P[:, 1].mean() + .33 * (1 + (big - 1) * 1.15), P[:, 2].mean()])
         hw = (P[:, 0].max() - P[:, 0].min()) / 2
         fov = 30
         th = math.tan(math.radians(fov / 2))
         pad, el, az = {"close": (.36, .10, .16), "low": (.36, -.10, .0), "wide": (.40, .10, 0), "two": (.33, .09, .05), "on": (.34, .10, 0), "with": (.5, .16, .1), "top": (.7, .75, 0)}[kind]
+        pad *= 1 + (big - 1) * (.55 if kind in ("close", "low") else .8)
+        if kind in ("close", "low") and big > 1:
+            x = next(w for w in who if ROLE[w].get("putla") and self.where(w, ref))          # muh caption ke upar rahe
+            c[1] = P[:, 1].mean() + PT.PUTLE[x]["muh"][1] * PT.PUTLE[x]["h"] + .13
         d = (hw + pad) / (th * W / H)
         if P[:, 1].max() - P[:, 1].min() > .3:                        # koi upar (fridge par) baitha hai
             d = max(d, (P[:, 1].max() - P[:, 1].min() + 1.0) / th / 1.15)
@@ -384,15 +400,20 @@ class Film3D(K.Film):
             if not r:
                 continue
             o, a, g = r
-            it.append(o)
-            hd = o["M"] @ g[o["m"].idx["Head"]]
-            heads[w] = hd[:3, 3]
+            if ROLE[w].get("putla"):
+                it += o
+                heads[w] = g
+            else:
+                it.append(o)
+                heads[w] = (o["M"] @ g[o["m"].idx["Head"]])[:3, 3]
             h = self.held(w, t)
             if h:
                 nm, s = HOLD[h] if isinstance(h, str) else h
                 f = np.array([math.sin(math.radians(a["yaw"])), 0, math.cos(math.radians(a["yaw"]))])
                 side = np.array([f[2], 0, -f[0]])
                 p = np.array([a["x"], a["y"], a["z"]]) + f * .36 + side * .16
+                if ROLE[w].get("putla"):                             # haath ke paas
+                    p = p - f * .10 + side * .06 + np.array([0, ROLE[w]["h"] * .30, 0])
                 it.append(dict(m=D.model(nm), key=nm, M=D.place(p[0], p[1] + .0, p[2], a["yaw"] - 90, s)) if isinstance(h, str) else L3.rakho(nm, p[0], p[2], p[1], a["yaw"], bada=s))
         eye, at, fov = self.cam(t, heads)
         im = self.stage.frame(it, eye, at, fov, li, lamps=lamps, **kw)
@@ -400,7 +421,7 @@ class Film3D(K.Film):
         VP = D.persp(fov, W / H) @ D.look(eye, at)
         for t0, w, k in self.marks:
             if 0 <= t - t0 < (1.0 if k != "zzz" else 2.4) and w in heads:
-                q = VP @ np.append(heads[w] + (0, .42 * ROLE[w]["s"], 0), 1)
+                q = VP @ np.append(heads[w] + (0, .42 * ROLE[w]["s"] if not ROLE[w].get("putla") else .30, 0), 1)
                 self._mark(c, W * (q[0] / q[3] * .5 + .5), H * (.5 - q[1] / q[3] * .5), k, t - t0, H / (q[3] * 2 * math.tan(math.radians(fov / 2))))
         self._over(c, t)
         for (t0, t1, line), (_, _, w) in zip(self.caps, self.lines):
