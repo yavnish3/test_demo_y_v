@@ -3,6 +3,8 @@
 Commercial use theek, credit zaroori nahi. Har folder mein uska LICENSE.txt hai.
 Format: GLB, ya GLTF + .bin + texture PNG.
 
+**Poori list (yahan ke + `3d-library` branch ke, sab 2707 cheezein): [LIST.csv](LIST.csv)**
+
 | Folder | Kya hai | Models | Source |
 |---|---|---|---|
 | `jaanwar/` | billi, lomdi, ullu | 3 | https://github.com/Vuena/free-low-poly-animals-cc0 |
