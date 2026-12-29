@@ -16,10 +16,12 @@ import moderngl
 import numpy as np
 from PIL import Image
 
+import meshopt
+
 LIB = Path(__file__).resolve().parent / "models3d"
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
-MAXJ = 56
+MAXJ = 84
 
 
 # ───────────── ganit (column vector, row-major numpy)
@@ -92,6 +94,7 @@ class Model:
         if "KHR_draco_mesh_compression" in j.get("extensionsRequired", []):
             raise ValueError(f"{name}: Draco se dabi file, pehle kholo")
         self.bufs = [self._uri(b["uri"]) if b.get("uri") else self.bin for b in j["buffers"]]
+        self._khula = {}
         self.nodes = j["nodes"]
         self.par = {c: i for i, n in enumerate(self.nodes) for c in n.get("children", [])}
         self.idx = {n.get("name"): i for i, n in enumerate(self.nodes)}
@@ -112,7 +115,7 @@ class Model:
                 ch.append((c["target"]["node"], c["target"]["path"], self.acc(s["input"]).ravel().astype(float), v, s.get("interpolation") == "STEP"))
             self.clips[a["name"]] = (max(c[2][-1] for c in ch), ch)
         self.prims = self._prims()
-        P_ = np.concatenate([p["pos"] for p in self.prims])
+        P_ = np.concatenate([p["pos"] for p in self.prims] or [np.zeros((1, 3))])        # sirf animation wali file mein mesh nahi
         self.lo, self.hi = P_.min(0), P_.max(0)
 
     def _depth(self, i):
@@ -131,14 +134,32 @@ class Model:
     def _uri(self, u):
         return base64.b64decode(u.split(",", 1)[1]) if u.startswith("data:") else (self.dir / urllib.parse.unquote(u)).read_bytes()
 
+    def _bv(self, i):
+        """(bytes, kahan se, kadam); meshopt se dabi ho to kholkar"""
+        v = self.j["bufferViews"][i]
+        e = v.get("extensions", {}).get("EXT_meshopt_compression")
+        if not e:
+            return self.bufs[v["buffer"]], v.get("byteOffset", 0), v.get("byteStride")
+        if i not in self._khula:
+            o = e.get("byteOffset", 0)
+            self._khula[i] = meshopt.kholo(self.bufs[e["buffer"]][o:o + e["byteLength"]], e)
+        return self._khula[i], 0, v.get("byteStride")
+
     def acc(self, i):
         a = self.j["accessors"][i]
-        if "bufferView" not in a:                                    # khaali accessor = sab zero
-            return np.zeros((a["count"], NC[a["type"]]), CT[a["componentType"]])
-        v = self.j["bufferViews"][a["bufferView"]]
+        out = self._acc(a)
+        if "sparse" in a:                                            # sirf kuch bindu badle hain
+            sp, out = a["sparse"], out.copy()
+            k = self._acc(dict(sp["indices"], count=sp["count"], type="SCALAR")).ravel()
+            out[k] = self._acc(dict(sp["values"], count=sp["count"], type=a["type"], componentType=a["componentType"], normalized=a.get("normalized")))
+        return out
+
+    def _acc(self, a):
         dt, n = np.dtype(CT[a["componentType"]]), NC[a["type"]]
-        off, st = v.get("byteOffset", 0) + a.get("byteOffset", 0), v.get("byteStride") or dt.itemsize * n
-        b = self.bufs[v["buffer"]]
+        if "bufferView" not in a:                                    # khaali accessor = sab zero
+            return np.zeros((a["count"], n), np.float32 if a.get("normalized") else dt)
+        b, o, st = self._bv(a["bufferView"])
+        off, st = o + a.get("byteOffset", 0), st or dt.itemsize * n
         if st == dt.itemsize * n:
             out = np.frombuffer(b, dt, a["count"] * n, off).reshape(-1, n)
         else:
@@ -148,7 +169,8 @@ class Model:
         return out
 
     def _img(self, ti):
-        t = self.j["images"][self.j["textures"][ti]["source"]]
+        t = self.j["textures"][ti]
+        t = self.j["images"][t.get("extensions", {}).get("EXT_texture_webp", t).get("source", t.get("source"))]
         if t.get("uri"):
             b = self._uri(t["uri"])
         else:
@@ -386,7 +408,7 @@ class Stage:
         return self.cache[key]
 
     def frame(self, items, eye, at, fov=32, light="din", center=(0, 0, 0), reach=9.0, lamps=(), fog=(26, 70), sky=True, expo=None):
-        """items: [dict(m=Model ya prims, key, M=4x4, bones=None, tint=(1,1,1), flat=0, shadow=True, morph={"boca": 0..1})]"""
+        """items: [dict(m=Model ya prims, key, M=4x4, bones=None, tint=(1,1,1), flat=0, shadow=True, morph={"boca": 0..1}, rim=1 kinare ki chamak)]"""
         g, lt = self.gl, LIGHTS[light]
         sd = np.array(lt["sun"], float)
         sd /= np.linalg.norm(sd)
@@ -410,6 +432,7 @@ class Stage:
                 if k == 0:
                     prog["tint"].value = tuple(it.get("tint", (1, 1, 1)))
                     prog["flat_"].value = float(it.get("flat", 0))
+                    prog["rim"].value = lt["rim"] * it.get("rim", 1.0)
                 for full, sh, tx, etx, p in ms:
                     prog["skin"].value = int(p["skin"] and bn is not None)
                     if p["skin"] and bn is not None and up != p["sk"]:
