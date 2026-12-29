@@ -8,14 +8,12 @@ Kahani mein: scene ka  cheezein=[dict(n="indian-tea-stall", x=1.6, z=-1.2, yaw=-
 n = file ka naam, ya "pack/naam" agar do pack mein ho, ya list ka number.
 """
 import csv
-import io
 import json
 import re
 import sys
 import time
 import urllib.parse
 import urllib.request
-import zipfile
 from functools import lru_cache
 
 import numpy as np
@@ -72,64 +70,18 @@ def dhoondo(ref):
     return h[0]
 
 
-def _url(url, a=None, b=None):
-    """url ke bytes [a:b]; 4 baar koshish. (bytes, headers, asli url)"""
-    h = {"User-Agent": "image-search/1.0"}
-    if a is not None:
-        h["Range"] = f"bytes={a}-{b - 1}"
+def _get(url, f):
+    if f.exists():
+        return f
+    f.parent.mkdir(parents=True, exist_ok=True)
     for k in range(4):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=60) as r:
-                if a is not None and r.status != 206:
-                    raise ValueError("server ne hissa nahi diya")
-                return r.read(), r.headers, r.url
+            b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "image-search/1.0"}), timeout=60).read()
+            break
         except Exception:
             if k == 3:
                 raise
             time.sleep(2 + 3 * k)
-
-
-class _Door(io.RawIOBase):
-    """net par padi badi zip: sirf zaroori hisse utarte hain"""
-
-    def __init__(self, url):
-        _, h, self.u = _url(url, 0, 1)
-        self.n, self.p = int(h["Content-Range"].split("/")[1]), 0
-        self.t0 = max(0, self.n - 66000)
-        self.tail = _url(self.u, self.t0, self.n)[0]
-
-    def seekable(self):
-        return True
-
-    def readable(self):
-        return True
-
-    def tell(self):
-        return self.p
-
-    def seek(self, o, w=0):
-        self.p = (0, self.p, self.n)[w] + o
-        return self.p
-
-    def read(self, k=-1):
-        a, b = self.p, self.n if k is None or k < 0 else min(self.n, self.p + k)
-        self.p = max(a, b)
-        if b <= a:
-            return b""
-        return self.tail[a - self.t0:b - self.t0] if a >= self.t0 else _url(self.u, a, b)[0]
-
-
-@lru_cache(maxsize=None)
-def _zip(url):
-    return zipfile.ZipFile(_Door(url))
-
-
-def _get(url, f, andar=None):
-    """andar = zip ke andar ki file"""
-    if f.exists():
-        return f
-    f.parent.mkdir(parents=True, exist_ok=True)
-    b = _zip(url).read(andar) if andar else _url(url)[0]
     t = f.with_name(f.name + ".tmp")
     t.write_bytes(b)
     t.replace(f)
@@ -148,7 +100,7 @@ def lao(ref):
         u = RAW + r["git_branch"] + "/" + urllib.parse.quote(r["file"])
     else:
         u = r["link"]
-    _get(u, f, p.split(".zip/", 1)[1] if u.endswith(".zip") else None)
+    _get(u, f)
     if f.suffix == ".gltf":                                            # saath ki .bin aur photo
         j = json.loads(f.read_text())
         for x in j.get("buffers", []) + j.get("images", []):
@@ -158,15 +110,6 @@ def lao(ref):
         f.unlink()
         raise ValueError(f"{ref}: GLB nahi mili")
     return str(f.relative_to(D.LIB)).rsplit(".", 1)[0]
-
-
-@lru_cache(maxsize=None)
-def chaal(kaun):
-    """asli insaan ki 25 chaalein (male/female) -> teend.model() ka naam"""
-    n = f"rocketbox-anims-{kaun}"
-    with open(D.LIB / "LIST.csv", encoding="utf-8-sig", newline="") as f:
-        r = next(r for r in csv.DictReader(f) if r["naam"] == n)
-    return str(_get(r["link"], D.LIB / "_net" / "rocketbox-threejs-animations" / f"{n}.glb", f"{n}.glb").relative_to(D.LIB))[:-4]
 
 
 @lru_cache(maxsize=None)

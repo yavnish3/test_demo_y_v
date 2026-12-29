@@ -15,7 +15,6 @@ import skia
 import engine as E
 import fmtkit as K
 import teend as D
-import teend_insaan as IN
 import teend_list as L3
 import teend_putla as PT
 from fmtkit import FPS, H, SR, W, back, clamp, lerp, smooth
@@ -26,8 +25,7 @@ ROLE = {   # naam: model, bada-chhota, awaaz, caption ka rang
     "ullu": dict(m="jaanwar/animal_owl", s=1.0, voice="old_m|Yash", hi=(150, 214, 255)),
 }
 ROLE.update({k: dict(v, s=v["h"] / .75, putla=True) for k, v in PT.PUTLE.items()})      # LIST ke cartoon jo bolte hain: kisan, chhotu, munni, chacha, chachi, dadaji, daroga, chor, gaay, kutta, sher, haathi, panda
-ROLE.update({k: dict(v, s=v["h"] / .75, putla=True, insaan=True) for k, v in IN.INSAAN.items()})        # asli insaan: havaldar, raju, vicky, mistri, sahab, babu, bhaiya, doctor, guard, madam, didi, mummy, nurse, bittu
-ONCE = {"jump", "hit", "death", "attack", "call"} | IN.ONCE                  # ek hi baar chalne wale clip
+ONCE = {"jump", "hit", "death", "attack", "call"}                  # ek hi baar chalne wale clip
 MOVE = {"walk": .62, "run": 1.7, "fly": 1.3}                       # raftaar (unit/s)
 CLIP_SFX = {"jump": "boing", "hit": "vineboom", "death": "thud"}
 
@@ -158,7 +156,6 @@ class Film3D(K.Film):
             raise ValueError(f"do kirdaar ki ek hi awaaz: {[(w, ROLE[w]['voice']) for w in self.who]}")
         self.seg = {w: [] for w in self.who}                        # (t0, t1, clip, p0, p1, yaw, y)
         self.pos = {w: (0.0, 0.0, 0.0, 0.0) for w in self.who}      # x, z, yaw, y
-        self.bol = []                                               # (t0, t1, kaun, bhaav)
         self.shots, self.scene, self.holds, self.marks, self.state, self.lines = [], [], [], [], [], []
         self.L = []
         t = 0.0
@@ -209,13 +206,11 @@ class Film3D(K.Film):
         end = t
         for w, a in (b.get("act") or {}).items():
             clip, *to = a if isinstance(a, (tuple, list)) else (a,)
-            if ROLE[w].get("insaan") and clip not in IN.KLIP:
-                raise KeyError(f"{w}: {clip!r} nahi aata. Aata hai: {sorted(IN.KLIP)}")
             p = self.pos[w]
             if to:
                 y1 = to[2] if len(to) > 2 else p[3]
                 d = math.hypot(to[0] - p[0], to[1] - p[1])
-                tm = max(.35, d / (IN.raftaar(w, clip) if ROLE[w].get("insaan") and clip in IN.CHAAL else MOVE.get(clip, .8)))
+                tm = max(.35, d / MOVE.get(clip, .8))
                 yaw = math.degrees(math.atan2(to[0] - p[0], to[1] - p[1])) if d > .02 else p[2]
                 q = (to[0], to[1], yaw, y1)
                 self._add(w, t, clip, p, q, tm)
@@ -226,8 +221,7 @@ class Film3D(K.Film):
             else:
                 self._add(w, t, clip, p)
                 if clip in ONCE and clip != "death":                   # behosh = pada rahe
-                    tm = IN.dur(w, clip) if ROLE[w].get("insaan") else PT.DUR[clip] if ROLE[w].get("putla") else D.model(ROLE[w]["m"]).clips[clip][0]
-                    self._add(w, t + tm - .1, IN.BAAD.get(clip, "idle"), p)
+                    self._add(w, t + (PT.DUR[clip] if ROLE[w].get("putla") else D.model(ROLE[w]["m"]).clips[clip][0]) - .1, "idle", p)
                 if clip in CLIP_SFX:
                     self.hit(t + .02, CLIP_SFX[clip], .6)
         for w, f in (b.get("face") or {}).items():
@@ -248,7 +242,6 @@ class Film3D(K.Film):
             s0 = t + b.get("pre", .08)
             e = self.say(s0, b["say"], b.get("emo", "funny"))
             self.lines.append((s0, e, w))
-            self.bol.append((s0, e, w, b.get("emo", "funny")))
             self.L.append(f"{w}: {b['say']}")
             end = max(end, e) if b.get("sync") else e
         return max(end, t) + b.get("wait", .14)
@@ -256,9 +249,8 @@ class Film3D(K.Film):
     def _env(self):
         """har kirdaar ki awaaz ki leher -> munh kitna khule"""
         n = int(self.dur * FPS) + 2
-        self.amp, self.haath = {w: np.zeros(n) for w in self.who}, {}
-        self.hont = {w: np.zeros((n, 15)) for w in self.who if ROLE[w].get("insaan")}
-        for (t, wav), (_, _, w), (_, _, line) in zip(self.voice, self.lines, self.caps):
+        self.amp = {w: np.zeros(n) for w in self.who}
+        for (t, wav), (_, _, w) in zip(self.voice, self.lines):
             hop = SR // FPS
             if self.mute:
                 e = np.abs(np.sin(np.arange(max(1, len(wav) // hop)) * .9))
@@ -268,8 +260,6 @@ class Film3D(K.Film):
             i = int(t * FPS)
             e = np.clip((e - .12) * 1.25, 0, 1)[:max(0, n - i)]
             self.amp[w][i:i + len(e)] = e
-            if w in self.hont:
-                self.hont[w][i:i + len(e)] = IN.hont(line, e)
         for w in self.amp:
             self.amp[w] = np.convolve(self.amp[w], [.2, .6, .2], "same")
 
@@ -310,10 +300,6 @@ class Film3D(K.Film):
             for t0, x, k in self.marks:
                 if x == w and k == "!" and 0 <= t - t0 < .4:
                     sq *= 1 + .16 * math.sin((t - t0) / .4 * math.pi * 2) * (1 - (t - t0) / .4)
-            if ro.get("insaan"):
-                ch = [t - t0 for t0, x, k in self.marks if x == w and k == "!" and t >= t0] + [a["ct"]] * (a["clip"] in ("hit", "jump"))
-                it, sir, self.haath[w] = IN.cheezein(w, a, t, self.hont[w][min(i, len(self.hont[w]) - 1)], self.bol, min(ch or [99.0]))
-                return it, a, sir
             it, sir = PT.cheezein(w, a["x"], a["y"], a["z"], a["yaw"], a["clip"], a["ct"], t, amp, any(s <= t < e and x == w for s, e, x in self.lines), sq)
             return it, a, sir
         m = D.model(ro["m"])
@@ -381,12 +367,7 @@ class Film3D(K.Film):
         pad *= 1 + (big - 1) * (.55 if kind in ("close", "low") else .8)
         if kind in ("close", "low") and big > 1:
             x = next(w for w in who if ROLE[w].get("putla") and self.where(w, ref))          # muh caption ke upar rahe
-            c[1] = P[:, 1].mean() + (ROLE[x]["h"] * .9 if ROLE[x].get("insaan") else PT.PUTLE[x]["muh"][1] * PT.PUTLE[x]["h"] + .13)
-        ins = [ROLE[w]["h"] for w in who if ROLE[w].get("insaan") and self.where(w, ref)]
-        if ins and len(ins) == len(P):                                # asli insaan: sir chhota hota hai, camera paas
-            hh = max(ins)
-            pad, up = {"close": (.21, .84), "low": (.24, .80), "two": (.20, .66)}.get(kind, (.27, .52))
-            c[1] = P[:, 1].mean() + hh * up
+            c[1] = P[:, 1].mean() + PT.PUTLE[x]["muh"][1] * PT.PUTLE[x]["h"] + .13
         d = (hw + pad) / (th * W / H)
         if P[:, 1].max() - P[:, 1].min() > .3:                        # koi upar (fridge par) baitha hai
             d = max(d, (P[:, 1].max() - P[:, 1].min() + 1.0) / th / 1.15)
@@ -433,8 +414,6 @@ class Film3D(K.Film):
                 p = np.array([a["x"], a["y"], a["z"]]) + f * .36 + side * .16
                 if ROLE[w].get("putla"):                             # haath ke paas
                     p = p - f * .10 + side * .06 + np.array([0, ROLE[w]["h"] * .30, 0])
-                if ROLE[w].get("insaan"):                            # sach mein haath mein
-                    p = self.haath[w] - np.array([0, s * .45, 0])
                 it.append(dict(m=D.model(nm), key=nm, M=D.place(p[0], p[1] + .0, p[2], a["yaw"] - 90, s)) if isinstance(h, str) else L3.rakho(nm, p[0], p[2], p[1], a["yaw"], bada=s))
         eye, at, fov = self.cam(t, heads)
         im = self.stage.frame(it, eye, at, fov, li, lamps=lamps, **kw)
