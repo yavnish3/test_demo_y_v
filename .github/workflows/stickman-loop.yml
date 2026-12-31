@@ -39,6 +39,7 @@ jobs:
           done
           pip install -r stickman/requirements.txt
           pip install -r stickman/requirements-toon.txt || echo "toon tools nahi bane, news purane roop mein"
+          { sudo apt-get install -y -qq libgl1-mesa-dri libegl-mesa0 > /dev/null && pip install -r stickman/requirements-3d.txt; } || echo "3D tools nahi bane, documentary purani drawing se"
           python -c "from PIL import features; assert features.check('raqm'), 'raqm missing (Hindi text)'"
 
       - name: Cache Parler awaaz model

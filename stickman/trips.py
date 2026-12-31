@@ -13,16 +13,24 @@ from functools import lru_cache
 import numpy as np
 import skia
 
+import apna
+import docu3d
 import engine as E
 import fmtkit as K
-from apna import art
 from docu import BM, DATA, beam, glow, lin, path, sub
+from docu3d import teen
 from fmtkit import H, W, clamp, col, fill, lerp, mixc, out3, smooth, stroke, text
 
 SR = E.SR
 CX, CY = 590, 1000                                              # drishya ka beech (baayi taraf meter hai)
 YEL, WHT = (255, 214, 40), (255, 255, 255)
 SMP = skia.SamplingOptions(skia.CubicResampler.Mitchell())
+
+
+def art(c, t, name, cx, cy, size, a=1.0, rot=0, flip=False, anchor="m", by="max"):
+    """list ka 3D model (docu3d.CHEEZ); na mile to haath ki drawing"""
+    if not teen(c, t, name, cx, cy, size, a, rot, flip, anchor, by):
+        apna.art(c, t, name, cx, cy, size, a, rot, flip, anchor, by)
 
 
 @lru_cache(maxsize=24)
@@ -394,6 +402,8 @@ def tiny(c, x, y, t, u):
 
 # sharir
 def cell(c, x, y, s, rot, a=1.0):
+    if teen(c, 0, "khoon", x, y, 2 * s, a, rot, roop=int(s * 7) % 4 if s < 200 else 0):
+        return
     c.save()
     c.translate(x, y)
     c.rotate(rot)
@@ -433,17 +443,30 @@ def lungs(c, x, y, t, u):
         g = k * 2.4
         px, py = lerp(x, x + 230 * math.cos(g), q), lerp(y - 400, y + 40 + 170 * math.sin(g), q)
         c.drawCircle(px, py, 12, fill((150, 226, 255), .9 * math.sin(math.pi * q)))
+    z = out3((u - .42) / .16)                                    # hawa ki thaili, paas se
+    if z > 0 and teen(c, t, "hawa", x + 205, y + 235, 330 * z, rot=-24):
+        c.drawCircle(x + 190, y + 240, 178 * z, stroke(WHT, 7, .85))
 
 
 def stomach(c, x, y, t, u):
     glow(c, x, y, 540, (180, 230, 60), .45)
     art(c, t, "pet", x, y - 20, 600, rot=2 * math.sin(t * 3))
+    if "pet" in docu3d.BANI:                                     # tezaab ke bulbule
+        for k in range(18):
+            q = (t * .45 + k * .29) % 1
+            c.drawCircle(x + 330 * math.sin(k * 2.4), y + 330 - 620 * q, 9 + 7 * (k % 3), stroke((216, 250, 110), 5, .85 * math.sin(math.pi * q)))
 
 
 def gut(c, x, y, t, u):
     """aant khul kar lambi: do manzil ka ghar"""
-    art(c, t, "aant", x - 190, y - 10, 400, rot=2 * math.sin(t * 2))
     k = out3(u * 1.5)
+    if "makaan" not in docu3d.KHARAB and teen(c, t, "makaan", x + 190, y + 350, 450, anchor="b", by="h"):
+        teen(c, t, "aant", x - 40, y - 230, 430)
+        for px, w_, cl in ((x - 130, 44, (240, 130, 130)), (x - 136, 10, (255, 180, 176))):
+            c.drawLine(px, y + 350, px, y + 350 - 450 * k, stroke(cl, w_))      # aant ki lambai = ghar ki unchai
+        text(c, x + 300, y - 220, "6 मीटर", 92, YEL, sw=10, a=clamp((u - .3) * 5))
+        return
+    art(c, t, "aant", x - 190, y - 10, 400, rot=2 * math.sin(t * 2))
     c.drawLine(x + 110, y + 330, x + 110, y + 330 - 660 * k, stroke((240, 130, 130), 44))
     c.drawLine(x + 104, y + 330, x + 104, y + 330 - 660 * k, stroke((255, 180, 176), 10))
     K.rrect(c, x + 180, y - 330, 250, 660, 10, fill((236, 214, 180)))
@@ -456,7 +479,7 @@ def gut(c, x, y, t, u):
 
 
 def bone(c, x, y, t, u):
-    art(c, t, "haddi", x, y, 760, rot=24)
+    art(c, t, "haddi", x, y - 30, 740, rot=16 if "haddi" in docu3d.BANI else 24)
     glow(c, x, y, 380, (255, 90, 80), .7)
     r = random.Random(2)
     for k in range(20):
@@ -466,6 +489,21 @@ def bone(c, x, y, t, u):
 
 
 def nerve(c, x, y, t, u):
+    if "nas" not in docu3d.KHARAB:                               # ek asli nas, uske andar daudta sandesh
+        for k, (px, py, s, ro) in enumerate(((x + 330, y - 250, 320, 150), (x - 300, y + 330, 300, -40))):
+            teen(c, t, "nas", px, py, s, .55, ro)
+        if teen(c, t, "nas", x, y - 40, 820):
+            for k in range(3):
+                q = (t * 1.1 + k / 3) % 1
+                yy = y - 110 + 440 * q
+                glow(c, x, yy, 120, (255, 236, 120), 1 - q * .4)
+                c.drawCircle(x, yy, 14, fill((255, 250, 210)))
+            r = random.Random(3)
+            for k in range(9):
+                g = r.uniform(3.3, 6.1)
+                q = (t * 1.3 + k * .31) % 1
+                glow(c, x + 330 * (1 - q) * math.cos(g), y - 110 + 330 * (1 - q) * math.sin(g), 60, (255, 236, 120), q)
+            return
     r = random.Random(7)
     N = [(150, 700), (560, 820), (930, 690), (330, 1110), (760, 1130), (1010, 1000), (120, 1290), (600, 1330)]
     N = [(a, b - CY + y) for a, b in N]
@@ -622,6 +660,10 @@ def surface(c, x, y, t, u):
 
 def furnace(c, x, y, t, u):
     R = 400
+    glow(c, x, y, 760, (255, 150, 40), .9)
+    if teen(c, t, "suraj-andar", x, y, 2 * R):
+        glow(c, x, y - 20, 330 + 30 * math.sin(t * 8), (255, 250, 214), .9)
+        return
     sun(R)(c, x, y, t, u)
     c.drawArc(skia.Rect.MakeXYWH(x - R, y - R, 2 * R, 2 * R), -100, 100, True, fill((150, 30, 0)))
     for q, cl in ((.96, (226, 84, 10)), (.7, (250, 140, 30)), (.42, (255, 206, 90)), (.24, (255, 250, 226))):
@@ -784,7 +826,7 @@ def pigeon(c, x, y, t, u):
     c.drawLine(x - 420, y + 210, x + 420, y + 210, stroke((60, 50, 50), 16))
     art(c, t, "kabootar", x, y + 216 - 26 * abs(math.sin(t * 5)), 420, anchor="b", flip=int(t * .7) % 2 == 1)
     if u > .55:
-        art(c, t, "trex", x + 10, y - 230, 330 * out3((u - .55) / .2), a=.75)
+        art(c, t, "trex", x + 10, y - (390 if "kabootar" in docu3d.BANI else 230), 330 * out3((u - .55) / .2), a=.75)
 
 
 def snowy(c, x, y, t, u):
@@ -802,6 +844,9 @@ def giza(c, x, y, t, u):
     glow(c, x + 250, y - 280, 330, (255, 220, 120), .9)
     c.drawCircle(x + 250, y - 280, 80, fill((255, 236, 170)))
     ground(c, y + 230, (232, 192, 112), (170, 120, 60))
+    if teen(c, t, "pyramid", x + 20, y + 330, 940, anchor="b"):
+        ground(c, y + 236, (232, 192, 112), (170, 120, 60))
+        return
     for px, s in ((x - 40, 330), (x + 300, 170)):
         by = y + 250
         c.drawPath(K.poly([(px - s, by), (px, by - s * 1.25), (px + s * .28, by)]), fill((240, 200, 120)))
@@ -825,7 +870,8 @@ def comet(c, x, y, t, u):
     px, py = lerp(x + 480, x + 90, q), lerp(y - 520, y - 40, q)
     for k in range(18):
         glow(c, px + 26 * k, py - 32 * k, 120 - 5 * k, (255, 150 - 4 * k, 40), .8 - .04 * k)
-    c.drawPath(K.poly([(px + 62 * math.cos(g) * (1 + .16 * math.sin(3 * g)), py + 56 * math.sin(g)) for g in np.linspace(0, 6.1, 11)]), fill((110, 84, 70)))
+    if not teen(c, t, "ulka", px, py, 190, zinda=True):
+        c.drawPath(K.poly([(px + 62 * math.cos(g) * (1 + .16 * math.sin(3 * g)), py + 56 * math.sin(g)) for g in np.linspace(0, 6.1, 11)]), fill((110, 84, 70)))
     if q > .97:
         glow(c, x + 90, y - 30, 700 * out3((u - .9) / .1), (255, 244, 210), 1)
 
@@ -851,8 +897,21 @@ def jungle(hx, size, shake=0):
     return f
 
 
+def first(c, x, y, t, u):
+    """sabse purane dinosaur mein se ek: eoraptor, saath mein ande"""
+    glow(c, x, y - 40, 620, (255, 220, 150), .45)
+    ground(c, y + 230, (150, 104, 64), (84, 56, 40))
+    if teen(c, t, "pehla", x - 10, y + 262 - 12 * abs(math.sin(t * 4)), 760, anchor="b"):
+        teen(c, t, "anda", x + 250, y + 400, 250, anchor="b")
+    else:
+        ico("ghosla", 420, (255, 220, 150), dy=60)(c, x, y, t, u)
+
+
 def bird(c, x, y, t, u):
-    for k, (px, py, s) in enumerate(((x + 30, y - 10, 560), (x - 130, y + 270, 270), (x - 60, y - 320, 400))):
+    P = ((x + 30, y - 10, 560), (x - 130, y + 270, 270), (x - 60, y - 320, 400))
+    if "gauraiya" not in docu3d.KHARAB:
+        P = ((x + 120, y + 60, 430), (x - 160, y + 210, 320), (x - 40, y - 330, 560))
+    for k, (px, py, s) in enumerate(P):
         glow(c, px, py, s, (255, 230, 160), .4)
         art(c, t, ("gauraiya", "kabootar", "baaz")[k], px, py + 18 * math.sin(t * 3 + k), s)
 
@@ -896,6 +955,8 @@ def bacteria(c, x, y, t, u):
     for k in range(9):
         s = 1.0 if k == 0 else r.uniform(.3, .5)
         px, py = (x, y) if k == 0 else (r.uniform(170, 1000), y + r.choice([-1, 1]) * r.uniform(230, 390))
+        if teen(c, t, "bacteria", px + 12 * math.sin(t + k), py + 10 * math.cos(t * 1.3 + k), 700 * s, rot=-16 + 50 * k + 7 * math.sin(t * 2 + k)):
+            continue
         c.save()
         c.translate(px + 12 * math.sin(t + k), py + 10 * math.cos(t * 1.3 + k))
         c.rotate(-24 + 50 * k + 7 * math.sin(t * 2 + k))
@@ -911,6 +972,10 @@ def bacteria(c, x, y, t, u):
 
 def virus(c, x, y, t, u):
     glow(c, x, y, 560, (255, 90, 140), .5)
+    if teen(c, t, "virus", x, y + 8 * math.sin(t * 2), 620):
+        for k, (dx, dy, s) in enumerate(((-330, -330, 170), (330, 300, 200), (-300, 340, 130), (120, -400, 110))):
+            teen(c, t, "virus", x + dx + 14 * math.sin(t + k), y + dy + 12 * math.cos(t * 1.2 + k), s, .7, 14 * t + 40 * k)
+        return
     for k in range(22):
         g = k * 2 * math.pi / 22 + t * .25
         a, b = (x + 205 * math.cos(g), y + 205 * math.sin(g)), (x + 300 * math.cos(g), y + 300 * math.sin(g))
@@ -925,6 +990,10 @@ def virus(c, x, y, t, u):
 
 def helix(stretch=False):
     def f(c, x, y, t, u):
+        if not stretch:
+            glow(c, x, y, 560, (150, 150, 255), .5)
+            if teen(c, t, "dna", x, y - 30, 800):
+                return
         P = [((255, 120, 120), (120, 220, 255)), ((255, 214, 90), (150, 240, 140))]
         n = 26
         q = smooth(u * 1.8) if stretch else 0
@@ -951,6 +1020,8 @@ def helix(stretch=False):
 
 def atom(c, x, y, t, u):
     glow(c, x, y, 520, (110, 200, 255), .5)
+    if teen(c, t, "parmanu", x, y, 820):
+        return
     for k in range(3):
         c.save()
         c.translate(x, y)
@@ -968,13 +1039,14 @@ def atom(c, x, y, t, u):
 
 
 def stadium(c, x, y, t, u):
-    for k in range(6):
-        w, h = 900 - 92 * k, 560 - 66 * k
-        c.drawOval(skia.Rect.MakeXYWH(x - 40 - w / 2, y - h / 2, w, h), fill([(70, 84, 130), (92, 108, 160), (116, 134, 190), (70, 150, 80), (86, 176, 96), (104, 196, 112)][k]))
-    r = random.Random(2)
-    for k in range(240):
-        g, q = r.uniform(0, 6.28), r.uniform(.72, .98)
-        c.drawCircle(x - 40 + 450 * q * math.cos(g), y + 280 * q * math.sin(g), 5, fill(r.choice([(255, 210, 90), (255, 130, 120), (240, 244, 255), (130, 220, 255)]), .8))
+    if not teen(c, t, "stadium", x - 10, y - 20, 960):
+        for k in range(6):
+            w, h = 900 - 92 * k, 560 - 66 * k
+            c.drawOval(skia.Rect.MakeXYWH(x - 40 - w / 2, y - h / 2, w, h), fill([(70, 84, 130), (92, 108, 160), (116, 134, 190), (70, 150, 80), (86, 176, 96), (104, 196, 112)][k]))
+        r = random.Random(2)
+        for k in range(240):
+            g, q = r.uniform(0, 6.28), r.uniform(.72, .98)
+            c.drawCircle(x - 40 + 450 * q * math.cos(g), y + 280 * q * math.sin(g), 5, fill(r.choice([(255, 210, 90), (255, 130, 120), (240, 244, 255), (130, 220, 255)]), .8))
     s = .5 + .5 * math.sin(t * 5)
     c.drawCircle(x - 40, y, 7, fill((255, 60, 50)))
     c.drawCircle(x - 40, y, 34 + 22 * s, stroke((255, 60, 50), 7, 1 - .6 * s))
@@ -1003,6 +1075,9 @@ def erupt(c, x, y, t, u):
     for k in range(12):
         q = (t * .22 + k / 12) % 1
         c.drawCircle(x + 180 * math.sin(k * 2.3) * (.4 + q), y - 110 - 430 * q, 70 + 130 * q, fill((90, 76, 80), .5 * (1 - q), 24))
+    if teen(c, t, "pahaad-aag", x - 30, y + 410, 940, anchor="b"):
+        glow(c, x, y - 110, 230, (255, 190, 80), .9)
+        return
     c.drawPath(path(("m", x - 470, y + 440), ("c", x - 260, y + 240, x - 150, y + 60, x - 90, y - 60), ("l", x + 90, y - 60), ("c", x + 150, y + 60, x + 260, y + 240, x + 470, y + 440)), fill((0, 0, 0), shader=lin((0, y - 60), (0, y + 440), (120, 60, 50), (40, 24, 34, 1), (40, 24, 34, 0))))
     for k in (-1, 0, 1):
         c.drawPath(path(("m", x + 40 * k, y - 60), ("c", x + 70 * k + 20, y + 80, x + 110 * k - 20, y + 180, x + 190 * k, y + 380), close=False), stroke((255, 130 + 40 * (k == 0), 30), 24 - 6 * abs(k), .95))
@@ -1025,6 +1100,15 @@ def lake(c, x, y, t, u):
 def goldmelt(c, x, y, t, u):
     lake(c, x, y + 90, t, u)
     q = smooth(u * 1.3)
+    c.save()                                                     # sona lava mein doobta-pighalta hua
+    c.clipRect(skia.Rect.MakeLTRB(-10, y - 480, W + 10, y + 190))
+    ok = teen(c, t, "sona", x, y + 170 + 190 * q, 620, anchor="b", rot=5 * math.sin(t * .9))
+    c.restore()
+    if ok:
+        for k in range(9):
+            glow(c, x - 300 + 75 * k, y + 186 + 8 * math.sin(t * 3 + k), 90, (255, 214, 70), .55 + .45 * q)
+        c.drawOval(skia.Rect.MakeXYWH(x - 330 - 60 * q, y + 168, 660 + 120 * q, 60), fill((255, 206, 50), .35 + .55 * q, 9))
+        return
     for k in range(3):
         w = 210 + 60 * q
         px, py = x + (-150, 150, 0)[k], y + (70, 70, -60)[k] + 60 * q
@@ -1073,6 +1157,12 @@ def soda(c, x, y, t, u):
     glow(c, x, y, 460, (255, 200, 120), .5)
     sh = 8 * math.sin(t * 40) * clamp((u - .3) * 3)
     X = x + sh
+    if teen(c, t, "soda", X, y - 30, 760, rot=2 * math.sin(t * 30) * clamp((u - .3) * 3)):
+        text(c, X, y - 46, "गैस!", 84, (214, 50, 30))
+        for k in range(26):
+            q = (t * .9 + k * .27) % 1
+            c.drawCircle(X + 82 * math.sin(k * 2.2), y + 310 - 240 * q, 5 + 4 * (k % 3), stroke((255, 226, 190), 4, .9 * math.sin(math.pi * q)))
+        return
     c.drawPath(path(("m", X - 48, y - 330), ("l", X + 48, y - 330), ("l", X + 52, y - 210), ("c", X + 130, y - 140, X + 140, y - 60, X + 140, y + 10), ("l", X + 140, y + 330), ("l", X - 140, y + 330), ("l", X - 140, y + 10), ("c", X - 140, y - 60, X - 130, y - 140, X - 52, y - 210)), fill((0, 0, 0), shader=lin((X - 140, 0), (X + 140, 0), (190, 70, 14), (255, 160, 50), (170, 56, 8))))
     c.drawRect(skia.Rect.MakeXYWH(X - 140, y + 60, 280, 130), fill((250, 246, 236)))
     text(c, X, y + 126, "गैस!", 84, (214, 50, 30))
@@ -1101,10 +1191,17 @@ def isle(c, x, y, t, u):
     c.drawCircle(x + 230, y - 300, 70, fill((255, 226, 140)))
     glow(c, x + 230, y - 300, 300, (255, 210, 120), .8)
     top = y + 180 - 330 * q
-    c.drawPath(path(("m", x - 470, y + 260), ("c", x - 250, y + 200, x - 130, top + 30, x - 40, top), ("l", x + 60, top), ("c", x + 170, top + 40, x + 290, y + 190, x + 470, y + 260)), fill((0, 0, 0), shader=lin((0, top), (0, y + 260), (110, 70, 60), (60, 140, 70))))
-    c.drawPath(path(("m", x, top), ("c", x + 40, top + 90, x - 60, y + 120, x - 30, y + 260), close=False), stroke((255, 130, 30), 26))
+    three = teen(c, t, "pahaad-aag", x, y + 330, 900 * max(.05, q), anchor="b")
+    if three:
+        for k in range(10):
+            z = (t * .3 + k / 10) % 1
+            c.drawCircle(x + 120 * math.sin(k * 2.3) * (.3 + z), y - 90 - 260 * z, 40 + 70 * z, fill((110, 96, 100), .5 * (1 - z) * q, 20))
+        glow(c, x, y - 90, 190 * q, (255, 180, 70), .9)
+    else:
+        c.drawPath(path(("m", x - 470, y + 260), ("c", x - 250, y + 200, x - 130, top + 30, x - 40, top), ("l", x + 60, top), ("c", x + 170, top + 40, x + 290, y + 190, x + 470, y + 260)), fill((0, 0, 0), shader=lin((0, top), (0, y + 260), (110, 70, 60), (60, 140, 70))))
+        c.drawPath(path(("m", x, top), ("c", x + 40, top + 90, x - 60, y + 120, x - 30, y + 260), close=False), stroke((255, 130, 30), 26))
     for k in range(3):
-        art(c, t, "taad", x - 250 + 230 * k, y + 250, 190 * q, anchor="b")
+        art(c, t, "taad", x + (-340, -230, 330)[k] if three else x - 250 + 230 * k, y + 250, (230 if three else 190) * q, anchor="b")
     c.drawRect(skia.Rect.MakeXYWH(-10, y + 240, W + 20, 230), fill((0, 0, 0), shader=lin((0, y + 240), (0, y + 470), (40, 150, 200), (10, 60, 110, 0))))
     for k in range(6):
         c.drawCircle(x - 30 + 40 * math.sin(k * 2), y + 230 - 160 * ((t * .5 + k / 6) % 1), 40, fill(WHT, .3, 14))
@@ -1227,7 +1324,7 @@ def wild(c, x, y, t, u):
     ground(c, y + 170, (78, 132, 62), (30, 62, 36))
     n = 2 + int(4.9 * clamp((u - .25) / .6))
     for k, (hx, px, py, sz) in enumerate((("bhediya", 370, 240, 330), ("hiran", 800, 220, 370), ("suar", 560, 360, 270), ("lomdi", 900, 385, 290), ("hiran", 250, 400, 250), ("bhediya", 600, 450, 250))[:n]):
-        art(c, t, hx, px + 16 * math.sin(t * .8 + k), y + py - 9 * abs(math.sin(t * 4 + k)), sz, anchor="b")
+        art(c, t, hx, px + 16 * math.sin(t * .8 + k), y + py - 9 * abs(math.sin(t * 4 + k)), sz * (.86 if hx in docu3d.BANI else 1), anchor="b")
 
 
 def ruin(c, x, y, t, u):
@@ -1275,15 +1372,16 @@ def plastic(c, x, y, t, u):
     ground(c, y + 150, (206, 176, 116), (120, 96, 66))
     glow(c, x, y, 540, (150, 220, 255), .4)
     for k, (dx, dy, sz, ro) in enumerate(((50, -170, 560, -6), (-170, 80, 380, 24), (240, 170, 400, -12), (-60, 310, 330, 8))):
-        art(c, t, "botal", x + dx, y + dy, sz, rot=ro + 1.5 * math.sin(t * 1.5 + k))
+        art(c, t, "botal", x + dx, y + dy - 50, sz * .9, rot=ro + 1.5 * math.sin(t * 1.5 + k))
 
 
 def bronze(c, x, y, t, u):
     glow(c, x, y - 80, 600, (255, 190, 100), .5)
     ground(c, y + 270, (96, 112, 76), (40, 54, 40))
-    art(c, t, "ghoda", x, y + 86, 540, anchor="b")
-    K.rrect(c, x - 250, y + 80, 500, 56, 8, fill((150, 146, 140)))
-    K.rrect(c, x - 205, y + 134, 410, 170, 4, fill((0, 0, 0), shader=lin((x - 205, 0), (x + 205, 0), (170, 166, 158), (104, 100, 98))))
+    if not teen(c, t, "ghoda", x, y + 330, 800, anchor="b"):
+        art(c, t, "ghoda", x, y + 86, 540, anchor="b")
+        K.rrect(c, x - 250, y + 80, 500, 56, 8, fill((150, 146, 140)))
+        K.rrect(c, x - 205, y + 134, 410, 170, 4, fill((0, 0, 0), shader=lin((x - 205, 0), (x + 205, 0), (170, 166, 158), (104, 100, 98))))
     for k in range(9):
         art(c, t, "fern", x - 330 + 82 * k, y + 330, 130 + 30 * (k % 3), anchor="b", rot=5 * math.sin(t * 1.6 + k))
 
@@ -1298,6 +1396,12 @@ def c_rocket(c, x, y, t):
         q = (t * 2.4 + k / 7) % 1
         c.drawCircle(12 * math.sin(k * 3 + t * 9), 120 + 120 * q, 22 * (1 - q) + 5, fill((220, 226, 236), .4 * (1 - q), 4))
     h = 1 + .16 * math.sin(t * 27) + .08 * math.sin(t * 41)
+    if "rocket" not in docu3d.KHARAB:
+        for w, l, cl in ((30, 104, (255, 110, 30)), (21, 74, (255, 190, 50)), (11, 44, (255, 250, 214))):
+            c.drawPath(path(("m", -w, 82), ("q", -w * 1.1, 82 + l * .5 * h, 0, 82 + l * h), ("q", w * 1.1, 82 + l * .5 * h, w, 82)), fill(cl))
+        if teen(c, t, "rocket", 0, -16, 240):
+            c.restore()
+            return
     for w, l, cl in ((30, 104, (255, 110, 30)), (21, 74, (255, 190, 50)), (11, 44, (255, 250, 214))):
         c.drawPath(path(("m", -w, 92), ("q", -w * 1.1, 92 + l * .5 * h, 0, 92 + l * h), ("q", w * 1.1, 92 + l * .5 * h, w, 92)), fill(cl))
     for d in (-1, 1):
@@ -1318,6 +1422,8 @@ def c_rocket(c, x, y, t):
 
 
 def c_sub(c, x, y, t):
+    if teen(c, t, "pandubbi", x, y + 6 * math.sin(t * 2), 220, rot=4 * math.sin(t * 1.4), flip=True):
+        return
     c.save()
     c.translate(x, y)
     c.scale(.62, .62)
@@ -1496,8 +1602,8 @@ TOPICS = {
                ("छह करोड़ साठ लाख साल! आसमान से गिरा, दस किलोमीटर चौड़ा पत्थर!", .5, 6.6e7, comet, None),
                ("और इसी के साथ, डायनासोर का राज ख़त्म हो गया!", .6, 6.6e7, ashes, None),
                ("उससे ठीक पहले, यहाँ टी रेक्स घूमता था!", .6, 6.8e7, jungle("trex", 600, 5), None),
-               ("पंद्रह करोड़ साल! लंबी गर्दन वाले डायनासोर! टी रेक्स इनसे ज़्यादा, हमारे समय के क़रीब था!", .6, 1.5e8, jungle("lambi", 740), None),
-               ("तेईस करोड़ साल! यहाँ से शुरू हुई, डायनासोर की कहानी!", .6, 2.3e8, both(at(ico("ghosla", 420, (255, 220, 150)), 0, 60)), None),
+               ("पंद्रह करोड़ साल! लंबी गर्दन वाले डायनासोर! टी रेक्स इनसे ज़्यादा, हमारे समय के क़रीब था!", .6, 1.5e8, jungle("lambi", 760), None),
+               ("तेईस करोड़ साल! यहाँ से शुरू हुई, डायनासोर की कहानी!", .6, 2.3e8, first, None),
                ("और आज? हर चिड़िया, उन्हीं डायनासोर की वंशज है!", 2.3, 0, bird, None)]),
     "chhota": dict(
         title="दुनिया की सबसे छोटी चीज़ों का सफ़र 😱🔬 #shorts", hook=("इतना छोटा", "कि यक़ीन न हो!"), ask=("दिमाग़", "घूम गया ना?"),
@@ -1587,11 +1693,16 @@ def about(key):
             f"{T['note'] + chr(10) if 'note' in T else ''}Sources: {T['src']}\nPhotos: NASA (public domain)")
 
 
+def report3d():
+    print(f"🧊 3D model: {sorted(docu3d.BANI) or 'koi nahi'}" + (f"  |  purani drawing: {sorted(docu3d.KHARAB)}" if docu3d.KHARAB else ""), flush=True)
+
+
 def make(key, mp4, seed=7):
     """poori video. Gemini ki awaaz na bane to error — robot/doosri awaaz mein documentary kabhi nahi"""
     os.environ["DOCU_VOICE"] = "gemini"
     f = Trip(key, seed)
     K.render(f, mp4)
+    report3d()
     return f.dur
 
 
@@ -1780,6 +1891,7 @@ def main():
         return
     f = Trip(sys.argv[2])
     K.render(f, sys.argv[1])
+    report3d()
     print("✅", sys.argv[1], round(f.dur, 1), "s", E.TTS_USED)
 
 

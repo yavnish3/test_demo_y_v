@@ -8,12 +8,14 @@ Kahani mein: scene ka  cheezein=[dict(n="indian-tea-stall", x=1.6, z=-1.2, yaw=-
 n = file ka naam, ya "pack/naam" agar do pack mein ho, ya list ka number.
 """
 import csv
+import io
 import json
 import re
 import sys
 import time
 import urllib.parse
 import urllib.request
+import zipfile
 from functools import lru_cache
 
 import numpy as np
@@ -21,6 +23,7 @@ import numpy as np
 import teend as D
 
 RAW = "https://raw.githubusercontent.com/yavnish3/test_demo_y_v/"
+REL = "https://github.com/yavnish3/test_demo_y_v/releases/download/"
 HI = {"chai": "tea", "thela": "cart|stall", "dukaan": "shop|stall|store", "dukan": "shop|stall|store", "kirana": "grocery", "gaon": "village", "ghar": "house", "gaadi": "car|truck|bus", "auto": "rickshaw", "bail": "bullock|ox", "bailgaadi": "bullock",
       "gaay": "cow", "bhains": "buffalo", "bakri": "goat", "kutta": "dog", "billi": "cat", "murga": "rooster|chicken", "murgi": "hen|chicken", "ghoda": "horse", "haathi": "elephant", "sher": "lion|tiger", "bandar": "monkey|macaque",
       "saanp": "snake|cobra", "mor": "peacock", "ped": "tree", "aam": "mango", "kela": "banana", "nariyal": "coconut", "sabzi": "vegetable|produce|market", "kisan": "farmer", "police": "police", "aurat": "woman", "aadmi": "man",
@@ -88,6 +91,63 @@ def _get(url, f):
     return f
 
 
+class _Door(io.RawIOBase):
+    """GitHub release ki badi zip, bina poori utaare: jitna hissa chahiye utna hi aata hai"""
+
+    def __init__(self, url):
+        self.url, self.at, self.n = url, 0, 0
+        self.n = int(self._part("bytes=0-0")[1].rsplit("/", 1)[1])
+
+    def _part(self, rng):
+        for k in range(4):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(self.url, headers={"User-Agent": "image-search/1.0", "Range": rng}), timeout=60) as r:
+                    if r.status != 206:
+                        raise OSError(f"zip ka hissa nahi mila ({r.status})")
+                    return r.read(), r.headers["Content-Range"]
+            except Exception:
+                if k == 3:
+                    raise
+                time.sleep(2 + 3 * k)
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.at
+
+    def seek(self, o, w=0):
+        self.at = (0, self.at, self.n)[w] + o
+        return self.at
+
+    def readinto(self, b):
+        k = min(len(b), self.n - self.at)
+        if k <= 0:
+            return 0
+        b[:k] = self._part(f"bytes={self.at}-{self.at + k - 1}")[0]
+        self.at += k
+        return k
+
+
+@lru_cache(maxsize=None)
+def _zip(url):
+    return zipfile.ZipFile(io.BufferedReader(_Door(url), 1 << 18))
+
+
+def _se_zip(tag, path, f):
+    """mint/space-1.zip/the-moon.glb -> apni release ki space-1.zip mein se sirf wahi file"""
+    z, n = path.split(".zip/", 1)
+    a = _zip(f"{REL}{tag}/{z.rsplit('/', 1)[-1]}.zip")
+    b = a.read(next(x for x in a.namelist() if x == n or x.endswith("/" + n)))
+    f.parent.mkdir(parents=True, exist_ok=True)
+    t = f.with_name(f.name + ".tmp")
+    t.write_bytes(b)
+    t.replace(f)
+
+
 @lru_cache(maxsize=None)
 def lao(ref):
     """list ki cheez -> teend.model() ka naam (zaroorat ho to utaar kar)"""
@@ -98,9 +158,9 @@ def lao(ref):
     f = D.LIB / "_net" / p.replace(".zip/", "/")
     if r["git_branch"] in ("main", "3d-library"):
         u = RAW + r["git_branch"] + "/" + urllib.parse.quote(r["file"])
-    else:
-        u = r["link"]
-    _get(u, f)
+        _get(u, f)
+    elif not f.exists():                                               # "release mint-3d": apne hi GitHub ki zip se
+        _se_zip(r["git_branch"].split()[-1], p, f)
     if f.suffix == ".gltf":                                            # saath ki .bin aur photo
         j = json.loads(f.read_text())
         for x in j.get("buffers", []) + j.get("images", []):
